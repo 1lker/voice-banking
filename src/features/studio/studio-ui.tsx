@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -100,14 +101,7 @@ export function CodeBlock({
           <Icons.copy className='size-3.5' /> Copy
         </Button>
       )}
-      <pre
-        className={cn(
-          'bg-muted max-h-[480px] overflow-auto rounded-md p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap',
-          className
-        )}
-      >
-        {children}
-      </pre>
+      <CodeView text={children} className={cn('max-h-[480px]', className)} />
     </div>
   );
 }

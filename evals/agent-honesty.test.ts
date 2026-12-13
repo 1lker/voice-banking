@@ -12,10 +12,13 @@ describe('agent only says what the platform returned', () => {
   it('spoken days carry the bank-local weekday', () => {
     // 2026-12-14 is a Monday.
     expect(spokenWhen('2026-12-14T17:00:00.000Z', 'en', 'America/New_York')).toBe(
-      'Monday, December 14, around 12:00 PM'
+      'Monday, December 14, around 12 PM'
     );
     expect(spokenWhen('2026-12-14T09:00:00.000Z', 'tr', 'Europe/Istanbul')).toBe(
-      '14 Aralık Pazartesi, saat 12:00 civarı'
+      '14 Aralık Pazartesi, saat 12 civarı'
+    );
+    expect(spokenWhen('2026-12-14T10:30:00.000Z', 'tr', 'Europe/Istanbul')).toBe(
+      '14 Aralık Pazartesi, saat 13.30 civarı'
     );
     expect(spokenWhen(undefined, 'en', 'UTC')).toBeUndefined();
   });
@@ -156,5 +159,19 @@ describe('audio tags never reach the stored transcript', async () => {
       'Geçmiş olsun. 1.899 lira.'
     );
     expect(stripAudioTags('Hello [light laugh], sure.')).toBe('Hello, sure.');
+  });
+});
+
+describe('speech check accepts a transfer done by policy escalation', async () => {
+  const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+  it('escalated result that carries handoff.status transferred counts as a transfer', () => {
+    const c = {
+      lang: 'tr',
+      flags: [],
+      toolCalls: [
+        { name: 'card_freeze', result: { status: 'escalated', handoff: { status: 'transferred' } } }
+      ]
+    } as never;
+    expect(checkAgentSpeech(c, 'Sizi hemen bir uzmana aktarıyorum.')).toBeUndefined();
   });
 });

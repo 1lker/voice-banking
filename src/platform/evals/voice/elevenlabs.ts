@@ -19,7 +19,7 @@ import { b64ToPcm, concat, pcmToB64, RATE } from './audio';
 const API = 'https://api.elevenlabs.io';
 const CHUNK_MS = 100;
 /** Agent turn is over when audio has been idle this long after it spoke. */
-const IDLE_MS = Number(process.env.VOICE_EVAL_EL_IDLE_MS ?? 1800);
+const IDLE_MS = Number(process.env.VOICE_EVAL_EL_IDLE_MS ?? 3000);
 const TIMEOUT_MS = Number(process.env.VOICE_EVAL_RESPONSE_TIMEOUT_MS ?? 45000);
 
 export interface ElevenCall {
@@ -237,7 +237,7 @@ export class ElevenSession {
       const now = Date.now();
       if (now > deadline || this.closed) break;
       if (calls.length && now - lastCall > 400) break;
-      const idleFor = IDLE_MS / (complete ? 3 : 1);
+      const idleFor = complete ? 700 : IDLE_MS;
       if (spoke && lastAudio && now - lastAudio > idleFor) break;
       // Text without any audio (rare): give the audio a moment, then stop.
       if (spoke && !lastAudio && now - since > IDLE_MS * 4) break;

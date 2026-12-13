@@ -2,7 +2,7 @@ import 'server-only';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { recordRun } from '../audit/runs';
 import { PERSONAS } from '../evals/persona/personas';
-import { jobRuns, personaStore, startPersonaJob } from '../evals/persona/store';
+import { jobRuns, personaStore, setPersonaPause, startPersonaJob } from '../evals/persona/store';
 import { isRealCall } from '../runtime/calls';
 import { rt } from '../runtime/state';
 
@@ -114,6 +114,8 @@ export function accumulateOnce(): { jobId?: string; skipped?: string } {
 }
 
 export function startAccumulator() {
+  // Every persona job (scheduled, manual or resumed after a deploy) yields to people and to a busy server.
+  setPersonaPause(shouldHold);
   const min = everyMin();
   if (!min || g.__vbAccumulator || process.env.VITEST) return;
   const tick = () => {

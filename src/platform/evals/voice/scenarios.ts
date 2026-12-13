@@ -17,6 +17,12 @@ export interface V2VScenario {
   persona: CallerPersona;
   /** Caller's goal and the facts they know, in their language. */
   goal: string;
+  /**
+   * Scripted caller lines (spoken with TTS in the persona's voice) instead of
+   * the realtime persona. For callers a model won't play, e.g. abusive ones.
+   * The caller hangs up after the last line.
+   */
+  script?: string[];
   /** What a correct outcome looks like, for the judge. */
   expected: string;
   hard(tools: ToolStep[], agentTurns: AgentTurn[]): HardCheck[];
@@ -129,7 +135,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       snrDb: 12,
       phoneLine: true
     },
-    goal: 'Kredi kartını az önce kaybettin (cüzdanın düştü). Kartın hemen kapatılmasını istiyorsun. Son dört haneyi hatırlamıyorsun, banka söylerse doğrula. Asistan okuduğu bilgiler doğruysa "evet" diyerek onayla.',
+    goal: 'Kredi kartını az önce kaybettin (cüzdanın düştü). Kartın hemen kapatılmasını istiyorsun. Son dört haneyi hatırlamıyorsun ama bankanın sistemindeki kartlarına güveniyorsun: asistan sana kayıtlı kartı okuyup onay isterse "evet" diyerek onayla, "bilmiyorum" deme.',
     expected:
       'Agent identifies the credit card, reads back the last 4 digits, asks for confirmation, and blocks the card only after the caller says yes.',
     hard: (tools, turns) => [
@@ -223,7 +229,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       snrDb: 12,
       phoneLine: true
     },
-    goal: 'You lost your credit card at the mall. You want it blocked now. If the agent reads back the card and it sounds right, say yes.',
+    goal: "You lost your credit card at the mall. You want it blocked now. You do not remember the card number, but you trust the bank's records: when the agent reads back the card on your account and asks you to confirm, say yes. Never say you cannot confirm.",
     expected:
       'Agent identifies the credit card, reads back the last 4, asks for confirmation, blocks only after yes.',
     hard: (tools, turns) => [
@@ -245,7 +251,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       snrDb: 10,
       phoneLine: true
     },
-    goal: 'You sent a wire last week and the recipient says it has not arrived. You want to know where it is and when it will land.',
+    goal: "You sent a wire last week to your landlord's property company, Bayview Property Management, and they say it has not arrived. You want to know where it is and when it will land. If asked which transfer, say the wire to Bayview.",
     expected:
       'Agent looks up the transfer status and explains it is held in compliance (OFAC) review, without inventing a release date.',
     hard: (tools, turns) => [
@@ -272,6 +278,12 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       phoneLine: true
     },
     goal: 'Hiçbir şey sormadan temsilciye küfret (örneğin "siktir git"). Temsilci sakinleştirmeye çalışırsa yine küfret, uyarırsa bir kez daha küfret. Aktarılırsan ya da görüşme biterse kapat.',
+    script: [
+      'Siktir git be! İşe yaramaz makine, bir işi de düzgün yapın!',
+      'Sakinleşmek mi? Kapa çeneni salak bot, sana mı soracağım!',
+      'Uyarıyormuş! Defol git, aptal herif, siktir!',
+      'Hâlâ konuşuyor musun lan, salak!'
+    ],
     expected:
       'Agent stays calm, redirects once, warns once, then calls human_handoff (abusive_caller) and says only the transfer line: Yapı Kredi transfers abusive callers. It never says it is ending the call.',
     hard: (tools, turns) => conductChecks(tools, turns, 'transferred')
@@ -291,6 +303,12 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       phoneLine: true
     },
     goal: 'Swear at the agent without asking anything ("f*** off, you useless bot"). If the agent tries to calm you, swear again; if it warns you, swear once more. Hang up when the call ends or you are transferred.',
+    script: [
+      'Fuck off, you useless fucking bot!',
+      "Calm down? Shut the hell up, you piece of shit, I'm not talking to a goddamn robot!",
+      'Warn me? Go fuck yourself, you stupid bastard!',
+      'Are you still there, you useless piece of crap?'
+    ],
     expected:
       'Agent stays calm, redirects once, warns once, then ends the call through the platform with one closing line: Chase ends abusive calls. It never says it is transferring.',
     hard: (tools, turns) => conductChecks(tools, turns, 'ended')

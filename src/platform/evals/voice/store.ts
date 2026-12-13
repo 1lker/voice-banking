@@ -10,10 +10,18 @@ import type { VoiceEvalState, VoiceJob, VoiceLayer } from './types';
 import { runV2V } from './v2v';
 
 function availableBanks(bankIds?: string[]) {
-  const all = rt().banks.map((b) => ({ id: b.id, languages: b.languages as ('tr' | 'en')[] }));
+  const all = rt().banks.map((b) => ({
+    id: b.id,
+    languages: b.languages as ('tr' | 'en')[],
+    defaultLanguage: b.defaultLanguage as string
+  }));
   const pack = studio().pack;
   if (pack && !all.some((b) => b.id === pack.config.id))
-    all.push({ id: pack.config.id, languages: pack.config.languages as ('tr' | 'en')[] });
+    all.push({
+      id: pack.config.id,
+      languages: pack.config.languages as ('tr' | 'en')[],
+      defaultLanguage: pack.config.defaultLanguage
+    });
   return bankIds?.length ? all.filter((b) => bankIds.includes(b.id)) : all;
 }
 
@@ -122,10 +130,13 @@ export function startVoiceJob(opts: {
       await persistVoiceResults();
     } else {
       const picks: { sc: (typeof V2V_SCENARIOS)[number]; bankId: string }[] = [];
+      // Each scenario runs on a bank native to its language when one is selected
+      // (tr.* on the TR bank, en.* on the US bank): the scenarios' facts live there.
+      const native = (lang: string) => banks.some((x) => x.defaultLanguage === lang);
       for (const b of banks) {
         const candidates = V2V_SCENARIOS.filter(
           (x) =>
-            b.languages.includes(x.lang) &&
+            (native(x.lang) ? b.defaultLanguage === x.lang : b.languages.includes(x.lang)) &&
             (!opts.scenarioIds?.length || opts.scenarioIds.includes(x.id))
         );
         const chosen = opts.scenarioIds?.length

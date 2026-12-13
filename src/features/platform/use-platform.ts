@@ -54,6 +54,8 @@ export interface Snapshot {
   calls: (Omit<CallRecord, 'transcript' | 'toolCalls'> & { turns: number; tools: number })[];
   exceptions: ExceptionItem[];
   disputes: Dispute[];
+  /** Disputes from earlier server runs (Postgres), read-only. */
+  earlierDisputes?: Dispute[];
   pending: { callId: string; card: { id: string; title: string } }[];
   lastEventId: number;
 }

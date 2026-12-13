@@ -52,6 +52,13 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
   const volume = useRef(1);
   const outMuted = useRef(false);
   const seq = useRef(0);
+  /** Text we pushed with sendUserMessage (typed turns, corrections, greet): ElevenLabs echoes it back as a user message. */
+  const sentByUs = useRef<string[]>([]);
+  const lastUser = useRef<{ text: string; at: number } | null>(null);
+  const sendAsUser = useCallback((text: string) => {
+    sentByUs.current = [...sentByUs.current.slice(-9), text.trim()];
+    conv.current?.sendUserMessage(text);
+  }, []);
 
   const post = useCallback(async (path: string, body: unknown) => {
     const id = callIdRef.current;
@@ -73,11 +80,11 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
         void post('transcript', { role, text })
           .then((r: { correction?: string } | null) => {
             if (role === 'agent' && r?.correction && !endRequested.current)
-              conv.current?.sendUserMessage(r.correction);
+              sendAsUser(r.correction);
           })
           .catch(() => {});
     },
-    [post]
+    [post, sendAsUser]
   );
 
   const stop = useCallback(() => {
@@ -148,13 +155,16 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
     [post, stop]
   );
 
-  const greet = useCallback((hint?: string) => {
-    const c = conv.current;
-    if (!c || greeted.current) return;
-    greeted.current = true;
-    if (hint) c.sendContextualUpdate(hint);
-    c.sendUserMessage('[call connected]');
-  }, []);
+  const greet = useCallback(
+    (hint?: string) => {
+      const c = conv.current;
+      if (!c || greeted.current) return;
+      greeted.current = true;
+      if (hint) c.sendContextualUpdate(hint);
+      sendAsUser('[call connected]');
+    },
+    [sendAsUser]
+  );
 
   const start = useCallback(async () => {
     const o = optsRef.current;
@@ -234,6 +244,20 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
         onVadScore: ({ vadScore }: { vadScore: number }) => setUserSpeaking(vadScore > 0.6),
         onMessage: (m: { message: string; role?: 'user' | 'agent'; source?: 'user' | 'ai' }) => {
           const role = m.role ?? (m.source === 'ai' ? 'agent' : 'user');
+          if (role !== 'agent') {
+            const t = (m.message ?? '').trim();
+            // Our own typed turn, correction or greet coming back: already shown (or never shown).
+            const i = sentByUs.current.indexOf(t);
+            if (i >= 0) {
+              sentByUs.current.splice(i, 1);
+              return;
+            }
+            // The same final transcript delivered twice.
+            const now = Date.now();
+            if (lastUser.current && lastUser.current.text === t && now - lastUser.current.at < 5000)
+              return;
+            lastUser.current = { text: t, at: now };
+          }
           addTranscript(role === 'agent' ? 'agent' : 'user', m.message);
         }
       } as never)) as unknown as ElConversation;
@@ -262,9 +286,9 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
   const sendText = useCallback(
     (text: string) => {
       addTranscript('user', text);
-      conv.current?.sendUserMessage(text);
+      sendAsUser(text);
     },
-    [addTranscript]
+    [addTranscript, sendAsUser]
   );
 
   const confirm = useCallback(
@@ -288,11 +312,11 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
           decision: 'allow'
         }
       ]);
-      conv.current?.sendUserMessage(
+      sendAsUser(
         `[Customer ${approved ? 'CONFIRMED' : 'DECLINED'} ${optsRef.current.channel === 'phone' ? 'via keypad or app' : 'on screen'} for ${card.id}] Result: ${JSON.stringify(result)}. Tell the customer the outcome briefly.`
       );
     },
-    [pendingConfirmation]
+    [pendingConfirmation, sendAsUser]
   );
 
   const setMuted = useCallback((b: boolean) => {

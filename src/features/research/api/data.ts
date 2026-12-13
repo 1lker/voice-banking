@@ -489,27 +489,42 @@ function recordHeavyRuns(h: Heavy, trigger: 'deploy' | 'pack-change') {
   }
 }
 
-let heavy: { key: string; value: Heavy } | null = null;
-let inflight: { key: string; p: Promise<Heavy> } | null = null;
+// Kept on globalThis: Next bundles instrumentation.ts (which warms this at
+// boot) separately from the route handlers, so plain module state would give
+// the warm-up and the API two different caches.
+interface ResearchCache {
+  heavy: { key: string; value: Heavy } | null;
+  inflight: { key: string; p: Promise<Heavy> } | null;
+  text: { snap: ConversationSnapshot | null; running: boolean; started: boolean };
+}
+const G = globalThis as typeof globalThis & { __researchCache?: ResearchCache };
+const cache = (G.__researchCache ??= {
+  heavy: null,
+  inflight: null,
+  text: { snap: null, running: false, started: false }
+});
+
 function refreshHeavy(key: string) {
+  const { inflight, heavy } = cache;
   if (inflight?.key === key) return inflight.p;
   const first = !heavy;
   const p = computeHeavyOffThread()
     .then((value) => {
-      heavy = { key, value };
+      cache.heavy = { key, value };
       recordHeavyRuns(value, first ? 'deploy' : 'pack-change');
       return value;
     })
     .finally(() => {
-      if (inflight?.p === p) inflight = null;
+      if (cache.inflight?.p === p) cache.inflight = null;
     });
-  inflight = { key, p };
+  cache.inflight = { key, p };
   return p;
 }
 
 export async function getLiveFacts(): Promise<LiveFacts> {
   const key = heavyKey();
   let h: Heavy;
+  const heavy = cache.heavy;
   if (!heavy) h = await refreshHeavy(key);
   else {
     // Serve what we have; recompute in the background if a bank pack changed.
@@ -562,24 +577,25 @@ export function warmLiveFacts() {
 // The text conversation eval calls the real model (network-bound, cents per
 // run), so it runs once per server start, after the heavy facts, never per
 // request. Without OPENAI_API_KEY the page falls back to the committed snapshot.
-let textEval: { snap: ConversationSnapshot | null; running: boolean } = {
-  snap: null,
-  running: false
-};
 export async function startTextEval() {
+  const t = cache.text;
   const key = process.env.OPENAI_API_KEY;
-  if (!key || textEval.running || process.env.VITEST || process.env.RESEARCH_TEXT_EVAL === 'off')
-    return;
-  textEval = { ...textEval, running: true };
+  if (!key || t.started || process.env.VITEST || process.env.RESEARCH_TEXT_EVAL === 'off') return;
+  t.started = true;
+  t.running = true;
   try {
     const { runConversationEval } = await import('@/platform/evals/conversation');
-    textEval = { snap: await runConversationEval({ key, concurrency: 2 }), running: false };
+    t.snap = await runConversationEval({ key, concurrency: 2 });
   } catch (e) {
     console.error('[research] text eval failed:', e);
-    textEval = { ...textEval, running: false };
+  } finally {
+    t.running = false;
   }
 }
 function textEvalFacts(): Pick<LiveFacts, 'textEval' | 'textEvalRunning'> {
+  const textEval = cache.text;
+  // Safety net if the boot warm-up never ran in this process.
+  if (!textEval.started && cache.heavy) void startTextEval();
   const s = textEval.snap;
   return {
     textEval: s ? { passed: s.passed, total: s.total, ranAt: s.ranAt, model: s.model } : null,

@@ -180,7 +180,7 @@ function V2VCard({ r }: { r: V2VRun }) {
           className='mt-3 w-full'
           controls
           preload='none'
-          src={r.pinned ? `/voice-evals/${r.id}.wav` : `/api/evals/voice/recording/${r.id}`}
+          src={r.pinned ? `/voice-evals/${r.id}.mp3` : `/api/evals/voice/recording/${r.id}`}
         >
           <track kind='captions' />
         </audio>

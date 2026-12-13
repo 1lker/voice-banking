@@ -87,7 +87,7 @@ export function hydrateVoiceResults(): Promise<void> {
       s.v2v.push(...(saved.v2v ?? []).filter((r) => !have.has(r.id)));
       persistence.hydrated = `${saved.roundtrip?.length ?? 0} round-trip, ${saved.v2v?.length ?? 0} v2v`;
     } catch (e) {
-      persistence.lastError = `hydrate: ${e instanceof Error ? e.message : String(e)}`;
+      persistence.lastError = `hydrate: ${e instanceof Error ? e.message : JSON.stringify(e)}`;
       console.warn('[voice-evals] GCS hydrate failed', persistence.lastError);
     }
   })();
@@ -115,10 +115,14 @@ export async function persistVoiceResults(newRecording?: {
       roundtrip: [...s.roundtrip.values()],
       v2v: s.v2v.filter((r) => !r.pinned)
     });
-    await (await b).file(STATE_OBJECT).save(body, { contentType: 'application/json' });
+    await (
+      await b
+    )
+      .file(STATE_OBJECT)
+      .save(body, { contentType: 'application/json', resumable: false });
     persistence.lastSavedAt = new Date().toISOString();
   } catch (e) {
-    persistence.lastError = `persist: ${e instanceof Error ? e.message : String(e)}`;
+    persistence.lastError = `persist: ${e instanceof Error ? e.message : JSON.stringify(e)}`;
     console.warn('[voice-evals] GCS persist failed', persistence.lastError);
   }
 }

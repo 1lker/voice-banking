@@ -153,6 +153,12 @@ export interface StudioExtras {
   adapterMapping: AdapterMapping;
   /** Share of call volume the compiled capabilities can serve (from CRM dispositions). */
   coverage?: Coverage;
+  /**
+   * Platform servicing capabilities beyond the mined intents (password reset, card debt, …)
+   * the bank's call reasons evidence. Enabled in the pack; start in shadow until the bank's
+   * test team has scenarios for them.
+   */
+  platform?: { capability: string; monthlyVolume: number }[];
   /** Open questions for the bank (unpublished limits, missing evidence). */
   askBank?: string[];
   sources?: SourceInventoryItem[];

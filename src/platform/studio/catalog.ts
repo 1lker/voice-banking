@@ -1,9 +1,15 @@
 import 'server-only';
 import { mergeCatalogs, routeUtterance } from '../catalog/loader';
 import { routingAccuracy } from '../catalog/router';
-import { allIntents, IntentCatalogSchema, type IntentCatalog } from '../catalog/schema';
+import {
+  allIntents,
+  CAPABILITIES,
+  IntentCatalogSchema,
+  type IntentCatalog
+} from '../catalog/schema';
 import { seedCatalog } from '../catalog/seed';
 import { compileCatalogOverlay } from './catalog-overlay';
+import { INTENT_KEYS } from './types';
 import type { BankPack, CatalogStats, Coverage, Disposition, EvalReport, Materials } from './types';
 
 /** Compiled layer as a catalog in the platform schema. */
@@ -86,14 +92,14 @@ export function evaluateCatalog(pack: BankPack): NonNullable<EvalReport['catalog
   };
 }
 
-const AUTOMATABLE = new Set([
-  'card_freeze',
-  'dispute_charge',
-  'balance_spending',
-  'transfer_status',
-  'fee_explain',
-  'faq'
-]);
+/** Platform capabilities the voice agent can serve on the call (not a handoff). */
+const SERVED = new Set<string>(
+  CAPABILITIES.filter((c) => c !== 'handoff' && c !== 'human_handoff')
+);
+/** Servicing capabilities beyond the six the Studio mines intents for. */
+export const SERVICING: string[] = CAPABILITIES.filter(
+  (c) => !(INTENT_KEYS as readonly string[]).includes(c) && c !== 'faq' && c !== 'handoff'
+);
 
 /**
  * Share of the bank's call volume the compiled capabilities can serve: each CRM
@@ -111,7 +117,10 @@ export function computeCoverage(pack: BankPack, dispositions: Disposition[]): Co
       monthlyVolume: d.monthlyVolume,
       intentId: top?.intentId ?? null,
       capability,
-      automatable: !!capability && AUTOMATABLE.has(capability)
+      automatable:
+        !!capability &&
+        SERVED.has(capability) &&
+        (capability === 'faq' || !!pack.config.actions[capability])
     };
   });
   const totalMonthly = reasons.reduce((n, r) => n + r.monthlyVolume, 0);

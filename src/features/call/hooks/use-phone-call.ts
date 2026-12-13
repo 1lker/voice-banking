@@ -30,8 +30,11 @@ export function usePhoneCall({
   customerId,
   outboundHint,
   outboundId,
+  bankId,
   provider = 'openai-realtime'
 }: {
+  /** The bank this call is with; sent per call so the global active bank never changes. */
+  bankId?: string;
   lang: CallLang;
   region: 'tr' | 'us';
   /** Caller ID: the demo customer the bank "recognises" from the number. */
@@ -49,6 +52,7 @@ export function usePhoneCall({
     channel: 'phone',
     customerId,
     outboundId,
+    bankId,
     provider
   });
   // The voice hook returns a fresh object each render; effects read it via a ref.

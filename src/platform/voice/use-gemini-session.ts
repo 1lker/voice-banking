@@ -566,7 +566,8 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
           mode: o.mode,
           channel: o.channel,
           customerId: o.customerId,
-          outboundId: o.outboundId
+          outboundId: o.outboundId,
+          ...(o.bankId && { bankId: o.bankId })
         })
       });
       const data = await r.json();

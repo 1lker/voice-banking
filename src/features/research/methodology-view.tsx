@@ -172,8 +172,8 @@ export function MethodologyView() {
             <code>bun run test</code> runs the deterministic suite and the compiler tests.{' '}
             <code>bun run eval:conversation</code> runs the text conversation evals against the real
             model. The live endpoint <code>/api/research/live</code> recomputes the suite, the
-            shadow replay and the tool-path timing (cached for 15 s);{' '}
-            <code>/api/research/codebase</code> is generated at build
+            shadow replay and the tool-path timing (refreshed in the background at most once a
+            minute); <code>/api/research/codebase</code> is generated at build
             {code?.commit ? (
               <>
                 {' '}

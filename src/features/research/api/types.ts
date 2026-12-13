@@ -122,6 +122,17 @@ export interface LiveFacts {
     total: number;
     candidates: { id: string; label: string; wins: number; losses: number }[];
   };
+  /** Guard chain cost, measured in-process: each text guard on a sample utterance, and the full tool path with every guard on vs off. */
+  guardBench: { text: Record<string, Dist>; toolPathOff: Dist; toolPathAllOn: Dist } | null;
+  /** Intent catalog per bank: size, how it collapses onto capabilities, and held-out routing accuracy of the live router. */
+  catalogs: {
+    bankId: string;
+    intents: number;
+    domains: number;
+    byCapability: Record<string, number>;
+    byStatus: Record<string, number>;
+    routing: { n: number; top1: number; top3: number; avgQueryMs: number };
+  }[];
   gate: { minCalls: number; minPolicyAgreement: number; minIntentAccuracy: number };
   pipeline: {
     compiled: boolean;

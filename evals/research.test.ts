@@ -14,7 +14,9 @@ describe('research facts', () => {
     expect(f.toolPath.read.n).toBeGreaterThan(10);
     expect(f.shadow?.calls).toBeGreaterThan(0);
     expect(f.banks[0].context.toolSchemaChars).toBeGreaterThan(100);
-  }, 30_000);
+    expect(f.guardBench?.toolPathAllOn.n).toBeGreaterThan(10);
+    expect(f.catalogs[0]?.intents).toBeGreaterThan(100);
+  }, 90_000);
 
   it('computes codebase facts from the source tree', () => {
     const c = getCodebaseFacts();

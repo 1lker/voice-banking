@@ -75,18 +75,24 @@ export function OpsConsole() {
         <Kpi
           label='Resolution rate (no human)'
           value={m ? pct(m.resolutionRate) : '–'}
-          sub={m ? `${m.calls} calls · ${pct(m.handoffRate)} handed off` : ''}
+          sub={
+            m
+              ? `${m.calls} calls (${m.seededCalls ?? 0} seeded demo history) · ${pct(m.handoffRate)} handed off`
+              : ''
+          }
           accent
         />
         <Kpi
           label='Cost per call (AI)'
           value={m ? usd(m.avgCostUsd) : '–'}
-          sub={m ? `${m.avgHandleMinutes.toFixed(1)} min avg handle time` : ''}
+          sub={
+            m ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg` : ''
+          }
         />
         <Kpi
           label='Human agent baseline'
           value={m ? usd(m.humanCostPerCallUsd) : '–'}
-          sub='per call, from bank config'
+          sub='assumption in the bank pack, not measured'
         />
         <Kpi
           label='Saving per call'

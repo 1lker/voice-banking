@@ -69,7 +69,7 @@ export function MethodologyView() {
           },
           {
             value: code ? `${code.tests.cases}` : '…',
-            label: 'unit tests gate every pull request',
+            label: 'tests run locally before each merge (CI checks types only)',
             hint: code ? `${code.tests.files} test files` : undefined
           }
         ]}

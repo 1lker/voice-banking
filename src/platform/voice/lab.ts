@@ -3,6 +3,7 @@ import WebSocket from 'ws';
 import { b64ToPcm, concat, durationMs, monoWav } from '../evals/voice/audio';
 import { transcribe } from '../evals/voice/openai';
 import { RealtimeSession } from '../evals/voice/realtime';
+import { db, dbEnabled } from '../audit/persist';
 import { rt } from '../runtime/state';
 import { ensureVoice, ttsPcm } from './elevenlabs';
 
@@ -334,9 +335,55 @@ export interface LabVote {
   loser: string;
   at: string;
 }
-const votes = () => ((globalThis as unknown as { __vbLabVotes?: LabVote[] }).__vbLabVotes ??= []);
+const gv = globalThis as unknown as {
+  __vbLabVotes?: LabVote[];
+  __vbLabVotesLoaded?: Promise<void>;
+};
+const votes = () => (gv.__vbLabVotes ??= []);
+
+/** Votes are people's blind choices: kept in Postgres so a deploy doesn't wipe them. */
+export function loadVotes(): Promise<void> {
+  if (!dbEnabled() || process.env.VITEST) return Promise.resolve();
+  return (gv.__vbLabVotesLoaded ??= (async () => {
+    const sql = await db();
+    if (!sql) return;
+    await sql`create table if not exists voice_lab_votes (
+      id bigserial primary key, line_id text not null, winner text not null, loser text not null,
+      at timestamptz not null default now())`;
+    const rows = await sql`select line_id, winner, loser, at from voice_lab_votes order by id`;
+    const mem = votes();
+    const stored: LabVote[] = rows.map(
+      (r: { line_id: string; winner: string; loser: string; at: Date }) => ({
+        lineId: r.line_id,
+        winner: r.winner,
+        loser: r.loser,
+        at: new Date(r.at).toISOString()
+      })
+    );
+    // Votes cast before the load finished are already in memory and in the table.
+    const seen = new Set(mem.map((v) => `${v.at}|${v.lineId}|${v.winner}`));
+    mem.unshift(...stored.filter((v) => !seen.has(`${v.at}|${v.lineId}|${v.winner}`)));
+  })().catch((e) => {
+    gv.__vbLabVotesLoaded = undefined;
+    console.warn('[voice-lab] votes not loaded:', e instanceof Error ? e.message : e);
+  }));
+}
+
 export function addVote(v: Omit<LabVote, 'at'>) {
-  votes().push({ ...v, at: new Date().toISOString() });
+  const vote = { ...v, at: new Date().toISOString() };
+  votes().push(vote);
+  if (dbEnabled() && !process.env.VITEST)
+    void loadVotes()
+      .then(() => db())
+      .then((sql) =>
+        sql
+          ? sql`insert into voice_lab_votes (line_id, winner, loser, at)
+              values (${vote.lineId}, ${vote.winner}, ${vote.loser}, ${vote.at})`
+          : null
+      )
+      .catch((e) =>
+        console.warn('[voice-lab] vote not persisted:', e instanceof Error ? e.message : e)
+      );
 }
 export function voteSummary() {
   const tally: Record<string, { wins: number; losses: number }> = {};

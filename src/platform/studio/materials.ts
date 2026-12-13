@@ -230,7 +230,7 @@ function buildMaterials(
       path: f.rel,
       kind: f.kind,
       bytes: Buffer.byteLength(f.text),
-      preview: f.text.length > 6000 ? `${f.text.slice(0, 6000)}\n…` : f.text
+      preview: f.text.length > 40000 ? `${f.text.slice(0, 40000)}\n…` : f.text
     })),
     transcripts: [
       ...of('transcript').map((f) => ({

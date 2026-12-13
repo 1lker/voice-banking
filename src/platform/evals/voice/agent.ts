@@ -269,6 +269,8 @@ export async function openAgent(
     call,
     bank,
     customer,
+    /** The exact system instructions the agent got (for judges). */
+    instructions,
     provider: t.provider,
     model: t.model,
     say: t.say,

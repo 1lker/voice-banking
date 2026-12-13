@@ -2,7 +2,7 @@ import 'server-only';
 import type { CoreBankingAdapter } from '../adapters/types';
 import type { BankConfig } from '../config/schema';
 import { SCENARIOS, type Scenario } from '../evals/suite';
-import { voiceGate, voiceSummary } from '../evals/voice/results';
+import { hydrateVoiceResults, voiceGate, voiceSummary } from '../evals/voice/results';
 import { rt, withIsolatedRuntime } from '../runtime/state';
 import type {
   BankPack,
@@ -231,6 +231,7 @@ export async function evaluatePack(
   const suite = await runCandidateSuite(pack.config, makeAdapter);
   const shadowCases = await replayShadow(pack, m, makeAdapter());
 
+  await hydrateVoiceResults();
   const voiceByIntent = voiceSummary(pack.config.id);
   const intents: IntentReport[] = pack.studio.intents.map((i) => {
     const sc = suite.filter(

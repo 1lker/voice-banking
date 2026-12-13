@@ -16,10 +16,10 @@ export function ConfirmationCard({
   lang: 'tr' | 'en';
 }) {
   return (
-    <Card className='animate-in fade-in slide-in-from-bottom-2 border-[#2EC4B6] shadow-lg'>
+    <Card className='animate-in fade-in slide-in-from-bottom-2 border-brand shadow-lg'>
       <CardHeader>
         <CardTitle className='flex items-center gap-2'>
-          <Icons.shield className='size-5 text-[#2EC4B6]' />
+          <Icons.shield className='size-5 text-brand' />
           {card.title}
         </CardTitle>
       </CardHeader>
@@ -33,7 +33,10 @@ export function ConfirmationCard({
         <p className='text-muted-foreground border-t pt-2 text-xs italic'>“{card.readback}”</p>
       </CardContent>
       <CardFooter className='gap-2'>
-        <Button className='flex-1 bg-[#2EC4B6] hover:bg-[#25a99d]' onClick={() => onConfirm(true)}>
+        <Button
+          className='flex-1 bg-brand text-brand-foreground hover:bg-brand/90'
+          onClick={() => onConfirm(true)}
+        >
           <Icons.check className='size-4' /> {lang === 'tr' ? 'Onaylıyorum' : 'Confirm'}
         </Button>
         <Button variant='outline' className='flex-1' onClick={() => onConfirm(false)}>

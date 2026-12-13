@@ -112,12 +112,12 @@ export function BanksView() {
         <CardContent className='grid gap-3 md:grid-cols-5'>
           {STEPS.map((s, i) => (
             <div key={s.t} className='rounded-lg border p-3'>
-              <div className='flex size-6 items-center justify-center rounded-full bg-[#2EC4B6] text-xs font-bold text-white'>
+              <div className='flex size-6 items-center justify-center rounded-full bg-brand text-brand-foreground text-xs font-bold'>
                 {i + 1}
               </div>
               <div className='mt-2 text-sm font-medium'>{s.t}</div>
               <div className='text-muted-foreground mt-1 text-xs'>{s.d}</div>
-              <div className='mt-2 text-[11px] font-medium text-[#2EC4B6]'>{s.who}</div>
+              <div className='mt-2 text-[11px] font-medium text-brand'>{s.who}</div>
             </div>
           ))}
         </CardContent>
@@ -433,7 +433,7 @@ function DeployDialog({
                   href={u.href}
                   target='_blank'
                   rel='noreferrer'
-                  className='truncate font-mono text-[#2EC4B6] hover:underline'
+                  className='truncate font-mono text-brand hover:underline'
                 >
                   {u.href}
                 </a>

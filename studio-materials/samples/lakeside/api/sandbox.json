@@ -1,0 +1,554 @@
+{
+  "snapshotTs": "2026-12-01T15:00:00Z",
+  "members": [
+    {
+      "memberNumber": "4410273",
+      "givenName": "Daniel",
+      "familyName": "Okafor",
+      "mobilePhone": "+13125550148",
+      "language": "EN",
+      "tier": "PREMIER",
+      "joinedOn": "2015-04-18",
+      "watchCodes": []
+    },
+    {
+      "memberNumber": "5102846",
+      "givenName": "Rosa",
+      "familyName": "Delgado",
+      "mobilePhone": "+17735550192",
+      "language": "ES",
+      "tier": "STANDARD",
+      "joinedOn": "2019-08-02",
+      "watchCodes": [
+        "FRAUD_HOLD"
+      ]
+    },
+    {
+      "memberNumber": "3987150",
+      "givenName": "Harold",
+      "familyName": "Lindqvist",
+      "mobilePhone": "+13125550117",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2003-06-11",
+      "watchCodes": []
+    },
+    {
+      "memberNumber": "6620419",
+      "givenName": "Priya",
+      "familyName": "Raman",
+      "mobilePhone": "+14145550163",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2021-02-24",
+      "watchCodes": []
+    }
+  ],
+  "shares": [
+    {
+      "shareId": "S-4410273-01",
+      "memberNumber": "4410273",
+      "nickname": "Everyday Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "071926514-****4471",
+      "balanceCents": 616589,
+      "availableCents": 616589
+    },
+    {
+      "shareId": "S-4410273-02",
+      "memberNumber": "4410273",
+      "nickname": "Rainy Day Savings",
+      "shareType": "SAVINGS",
+      "routingAcct": "071926514-****4480",
+      "balanceCents": 4185022,
+      "availableCents": 4185022
+    },
+    {
+      "shareId": "S-4410273-03",
+      "memberNumber": "4410273",
+      "nickname": "Lakeside Visa Signature",
+      "shareType": "VISA",
+      "routingAcct": "****9112",
+      "balanceCents": 131890,
+      "availableCents": 1868110
+    },
+    {
+      "shareId": "S-5102846-01",
+      "memberNumber": "5102846",
+      "nickname": "Cuenta de cheques",
+      "shareType": "CHECKING",
+      "routingAcct": "071926514-****7720",
+      "balanceCents": 88415,
+      "availableCents": 0
+    },
+    {
+      "shareId": "S-3987150-01",
+      "memberNumber": "3987150",
+      "nickname": "Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "071926514-****2205",
+      "balanceCents": 214377,
+      "availableCents": 214377
+    },
+    {
+      "shareId": "S-3987150-02",
+      "memberNumber": "3987150",
+      "nickname": "Savings",
+      "shareType": "SAVINGS",
+      "routingAcct": "071926514-****2213",
+      "balanceCents": 1902250,
+      "availableCents": 1902250
+    },
+    {
+      "shareId": "S-6620419-01",
+      "memberNumber": "6620419",
+      "nickname": "Everyday Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "071926514-****6630",
+      "balanceCents": 152240,
+      "availableCents": 152240
+    },
+    {
+      "shareId": "S-6620419-02",
+      "memberNumber": "6620419",
+      "nickname": "Lakeside Visa Platinum",
+      "shareType": "VISA",
+      "routingAcct": "****9035",
+      "balanceCents": 98455,
+      "availableCents": 401545
+    }
+  ],
+  "plastics": [
+    {
+      "plasticId": "PL-88014",
+      "memberNumber": "4410273",
+      "shareId": "S-4410273-01",
+      "panMasked": "************4471",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-88015",
+      "memberNumber": "4410273",
+      "shareId": "S-4410273-03",
+      "panMasked": "************9112",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-90233",
+      "memberNumber": "5102846",
+      "shareId": "S-5102846-01",
+      "panMasked": "************5508",
+      "network": "MASTERCARD",
+      "plasticType": "DEBIT",
+      "state": "LOCKED"
+    },
+    {
+      "plasticId": "PL-71102",
+      "memberNumber": "3987150",
+      "shareId": "S-3987150-01",
+      "panMasked": "************2210",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "LOST"
+    },
+    {
+      "plasticId": "PL-93870",
+      "memberNumber": "3987150",
+      "shareId": "S-3987150-01",
+      "panMasked": "************6047",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-84561",
+      "memberNumber": "6620419",
+      "shareId": "S-6620419-01",
+      "panMasked": "************1189",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-84562",
+      "memberNumber": "6620419",
+      "shareId": "S-6620419-02",
+      "panMasked": "************9035",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    }
+  ],
+  "postings": [
+    {
+      "postingId": "PST-260001",
+      "shareId": "S-4410273-01",
+      "plasticId": null,
+      "postedTs": "2026-11-02T14:05:00Z",
+      "description": "ACH RENT PAYMENT LINCOLN PARK PROPERTIES",
+      "merchantCategory": "HOUSING",
+      "amountCents": -185000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260002",
+      "shareId": "S-4410273-01",
+      "plasticId": null,
+      "postedTs": "2026-11-06T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP NORTHSHORE HEALTH",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 342018,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260003",
+      "shareId": "S-4410273-03",
+      "plasticId": "PL-88015",
+      "postedTs": "2026-11-08T19:22:00Z",
+      "description": "HARBOR WAREHOUSE CLUB #214",
+      "merchantCategory": "GROCERY",
+      "amountCents": -21477,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260004",
+      "shareId": "S-4410273-01",
+      "plasticId": "PL-88014",
+      "postedTs": "2026-11-12T16:40:00Z",
+      "description": "SHELL OIL 57442 CHICAGO IL",
+      "merchantCategory": "FUEL",
+      "amountCents": -5832,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260005",
+      "shareId": "S-4410273-01",
+      "plasticId": "PL-88014",
+      "postedTs": "2026-11-19T18:41:00Z",
+      "description": "BLUE HERON CAFE CHICAGO IL",
+      "merchantCategory": "DINING",
+      "amountCents": -3800,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260006",
+      "shareId": "S-4410273-01",
+      "plasticId": "PL-88014",
+      "postedTs": "2026-11-19T18:43:00Z",
+      "description": "BLUE HERON CAFE CHICAGO IL",
+      "merchantCategory": "DINING",
+      "amountCents": -3800,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260007",
+      "shareId": "S-4410273-01",
+      "plasticId": null,
+      "postedTs": "2026-11-21T17:15:00Z",
+      "description": "PROVISIONAL CREDIT DSP-26-11873",
+      "merchantCategory": "ADJUSTMENT",
+      "amountCents": 3800,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260008",
+      "shareId": "S-4410273-03",
+      "plasticId": "PL-88015",
+      "postedTs": "2026-11-22T01:30:00Z",
+      "description": "LOU'S DEEP DISH LAKEVIEW",
+      "merchantCategory": "DINING",
+      "amountCents": -8630,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260009",
+      "shareId": "S-4410273-01",
+      "plasticId": null,
+      "postedTs": "2026-11-20T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP NORTHSHORE HEALTH",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 342018,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260010",
+      "shareId": "S-4410273-03",
+      "plasticId": "PL-88015",
+      "postedTs": "2026-11-24T08:02:00Z",
+      "description": "STREAMFLIX.COM",
+      "merchantCategory": "ENTERTAINMENT",
+      "amountCents": -1799,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260011",
+      "shareId": "S-4410273-01",
+      "plasticId": "PL-88014",
+      "postedTs": "2026-11-27T03:14:00Z",
+      "description": "SQ*QUICKMART ONLINE",
+      "merchantCategory": "GENERAL MERCHANDISE",
+      "amountCents": -4820,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260012",
+      "shareId": "S-4410273-01",
+      "plasticId": null,
+      "postedTs": "2026-11-28T15:10:00Z",
+      "description": "OUTGOING WIRE FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -2500,
+      "postingState": "POSTED",
+      "feeCode": "WIRE_OUT"
+    },
+    {
+      "postingId": "PST-260013",
+      "shareId": "S-4410273-03",
+      "plasticId": "PL-88015",
+      "postedTs": "2026-11-30T20:48:00Z",
+      "description": "JEWEL-OSCO #3342",
+      "merchantCategory": "GROCERY",
+      "amountCents": -9614,
+      "postingState": "PENDING",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260014",
+      "shareId": "S-5102846-01",
+      "plasticId": "PL-90233",
+      "postedTs": "2026-11-25T22:10:00Z",
+      "description": "ONLINE GIFT CARDS GCX",
+      "merchantCategory": "GIFT CARD",
+      "amountCents": -50000,
+      "postingState": "REVERSED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260015",
+      "shareId": "S-5102846-01",
+      "plasticId": null,
+      "postedTs": "2026-11-26T12:00:00Z",
+      "description": "PAYROLL DIRECT DEP MIDWAY LOGISTICS",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 118230,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260016",
+      "shareId": "S-3987150-01",
+      "plasticId": "PL-71102",
+      "postedTs": "2026-11-04T21:12:00Z",
+      "description": "ACE HARDWARE LINCOLN AVE",
+      "merchantCategory": "HOME IMPROVEMENT",
+      "amountCents": -2714,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260017",
+      "shareId": "S-3987150-02",
+      "plasticId": null,
+      "postedTs": "2026-11-06T13:00:00Z",
+      "description": "ACH CREDIT FIRST PRAIRIE BANK XFER",
+      "merchantCategory": "TRANSFER",
+      "amountCents": 120000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260018",
+      "shareId": "S-3987150-02",
+      "plasticId": null,
+      "postedTs": "2026-11-10T13:00:00Z",
+      "description": "ACH RETURN R01 FIRST PRAIRIE BANK XFER",
+      "merchantCategory": "TRANSFER",
+      "amountCents": -120000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260019",
+      "shareId": "S-3987150-01",
+      "plasticId": null,
+      "postedTs": "2026-11-14T20:31:00Z",
+      "description": "ATM WITHDRAWAL CIRCLE K 1123 BELMONT AVE",
+      "merchantCategory": "ATM",
+      "amountCents": -6000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260020",
+      "shareId": "S-3987150-01",
+      "plasticId": null,
+      "postedTs": "2026-11-14T20:31:00Z",
+      "description": "NON-NETWORK ATM FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -350,
+      "postingState": "POSTED",
+      "feeCode": "OON_ATM"
+    },
+    {
+      "postingId": "PST-260021",
+      "shareId": "S-3987150-01",
+      "plasticId": null,
+      "postedTs": "2026-11-03T11:00:00Z",
+      "description": "SSA TREAS 310 XXSOC SEC",
+      "merchantCategory": "GOVERNMENT",
+      "amountCents": 241800,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260022",
+      "shareId": "S-6620419-02",
+      "plasticId": "PL-84562",
+      "postedTs": "2026-11-06T17:45:00Z",
+      "description": "NORTHWOODS OUTFITTERS ONLINE",
+      "merchantCategory": "SPORTING GOODS",
+      "amountCents": -64000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260023",
+      "shareId": "S-6620419-01",
+      "plasticId": null,
+      "postedTs": "2026-11-10T14:00:00Z",
+      "description": "ACH DEBIT LAKE SHORE ENERGY",
+      "merchantCategory": "UTILITIES",
+      "amountCents": -9640,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260024",
+      "shareId": "S-6620419-01",
+      "plasticId": null,
+      "postedTs": "2026-11-10T14:00:00Z",
+      "description": "OVERDRAFT FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -2900,
+      "postingState": "POSTED",
+      "feeCode": "OD_FEE"
+    },
+    {
+      "postingId": "PST-260025",
+      "shareId": "S-6620419-01",
+      "plasticId": null,
+      "postedTs": "2026-11-11T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP BREWCITY DESIGN",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 211500,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-260026",
+      "shareId": "S-6620419-01",
+      "plasticId": null,
+      "postedTs": "2026-11-13T16:20:00Z",
+      "description": "COURTESY REFUND OD FEE",
+      "merchantCategory": "ADJUSTMENT",
+      "amountCents": 2900,
+      "postingState": "POSTED",
+      "feeCode": null
+    }
+  ],
+  "payments": [
+    {
+      "paymentId": "PAY-55190",
+      "shareId": "S-4410273-01",
+      "rail": "WIRE",
+      "direction": "DEBIT",
+      "counterpartyName": "Ridgeline Builders LLC",
+      "counterpartyAcct": "****3307",
+      "amountCents": 1250000,
+      "initiatedTs": "2026-11-28T15:10:00Z",
+      "paymentState": "HELD",
+      "stateReason": "BSA/AML review: first wire to new beneficiary over $10,000",
+      "expectedTs": "2026-12-02T17:00:00Z"
+    },
+    {
+      "paymentId": "PAY-54877",
+      "shareId": "S-4410273-01",
+      "rail": "ACH",
+      "direction": "DEBIT",
+      "counterpartyName": "Midwest Auto Finance",
+      "counterpartyAcct": "****8811",
+      "amountCents": 41266,
+      "initiatedTs": "2026-11-15T12:00:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-55302",
+      "shareId": "S-4410273-03",
+      "rail": "ACH",
+      "direction": "CREDIT",
+      "counterpartyName": "Lakeside Visa Autopay",
+      "counterpartyAcct": "****4471",
+      "amountCents": 131890,
+      "initiatedTs": "2026-12-01T09:00:00Z",
+      "paymentState": "SCHEDULED",
+      "stateReason": null,
+      "expectedTs": "2026-12-15T14:00:00Z"
+    },
+    {
+      "paymentId": "PAY-55211",
+      "shareId": "S-5102846-01",
+      "rail": "ZELLE",
+      "direction": "DEBIT",
+      "counterpartyName": "J. Martin",
+      "counterpartyAcct": "****0021",
+      "amountCents": 95000,
+      "initiatedTs": "2026-11-29T23:40:00Z",
+      "paymentState": "HELD",
+      "stateReason": "Fraud review",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-54620",
+      "shareId": "S-3987150-02",
+      "rail": "ACH",
+      "direction": "CREDIT",
+      "counterpartyName": "First Prairie Bank",
+      "counterpartyAcct": "****0938",
+      "amountCents": 120000,
+      "initiatedTs": "2026-11-06T13:00:00Z",
+      "paymentState": "RETURNED",
+      "stateReason": "R01 Insufficient Funds",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-54702",
+      "shareId": "S-6620419-01",
+      "rail": "ACH",
+      "direction": "DEBIT",
+      "counterpartyName": "Lake Shore Energy",
+      "counterpartyAcct": "****5560",
+      "amountCents": 9640,
+      "initiatedTs": "2026-11-09T12:00:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    }
+  ]
+}

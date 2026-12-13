@@ -165,7 +165,9 @@ const CONSERVATIVE: Record<Decision, number> = {
 
 export async function replayShadow(pack: BankPack, m: Materials, adapter: CoreBankingAdapter) {
   const cases: ShadowCase[] = [];
-  const sorted = [...m.transcripts].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = m.transcripts
+    .filter((t) => t.labelled)
+    .sort((a, b) => a.date.localeCompare(b.date));
   for (const t of sorted) {
     const customer = await adapter.getCustomer(t.customerId);
     const utterances = t.turns

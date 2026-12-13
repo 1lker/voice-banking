@@ -1,0 +1,29 @@
+# call_id: LFCU-2611-0533
+# date: 2026-11-18
+# language: en
+# customer_id: 6620419
+# outcome.intent: dispute_charge
+# outcome.decision: escalate
+# outcome.amount_try: 640
+# outcome.age_days: 12
+# outcome.note: Merchandise not received, $640.00 NORTHWOODS OUTFITTERS ONLINE on Visa credit 9035; above $500 provisional credit cap, so no credit given by rep; details logged and case escalated to Card Disputes team.
+
+AGENT: Thank you for calling Lakeside Federal Credit Union, this is Jen. This call is recorded for quality and training purposes. Can I have your member number?
+CUSTOMER: 6620419.
+AGENT: And your date of birth and ZIP code, please?
+CUSTOMER: October 27th, 1979. ZIP 53202.
+AGENT: Thanks, Ms. Raman, you're verified. What can I do for you?
+CUSTOMER: I ordered a tent and some camping gear from Northwoods Outfitters online, on November 6th. Six hundred forty dollars on my Lakeside Visa. It was supposed to arrive in five days. Nothing. The tracking number they gave me doesn't work and they won't answer emails.
+AGENT: I'm sorry, that's frustrating. I see it: NORTHWOODS OUTFITTERS ONLINE, $640.00, posted November 6th on your Visa credit card ending 9035. Is that the one?
+CUSTOMER: That's the one.
+AGENT: Have you contacted the merchant directly, and do you have their responses or the order confirmation?
+CUSTOMER: I emailed them three times, the 12th, the 14th and yesterday. I have the order confirmation. No reply at all.
+AGENT: Thank you, that helps. I want to be upfront with you: for a dispute of this size, over five hundred dollars, I'm not able to issue the temporary credit myself. I'll record everything you told me and send it to our Card Disputes team. They review it within two business days and they'll decide on any provisional credit.
+CUSTOMER: So I just keep paying interest on it in the meantime?
+AGENT: While the item is under dispute, you won't be charged interest or a late fee on that $640 portion. You only need to pay the rest of your statement balance as usual.
+CUSTOMER: Okay. That's fair.
+AGENT: I've noted: merchandise not received, ordered November 6th, expected by November 11th, three emails without reply, order confirmation available. The team will email you a secure link to upload the confirmation and your emails. Your reference number is E-S-C, 4-4-0-1-9.
+CUSTOMER: Got it.
+AGENT: Is there anything else I can help with today?
+CUSTOMER: No. Thanks, Jen.
+AGENT: You're welcome. Thank you for being a Lakeside member.

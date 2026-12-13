@@ -87,6 +87,7 @@ jobs:
             --cpu-boost
             --no-cpu-throttling
             --session-affinity
+            --add-cloudsql-instances=ilker-yoru-testing:europe-west1:voice-banking-pg
           env_vars: |
             GCS_BUCKET=ilker-yoru-testing-voice-banking
             PUBLIC_BASE_DOMAIN=bank.secoa.ai
@@ -94,6 +95,7 @@ jobs:
           secrets: |
             OPENAI_API_KEY=OPENAI_API_KEY:latest
             GOOGLE_AI_API_KEY=GOOGLE_AI_API_KEY:latest
+            DATABASE_URL=DATABASE_URL:latest
 
       - name: Smoke test
         run: |

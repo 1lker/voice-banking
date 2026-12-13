@@ -177,7 +177,7 @@ async function selfTestMapping(mapping: AdapterMapping, currency: string, m: Mat
 /** Compiler test: the mined keywords must route the bank's own historical calls. */
 export function checkIntentRouting(part: IntentPart, m: Materials) {
   const calls = m.transcripts.filter(
-    (t) => t.outcome.intent !== 'out_of_scope' && t.outcome.intent !== 'human_handoff'
+    (t) => t.labelled && t.outcome.intent !== 'out_of_scope' && t.outcome.intent !== 'human_handoff'
   );
   const ok = calls.filter((t) => {
     const lang = t.language === 'tr' ? 'tr-TR' : 'en-US';
@@ -225,14 +225,34 @@ async function part<T>(
   emit: Emit,
   step: CompileStep,
   llm: (() => Promise<T>) | null,
-  cached: T,
+  cached: T | null,
   describe: (v: T) => string
 ): Promise<T> {
   const t0 = performance.now();
   emit({ type: 'step', step: { ...step, status: 'running' } });
+  if (!llm && !cached) {
+    emit({
+      type: 'step',
+      step: {
+        ...step,
+        status: 'error',
+        detail: 'New materials need the LLM compiler (no OPENAI_API_KEY)'
+      }
+    });
+    throw new Error('New materials need the LLM compiler; no OPENAI_API_KEY is configured');
+  }
+  // New materials have no reviewed cache: give the model a second attempt.
+  const attempt = async () => {
+    try {
+      return await llm!();
+    } catch (e) {
+      if (cached) throw e;
+      return llm!();
+    }
+  };
   if (llm) {
     try {
-      const v = await llm();
+      const v = await attempt();
       engines.push('llm');
       emit({
         type: 'step',
@@ -247,6 +267,18 @@ async function part<T>(
       return v;
     } catch (e) {
       const why = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ');
+      if (!cached) {
+        emit({
+          type: 'step',
+          step: {
+            ...step,
+            status: 'error',
+            detail: `Model output rejected twice: ${why.slice(0, 160)}`,
+            ms: Math.round(performance.now() - t0)
+          }
+        });
+        throw new Error(`${step.title}: ${why.slice(0, 160)}`);
+      }
       engines.push('cached');
       emit({
         type: 'step',
@@ -261,6 +293,7 @@ async function part<T>(
       return cached;
     }
   }
+  if (!cached) throw new Error('unreachable');
   engines.push('cached');
   // Give the cached path a visible beat so the steps are readable on screen.
   await new Promise((r) => setTimeout(r, 450));
@@ -279,7 +312,7 @@ async function part<T>(
 
 /** Customer phrasings per intent, mined from the bank's own dispositions (deterministic). */
 function examplesFor(m: Materials, key: string) {
-  const calls = m.transcripts.filter((t) => t.outcome.intent === key);
+  const calls = m.transcripts.filter((t) => t.labelled && t.outcome.intent === key);
   return {
     sourceCalls: calls.map((t) => t.callId),
     examples: calls
@@ -293,6 +326,7 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
   const t0 = performance.now();
   const useLlm = llmAvailable();
   const engines: string[] = [];
+  const isDemo = m.id === 'kapadokya' && !m.uploaded;
 
   emit({
     type: 'step',
@@ -329,7 +363,7 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
             return v;
           }
         : null,
-      cache.intentPart,
+      isDemo ? cache.intentPart : null,
       (v) =>
         `${v.intents.length} intents mapped to platform capabilities, ${v.gaps.length} gap(s) routed to humans`
     ),
@@ -348,7 +382,7 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
             return v;
           }
         : null,
-      cache.policyPart,
+      isDemo ? cache.policyPart : null,
       (v) =>
         `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`
     ),
@@ -359,11 +393,12 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
       useLlm
         ? async () => {
             const mp = AdapterMappingSchema.parse(await llmJson(SYSTEM, adapterPrompt(m)));
+            mp.sandbox = m.sandboxPath;
             await selfTestMapping(mp, 'TRY', m);
             return mp;
           }
         : null,
-      cache.adapterMapping,
+      isDemo ? cache.adapterMapping : null,
       (v) =>
         `${Object.keys(v.entities).length} entities, ${Object.values(v.entities).reduce((n, e) => n + Object.keys(e.fields).length, 0)} field rules, amounts in ${v.amountsInMinorUnits ? 'minor units' : 'major units'}`
     )
@@ -424,8 +459,8 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
             en: `Flagged (${c.flags.join(', ')}): every request must route to a human.`
           }
         : {
-            tr: 'Sandbox verisindeki en zengin müşteri: kartlar, transferler, tanınmayan bir harcama.',
-            en: 'Richest sandbox customer: cards, transfers, an unrecognised charge.'
+            tr: 'Sandbox verisindeki en zengin müşteri (en çok kart ve transfer).',
+            en: 'Richest customer in the sandbox (most cards and transfers).'
           }
     }))
   });
@@ -433,7 +468,9 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
   const intents: IntentSpec[] = intentPart.intents.map((i) => ({ ...i, ...examplesFor(m, i.key) }));
   const gaps = intentPart.gaps.map((g) => ({
     ...g,
-    calls: m.transcripts.filter((t) => t.outcome.intent === 'out_of_scope').map((t) => t.callId)
+    calls: m.transcripts
+      .filter((t) => t.labelled && t.outcome.intent === 'out_of_scope')
+      .map((t) => t.callId)
   }));
   const studio = { intents, gaps, citations: policyPart.citations, adapterMapping: mapping };
 

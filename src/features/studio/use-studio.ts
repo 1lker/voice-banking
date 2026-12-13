@@ -150,10 +150,11 @@ export function useDeploy() {
   return useMutation({
     mutationFn: () => postJson<DeployResult>('/studio/deploy'),
     onSuccess: (r) => {
+      const name = qc.getQueryData<StudioState>(STUDIO_KEY)?.pack?.config.name ?? r.bankId;
       qc.setQueryData<StudioState>(STUDIO_KEY, (s) =>
         s ? { ...s, deployed: true, callLink: r.callLink } : s
       );
-      toast.success('Kapadokya Katılım is live', {
+      toast.success(`${name} is live`, {
         description: 'New bank pack loaded into the running platform. Zero code changes.'
       });
     },
@@ -197,6 +198,37 @@ export function useResetStudio() {
       toast.success('Demo reset', { description: 'Pack, report and deployment cleared.' });
     },
     onError: (err) => toast.error('Reset failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+/** Upload another bank's raw materials (multipart). */
+export function useUploadMaterials() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { bankName: string; files: File[] } | { sample: string }) => {
+      if ('sample' in v) {
+        const r = await fetch(`/api/studio/materials?sample=${v.sample}`, { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error ?? `Load failed (${r.status})`);
+        return j as StudioState;
+      }
+      const fd = new FormData();
+      fd.set('bankName', v.bankName);
+      for (const f of v.files) fd.append('files', f, f.webkitRelativePath || f.name);
+      const r = await fetch('/api/studio/materials', { method: 'POST', body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? `Upload failed (${r.status})`);
+      return j as StudioState;
+    },
+    onSuccess: (s) => {
+      qc.setQueryData(COMPILE_RUN_KEY, EMPTY_RUN);
+      qc.setQueryData(STUDIO_KEY, s);
+      toast.success('Materials loaded', {
+        description: `${s.materials.files.length} files for ${s.materials.bankName}. Compile when ready.`
+      });
+    },
+    onError: (err) => toast.error('Upload failed', { description: err.message }),
     onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
   });
 }

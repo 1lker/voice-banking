@@ -255,8 +255,8 @@ export function ResetDemoButton() {
         <AlertDialogHeader>
           <AlertDialogTitle>Reset the Deployment Studio?</AlertDialogTitle>
           <AlertDialogDescription>
-            Undeploys Kapadokya Katılım and clears the compiled pack and evaluation report. The raw
-            materials stay. Use this between rehearsals.
+            Undeploys the Studio bank, clears the compiled pack and evaluation report, and restores
+            the Kapadokya demo materials. Use this between rehearsals.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

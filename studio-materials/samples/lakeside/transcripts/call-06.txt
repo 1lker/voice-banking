@@ -1,0 +1,27 @@
+# call_id: LFCU-2611-0494
+# date: 2026-11-13
+# language: en
+# customer_id: 6620419
+# outcome.intent: fee_explain
+# outcome.decision: allow
+# outcome.amount_try: 29
+# outcome.fee_code: OD_FEE
+# outcome.note: Explained $29 overdraft fee from Nov 10; first courtesy waiver of 2026 for this member, refunded with consent.
+
+AGENT: Thank you for calling Lakeside Federal Credit Union, this is Marcus. This call is recorded for quality and training purposes. Can I get your member number?
+CUSTOMER: 6620419.
+AGENT: And date of birth and ZIP code?
+CUSTOMER: October 27, 1979, 53202.
+AGENT: Thanks, Ms. Raman. What can I help you with?
+CUSTOMER: I got hit with a twenty-nine dollar fee on my checking. What is that?
+AGENT: Let me check. That's an overdraft fee from November 10th. Your checking available balance was $41.18 that morning, and an electric bill payment to Lake Shore Energy for $96.40 cleared, which took the account negative. We paid it rather than return it, and that triggers the $29 overdraft fee.
+CUSTOMER: Ugh. My paycheck came in the next day. Is there any way to get that back?
+AGENT: I see you haven't had any fee refunded this calendar year, so I can do a one-time courtesy refund of the $29. I'd just note that it's one per year, so next time it couldn't be refunded.
+CUSTOMER: Yes, please, I'd appreciate it.
+AGENT: To confirm, I'm refunding the $29.00 overdraft fee from November 10th to your Everyday Checking. Okay?
+CUSTOMER: Yes.
+AGENT: Done, you'll see it as "Courtesy refund OD fee" today. If you'd like, I can also explain Overdraft Transfer, which moves money from your savings automatically to avoid this. It's free.
+CUSTOMER: Oh, yes, set that up actually.
+AGENT: I'll send you a link in online banking to turn it on, since it needs your signature. Anything else?
+CUSTOMER: No, that's great. Thank you.
+AGENT: Thank you for being a Lakeside member, Ms. Raman.

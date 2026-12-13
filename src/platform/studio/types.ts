@@ -21,6 +21,8 @@ export interface Transcript {
   date: string;
   language: 'tr' | 'en';
   customerId: string;
+  /** True when the bank's QA disposition headers are present (needed for shadow replay). */
+  labelled: boolean;
   outcome: {
     intent: IntentKey | 'out_of_scope';
     decision: Decision;
@@ -48,6 +50,8 @@ export interface Materials {
   apiSpec: string;
   sandbox: Record<string, unknown>;
   sandboxPath: string;
+  /** Uploaded from the UI rather than the shipped demo bundle. */
+  uploaded?: boolean;
 }
 
 /** Where a compiled value came from, so an FDE can audit every number. */

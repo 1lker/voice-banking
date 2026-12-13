@@ -1,0 +1,25 @@
+# call_id: LFCU-2611-0466
+# date: 2026-11-12
+# language: en
+# customer_id: 3987150
+# outcome.intent: transfer_status
+# outcome.decision: info
+# outcome.note: Incoming ACH pull of $1,200.00 from member's external bank returned R01 (insufficient funds at the external account); explained return code, funds never credited, advised member to confirm external balance and retry.
+
+AGENT: Lakeside Federal Credit Union, this is Tanya. This call is recorded for quality and training purposes. May I have your member number, or date of birth and ZIP?
+CUSTOMER: It's 3987150.
+AGENT: And date of birth, please?
+CUSTOMER: August 9, 1951.
+AGENT: Thank you, Mr. Lindqvist. What can I help with?
+CUSTOMER: Last week I moved twelve hundred dollars from my account at the other bank, the one my late wife and I had, into my Lakeside savings. It showed up and then it disappeared. Where did it go?
+AGENT: Let me look. I see the transfer: an ACH from "First Prairie Bank, account ending 0938," for $1,200.00, started on November 6th. It was returned on November 10th with return code R01.
+CUSTOMER: What does that mean?
+AGENT: R01 means the other bank sent it back because there wasn't enough money in that account when the transfer was processed. So the twelve hundred dollars never actually left that account, and it was removed from your savings here. You haven't lost anything.
+CUSTOMER: Oh. I thought there was enough. There's a pension deposit that goes in there on the first.
+AGENT: That might be the timing — if the transfer went through before the deposit arrived. I'd suggest checking that account's balance first, then you can start the transfer again from online banking, or I can set it up for you once you're sure.
+CUSTOMER: Do I get charged for that?
+AGENT: Lakeside doesn't charge for a returned incoming transfer. The other bank may have its own fee, so it's worth checking with them.
+CUSTOMER: All right. I'll call them and try again next week.
+AGENT: Sounds good. Anything else today?
+CUSTOMER: No, thank you, dear.
+AGENT: You're very welcome, Mr. Lindqvist. Take care.

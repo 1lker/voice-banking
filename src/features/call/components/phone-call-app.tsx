@@ -9,6 +9,7 @@ import { FALLBACK_TINT, ringRegion, toCallBank, type BankApiShape } from '../lib
 import { formatDuration } from '../lib/format';
 import { isIOS, isStandalone, unlockAudio } from '../lib/tones';
 import type { CallBank, CallLang } from '../lib/types';
+import type { VoiceProvider } from '@/platform/voice/use-agent-session';
 import { CallAvatar } from './call-avatar';
 import { CallBackdrop } from './call-backdrop';
 import { Captions } from './captions';
@@ -20,11 +21,14 @@ import { SlideToAnswer } from './slide-to-answer';
 export function PhoneCallApp({
   bankParam,
   langParam,
-  modeParam
+  modeParam,
+  providerParam
 }: {
   bankParam?: string;
   langParam?: string;
   modeParam?: string;
+  /** openai | gemini; default: the bank pack's voice.provider. */
+  providerParam?: string;
 }) {
   const [bank, setBank] = useState<CallBank | null>(null);
 
@@ -65,8 +69,16 @@ export function PhoneCallApp({
       bank={bank}
       initialLang={lang}
       incomingFirst={modeParam === 'incoming'}
+      provider={pickProvider(providerParam, bank.voiceProvider)}
     />
   );
+}
+
+function pickProvider(param?: string, pack?: string): VoiceProvider {
+  const p = (param ?? '').toLowerCase();
+  if (p.startsWith('gemini')) return 'gemini-live';
+  if (p.startsWith('openai')) return 'openai-realtime';
+  return pack === 'gemini-live' ? 'gemini-live' : 'openai-realtime';
 }
 
 function Shell({
@@ -105,11 +117,13 @@ function BackLink({ label }: { label: string }) {
 function CallFlow({
   bank,
   initialLang,
-  incomingFirst
+  incomingFirst,
+  provider
 }: {
   bank: CallBank;
   initialLang: CallLang;
   incomingFirst: boolean;
+  provider: VoiceProvider;
 }) {
   const [lang, setLang] = useState<CallLang>(initialLang);
   const t = COPY[lang];
@@ -117,7 +131,8 @@ function CallFlow({
     lang,
     region: ringRegion(bank.country),
     customerId: bank.customerId,
-    outboundHint: t.outboundHint
+    outboundHint: t.outboundHint,
+    provider
   });
   const [panelState, setPanel] = useState<'controls' | 'keypad'>('controls');
   const [captions, setCaptions] = useState(false);

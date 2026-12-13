@@ -39,10 +39,12 @@ export class MappedCoreAdapter implements CoreBankingAdapter {
     this.description = mapping.description;
     const raw =
       snapshot ??
-      (JSON.parse(fs.readFileSync(path.join(process.cwd(), mapping.sandbox), 'utf8')) as Record<
-        string,
-        unknown
-      >);
+      (JSON.parse(
+        fs.readFileSync(
+          path.resolve(/*turbopackIgnore: true*/ process.cwd(), mapping.sandbox),
+          'utf8'
+        )
+      ) as Record<string, unknown>);
     // Deep copy so every adapter instance (live, evals) gets its own core state.
     this.db = structuredClone(raw) as Record<string, Rec[]>;
     const at = mapping.snapshotAtField ? (raw[mapping.snapshotAtField] as string) : undefined;

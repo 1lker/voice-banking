@@ -6,7 +6,7 @@ import { Icons } from '@/components/icons';
 import { FALLBACK_TINT, toCallBank, type BankApiShape } from '@/features/call/lib/bank-display';
 import type { CallBank, CallLang } from '@/features/call/lib/types';
 import { useAgentSession, type VoiceProvider } from '@/platform/voice/use-agent-session';
-import { KIOSK_JOBS, tellerRequest, type KioskCustomer } from './kiosk-copy';
+import { KIOSK_JOBS, KIOSK_UI, tellerRequest, type KioskCustomer } from './kiosk-copy';
 import { pickUtterance, screenItems } from './screen-items';
 
 type Step = 'welcome' | 'session' | 'teller' | 'done';
@@ -179,7 +179,8 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
   const agentLine = [...lines].reverse().find((l) => l.role === 'agent')?.text;
   const userLine = [...lines].reverse().find((l) => l.role === 'user')?.text;
   const live = v.state === 'live';
-  const persona = bank.personaName ?? 'the assistant';
+  const T = KIOSK_UI[lang];
+  const persona = bank.personaName ?? T.fallbackPersona;
 
   return (
     <Frame tint={bank.tint}>
@@ -193,7 +194,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
           ) : null}
           <div>
             <p className='text-lg leading-tight font-semibold'>{bank.name}</p>
-            <p className='text-sm text-white/60'>Branch kiosk · digital teller</p>
+            <p className='text-sm text-white/60'>{T.subtitle}</p>
           </div>
         </div>
         <div className='flex items-center gap-2'>
@@ -219,7 +220,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
               href='/dashboard/overview'
               className='rounded-full bg-white/10 px-4 py-2 text-sm text-white/70 transition hover:bg-white/15'
             >
-              Exit kiosk
+              {T.exit}
             </Link>
           ) : (
             <button
@@ -227,7 +228,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
               onClick={reset}
               className='rounded-full bg-white/10 px-4 py-2 text-sm text-white/80 transition hover:bg-white/15'
             >
-              {step === 'session' ? 'Finish and sign out' : 'Start over'}
+              {step === 'session' ? T.finish : T.startOver}
             </button>
           )}
         </div>
@@ -237,12 +238,9 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
         <main className='animate-in fade-in mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-6 pb-10 duration-500 sm:px-10'>
           <div>
             <h1 className='text-4xl font-semibold tracking-tight text-balance sm:text-6xl'>
-              No ticket, no queue. Just tell {persona} what you need.
+              {T.headline(persona)}
             </h1>
-            <p className='mt-4 max-w-2xl text-lg text-white/70 sm:text-xl'>
-              Speak, read the details on the screen, and approve by touch. If it needs a person, you
-              are handed to a teller with your case already explained.
-            </p>
+            <p className='mt-4 max-w-2xl text-lg text-white/70 sm:text-xl'>{T.intro}</p>
           </div>
           <section
             aria-label='Identity'
@@ -250,17 +248,13 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
           >
             <div className='flex flex-wrap items-center justify-between gap-3'>
               <h2 className='flex items-center gap-2 text-xl font-medium'>
-                <Icons.shield className='size-6' /> Hold your ID card to the reader
+                <Icons.shield className='size-6' /> {T.idTitle}
               </h2>
               <span className='rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase'>
-                Simulated step
+                {T.simulated}
               </span>
             </div>
-            <p className='mt-2 max-w-3xl text-sm text-white/60'>
-              A branch kiosk would read the chip of the ID card over NFC and match the face with a
-              camera liveness check. Identity is out of scope in this prototype, so pick a sandbox
-              customer instead. Everything after this step is the real agent, tools and rules.
-            </p>
+            <p className='mt-2 max-w-3xl text-sm text-white/60'>{T.idNote}</p>
             <div className='mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
               {bank.customers.map((c) => (
                 <button
@@ -272,13 +266,11 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                   <Icons.user className='size-6 shrink-0' />
                   <span>
                     <span className='block text-lg leading-tight font-semibold'>{c.name}</span>
-                    <span className='block text-sm text-black/55'>Tap ID as this customer</span>
+                    <span className='block text-sm text-black/55'>{T.tapId}</span>
                   </span>
                 </button>
               ))}
-              {bank.customers.length === 0 && (
-                <p className='text-white/70'>This bank has no sandbox customers yet.</p>
-              )}
+              {bank.customers.length === 0 && <p className='text-white/70'>{T.noCustomers}</p>}
             </div>
           </section>
         </main>
@@ -292,19 +284,19 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                 className={`size-3 rounded-full ${live ? 'bg-call-accept animate-pulse' : 'bg-white/40'}`}
               />
               {v.state === 'error'
-                ? 'Could not start. Check the microphone permission and try again.'
+                ? T.error
                 : !live
-                  ? 'Connecting…'
+                  ? T.connecting
                   : v.muted
-                    ? 'Microphone is off'
+                    ? T.micOff
                     : v.agentSpeaking
-                      ? `${persona} is speaking`
+                      ? T.speaking(persona)
                       : v.userSpeaking
-                        ? 'Listening to you'
-                        : 'Listening. Just speak.'}
+                        ? T.hearing
+                        : T.listening}
               {customer ? (
                 <span className='ml-auto rounded-full bg-white/10 px-3 py-1 text-xs'>
-                  {customer.name} · simulated ID
+                  {customer.name} · {T.simulatedId}
                 </span>
               ) : null}
             </div>
@@ -313,7 +305,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
               {v.pendingConfirmation ? (
                 <div className='animate-in fade-in slide-in-from-bottom-3 rounded-3xl bg-white p-7 text-black shadow-2xl duration-300'>
                   <p className='flex items-center gap-2 text-sm font-semibold tracking-wide uppercase'>
-                    <Icons.shield className='size-5' /> Check and approve
+                    <Icons.shield className='size-5' /> {T.check}
                   </p>
                   <h2 className='mt-2 text-3xl font-semibold tracking-tight'>
                     {v.pendingConfirmation.title}
@@ -336,7 +328,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                       onClick={() => void confirm(false)}
                       className='rounded-2xl bg-black/10 py-5 text-xl font-semibold transition active:scale-[0.98] disabled:opacity-50'
                     >
-                      {lang === 'tr' ? 'Vazgeç' : 'Cancel'}
+                      {T.cancel}
                     </button>
                     <button
                       type='button'
@@ -344,14 +336,14 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                       onClick={() => void confirm(true)}
                       className='bg-call-accept flex items-center justify-center gap-2 rounded-2xl py-5 text-xl font-semibold text-white transition active:scale-[0.98] disabled:opacity-50'
                     >
-                      <Icons.check className='size-6' /> {lang === 'tr' ? 'Onaylıyorum' : 'Confirm'}
+                      <Icons.check className='size-6' /> {T.confirm}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div aria-live='polite' className='flex h-full flex-col justify-center gap-5'>
                   <p className='text-3xl leading-snug font-medium text-balance sm:text-4xl'>
-                    {agentLine ?? (live || v.state === 'error' ? '' : 'One moment…')}
+                    {agentLine ?? (live || v.state === 'error' ? '' : T.wait)}
                   </p>
                   {v.state === 'error' ? (
                     <button
@@ -359,12 +351,12 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                       onClick={() => void v.start()}
                       className='self-start rounded-2xl bg-white px-5 py-4 text-lg font-semibold text-black transition hover:bg-white/90'
                     >
-                      Try again
+                      {T.retry}
                     </button>
                   ) : null}
                   {userLine ? (
                     <p className='text-xl text-white/50'>
-                      <span className='mr-2 text-sm tracking-wide uppercase'>You</span>
+                      <span className='mr-2 text-sm tracking-wide uppercase'>{T.you}</span>
                       {userLine}
                     </p>
                   ) : null}
@@ -391,7 +383,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                             ))}
                           </dl>
                           {items.length > 1 ? (
-                            <p className='mt-3 text-sm font-semibold'>Tap to choose this one</p>
+                            <p className='mt-3 text-sm font-semibold'>{T.choose}</p>
                           ) : null}
                         </button>
                       ))}
@@ -409,7 +401,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                 aria-pressed={v.muted}
                 className={`flex items-center gap-2 rounded-2xl px-5 py-4 text-lg font-medium transition active:scale-[0.98] disabled:opacity-40 ${v.muted ? 'bg-white text-black' : 'bg-white/10'}`}
               >
-                <Icons.mic className='size-5' /> {v.muted ? 'Microphone off' : 'Mute microphone'}
+                <Icons.mic className='size-5' /> {v.muted ? T.micOffBtn : T.mute}
               </button>
               <button
                 type='button'
@@ -417,28 +409,25 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                 onClick={() => v.sendText(tellerRequest[lang])}
                 className='flex flex-1 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-lg font-semibold text-black transition hover:bg-white/90 active:scale-[0.98] disabled:opacity-40'
               >
-                <Icons.headset className='size-5' /> Talk to a teller
+                <Icons.headset className='size-5' /> {T.teller}
               </button>
             </div>
           </section>
 
           <aside className='flex min-h-0 flex-col gap-3 overflow-y-auto rounded-3xl bg-black/25 p-5 ring-1 ring-white/10'>
-            <h2 className='text-sm font-medium text-white/60'>Say it, or tap a common request</h2>
+            <h2 className='text-sm font-medium text-white/60'>{T.jobsTitle}</h2>
             {KIOSK_JOBS.map((j) => (
               <button
-                key={j.label}
+                key={j.label.en}
                 type='button'
                 disabled={!live || !!v.pendingConfirmation}
                 onClick={() => v.sendText(j.say[lang])}
                 className='rounded-2xl bg-white/10 px-4 py-4 text-left text-lg font-medium transition hover:bg-white/15 active:scale-[0.98] disabled:opacity-40'
               >
-                {j.label}
+                {j.label[lang]}
               </button>
             ))}
-            <p className='mt-auto pt-2 text-xs text-white/45'>
-              Amounts and card details are shown on the screen and approved by touch, so nothing
-              sensitive depends on being heard correctly in a noisy branch.
-            </p>
+            <p className='mt-auto pt-2 text-xs text-white/45'>{T.privacy}</p>
           </aside>
         </main>
       )}
@@ -447,33 +436,31 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
         <main className='animate-in fade-in mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 pb-10 duration-500 sm:px-10'>
           <div className='rounded-3xl bg-white p-8 text-black shadow-2xl'>
             <p className='flex items-center gap-2 text-sm font-semibold tracking-wide uppercase'>
-              <Icons.headset className='size-5' /> Live teller handoff
+              <Icons.headset className='size-5' /> {T.ticketKicker}
             </p>
-            <h1 className='mt-2 text-4xl font-semibold tracking-tight'>
-              A teller is taking over. You will not need to explain again.
-            </h1>
+            <h1 className='mt-2 text-4xl font-semibold tracking-tight'>{T.ticketTitle}</h1>
             <dl className='mt-6 divide-y divide-black/10 text-lg'>
               <div className='flex justify-between gap-6 py-3'>
-                <dt className='text-black/55'>Queue</dt>
-                <dd className='text-right font-semibold'>{queue || 'Human teller'}</dd>
+                <dt className='text-black/55'>{T.queue}</dt>
+                <dd className='text-right font-semibold'>{queue || T.queueFallback}</dd>
               </div>
               {v.callId ? (
                 <div className='flex justify-between gap-6 py-3'>
-                  <dt className='text-black/55'>Ticket</dt>
+                  <dt className='text-black/55'>{T.ticket}</dt>
                   <dd className='text-right font-mono font-semibold'>
                     {v.callId.slice(-6).toUpperCase()}
                   </dd>
                 </div>
               ) : null}
               <div className='flex justify-between gap-6 py-3'>
-                <dt className='text-black/55'>What the teller already has</dt>
-                <dd className='text-right font-semibold'>Your request and the full transcript</dd>
+                <dt className='text-black/55'>{T.tellerHas}</dt>
+                <dd className='text-right font-semibold'>{T.tellerHasValue}</dd>
               </div>
             </dl>
             {tellerBrief ? (
               <div className='mt-4 rounded-2xl bg-black/5 p-4'>
                 <p className='text-sm font-semibold tracking-wide text-black/55 uppercase'>
-                  Summary handed to the teller
+                  {T.brief}
                 </p>
                 <p className='mt-1 text-lg'>{tellerBrief}</p>
               </div>
@@ -481,24 +468,20 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
               <p className='mt-4 text-base text-black/60 italic'>“{agentLine}”</p>
             ) : null}
           </div>
-          <p className='text-sm text-white/60'>
-            This handoff is real: it is now waiting in the bank’s Operations console, where a human
-            takes it. A remote video teller and desk displays are the next step and are not built in
-            this prototype.
-          </p>
+          <p className='text-sm text-white/60'>{T.ticketNote}</p>
           <div className='flex flex-wrap gap-3'>
             <Link
               href='/dashboard/console'
               className='rounded-2xl bg-white px-5 py-4 text-lg font-semibold text-black transition hover:bg-white/90'
             >
-              Open the Operations console
+              {T.openConsole}
             </Link>
             {v.callId ? (
               <Link
                 href={`/dashboard/calls/${v.callId}`}
                 className='rounded-2xl bg-white/10 px-5 py-4 text-lg font-medium transition hover:bg-white/15'
               >
-                See the session record
+                {T.record}
               </Link>
             ) : null}
           </div>
@@ -507,7 +490,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
 
       {step === 'done' && (
         <main className='animate-in fade-in mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-6 pb-10 duration-500 sm:px-10'>
-          <h1 className='text-5xl font-semibold tracking-tight'>All done. You are signed out.</h1>
+          <h1 className='text-5xl font-semibold tracking-tight'>{T.done}</h1>
           {agentLine ? <p className='text-xl text-white/70'>“{agentLine}”</p> : null}
           <div className='flex flex-wrap gap-3'>
             <button
@@ -515,14 +498,14 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
               onClick={reset}
               className='rounded-2xl bg-white px-5 py-4 text-lg font-semibold text-black transition hover:bg-white/90'
             >
-              Next customer
+              {T.next}
             </button>
             {v.callId ? (
               <Link
                 href={`/dashboard/calls/${v.callId}`}
                 className='rounded-2xl bg-white/10 px-5 py-4 text-lg font-medium transition hover:bg-white/15'
               >
-                See the session record
+                {T.record}
               </Link>
             ) : null}
           </div>

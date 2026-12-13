@@ -12,7 +12,24 @@ const HIDDEN =
   /^(position|id|.*_id|.*Id|instruction|say|say_mode|summary|then|phase|status_code|.*Spoken)$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
 
-function label(key: string) {
+const LABEL_TR: Record<string, string> = {
+  card: 'Kart',
+  status: 'Durum',
+  carrier: 'Kargo',
+  expected: 'Tahmini teslim',
+  delivered: 'Teslim',
+  area: 'Adres',
+  amount: 'Tutar',
+  date: 'Tarih',
+  merchant: 'İşyeri',
+  recipient: 'Alıcı',
+  reference: 'Referans',
+  rail: 'Tür',
+  product: 'Ürün'
+};
+
+function label(key: string, lang: 'tr' | 'en' = 'en') {
+  if (lang === 'tr' && LABEL_TR[key]) return LABEL_TR[key];
   const words = key
     .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
     .replace(/_/g, ' ')
@@ -47,7 +64,7 @@ export function screenItems(result: unknown, lang: 'tr' | 'en'): ScreenItem[] {
       position: i + 1,
       fields: Object.entries(row)
         .filter(([k]) => !HIDDEN.test(k))
-        .map(([k, v]) => ({ label: label(k), value: show(v, locale) }))
+        .map(([k, v]) => ({ label: label(k, lang), value: show(v, locale) }))
         .filter((f): f is { label: string; value: string } => f.value !== null)
         .slice(0, 5)
     }));

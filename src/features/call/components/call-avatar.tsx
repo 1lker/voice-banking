@@ -9,9 +9,11 @@ export function CallAvatar({
   name,
   stream,
   size = 112,
-  live
+  live,
+  colors
 }: {
   name: string;
+  colors?: [string, string];
   stream: MediaStream | null;
   size?: number;
   live: boolean;
@@ -54,10 +56,15 @@ export function CallAvatar({
         aria-hidden
       />
       <div
-        className='relative grid size-full place-items-center rounded-full bg-gradient-to-b from-call-avatar-from to-call-avatar-to text-white shadow-lg'
-        style={{ fontSize: size * 0.38 }}
+        className='from-call-avatar-from to-call-avatar-to relative grid size-full place-items-center rounded-full bg-gradient-to-b text-white shadow-2xl ring-1 ring-white/15'
+        style={{
+          fontSize: size * 0.36,
+          ...(colors && {
+            backgroundImage: `linear-gradient(160deg, ${colors[1]} -20%, ${colors[0]} 90%)`
+          })
+        }}
       >
-        <span className='font-medium tracking-tight'>{initials(name)}</span>
+        <span className='font-normal tracking-tight'>{initials(name)}</span>
       </div>
     </div>
   );

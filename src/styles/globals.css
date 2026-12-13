@@ -674,13 +674,53 @@
   overscroll-behavior: none;
 }
 
-@keyframes call-sheet-up {
+@utility call-shimmer {
+  color: transparent;
+  background: linear-gradient(
+    100deg,
+    rgb(255 255 255 / 0.45) 35%,
+    rgb(255 255 255 / 1) 50%,
+    rgb(255 255 255 / 0.45) 65%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: call-shimmer 2.4s linear infinite;
+}
+
+@utility call-drift-a {
+  animation: call-drift-a 18s ease-in-out infinite alternate;
+}
+
+@utility call-drift-b {
+  animation: call-drift-b 22s ease-in-out infinite alternate;
+}
+
+@keyframes call-shimmer {
   from {
-    transform: translateY(100%);
-    opacity: 0;
+    background-position: 100% 0;
   }
   to {
-    transform: translateY(0);
-    opacity: 1;
+    background-position: -150% 0;
+  }
+}
+
+@keyframes call-drift-a {
+  to {
+    transform: translate(12%, 8%) scale(1.1);
+  }
+}
+
+@keyframes call-drift-b {
+  to {
+    transform: translate(-10%, -12%) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-drift-a,
+  .call-drift-b,
+  .call-shimmer {
+    animation: none;
   }
 }

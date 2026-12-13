@@ -1,6 +1,14 @@
 export type CallLang = 'tr' | 'en';
 
-export type CallPhase = 'idle' | 'dialing' | 'connected' | 'ended' | 'failed';
+export type CallPhase =
+  | 'idle'
+  | 'incoming'
+  | 'dialing'
+  | 'answering'
+  | 'connected'
+  | 'ending'
+  | 'ended'
+  | 'failed';
 
 export interface CallBank {
   id: string;
@@ -10,6 +18,7 @@ export interface CallBank {
   phone: string;
   personaName?: string;
   tint: [string, string];
+  accent: string;
   defaultLanguage: CallLang;
   customerId?: string;
 }

@@ -112,6 +112,95 @@ export function startHoldTone(): () => void {
     });
 }
 
+/**
+ * Original incoming-call ringtone: a soft rising four-note figure, repeated.
+ * Returns a stop function.
+ */
+export function startRingtone(): () => void {
+  if (!ctx) return () => {};
+  const c = ctx;
+  const notes = [659.25, 783.99, 987.77, 1318.51]; // E5 G5 B5 E6
+  const oscs: OscillatorNode[] = [];
+  const t0 = c.currentTime + 0.1;
+  for (let rep = 0; rep < 20; rep++) {
+    notes.forEach((f, i) => {
+      const start = t0 + rep * 2.4 + i * 0.16;
+      const g = c.createGain();
+      g.connect(c.destination);
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(0.16, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.9);
+      // Sine plus a quiet octave gives a soft, bell-like timbre.
+      [f, f * 2].forEach((freq, k) => {
+        const o = c.createOscillator();
+        o.frequency.value = freq;
+        const og = c.createGain();
+        og.gain.value = k === 0 ? 1 : 0.18;
+        o.connect(og).connect(g);
+        o.start(start);
+        o.stop(start + 0.95);
+        oscs.push(o);
+      });
+    });
+  }
+  return () =>
+    oscs.forEach((o) => {
+      try {
+        o.stop();
+      } catch {}
+    });
+}
+
+/**
+ * iOS Safari: tell the OS this page records and plays, so call audio uses the
+ * voice-call route and isn't ducked like media. No-op elsewhere.
+ */
+export function setAudioSession(type: 'play-and-record' | 'playback' | 'auto') {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession) nav.audioSession.type = type;
+}
+
+let hapticLabel: HTMLLabelElement | null = null;
+
+/**
+ * Haptic tick. Android uses the Vibration API. iOS Safari has none, but since
+ * iOS 18 toggling a native switch control gives a system haptic, so we click a
+ * hidden one.
+ */
 export function haptic(pattern: number | number[] = 8) {
-  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(pattern);
+  if (typeof navigator === 'undefined') return;
+  if ('vibrate' in navigator && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+    return;
+  }
+  if (!hapticLabel) {
+    hapticLabel = document.createElement('label');
+    hapticLabel.ariaHidden = 'true';
+    hapticLabel.style.cssText =
+      'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    input.tabIndex = -1;
+    hapticLabel.append(input);
+    document.body.append(hapticLabel);
+  }
+  const pulses = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
+  for (let i = 0; i < pulses; i++) setTimeout(() => hapticLabel?.click(), i * 120);
+}
+
+export function isIOS() {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+export function isStandalone() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }

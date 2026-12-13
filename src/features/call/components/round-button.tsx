@@ -25,16 +25,16 @@ export function RoundButton({
     >
       <span
         className={[
-          'grid size-[76px] place-items-center rounded-full transition-colors duration-150',
-          '[&_svg]:size-8 [&_svg]:stroke-[1.6]',
+          'grid size-[78px] place-items-center rounded-full transition-[background-color,transform] duration-150 group-active:scale-95',
+          '[&_svg]:size-[34px] [&_svg]:stroke-[1.5]',
           active
             ? 'bg-white text-call-ink'
-            : 'bg-white/15 text-white backdrop-blur-xl group-active:bg-white/35'
+            : 'bg-white/[0.18] text-white backdrop-blur-2xl backdrop-saturate-150 group-active:bg-white/40'
         ].join(' ')}
       >
         {icon}
       </span>
-      <span className='text-[13px] font-medium text-white'>{label}</span>
+      <span className='text-[13px] font-normal tracking-[0.01em] text-white'>{label}</span>
     </button>
   );
 }

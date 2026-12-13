@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Call' }
+  // Added to the iPhone home screen, /call opens full screen like a native app.
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Call' },
+  manifest: '/call.webmanifest',
+  icons: { apple: '/call-icon-180.png' },
+  formatDetection: { telephone: false }
 };
 
 export const viewport: Viewport = {

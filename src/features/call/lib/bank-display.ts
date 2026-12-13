@@ -36,6 +36,7 @@ export function toCallBank(b: BankApiShape): CallBank {
     phone: PHONE_BY_COUNTRY[b.country] ?? PHONE_BY_COUNTRY.US,
     personaName: b.persona?.name,
     tint: [primary, darken(primary, 0.88)],
+    accent: b.theme?.accent ?? '#2EC4B6',
     defaultLanguage: (def ?? (b.country === 'TR' ? 'tr' : 'en')) as CallLang,
     customerId: b.demoCustomers?.[0]?.id
   };

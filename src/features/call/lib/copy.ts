@@ -22,14 +22,29 @@ export const COPY = {
     done: 'Kapat',
     customerService: 'Müşteri Hizmetleri',
     mobile: 'mobil',
-    confirmTitle: 'Onayınız gerekiyor',
+    confirmTitle: 'İşlem onayı',
+    now: 'şimdi',
     approve: 'Onayla',
     decline: 'Reddet',
     testerNote:
       'Bu bir test aramasıdır. Yapay zekâ asistanıyla gerçek zamanlı sesli görüşme yapacaksınız.',
     rateCall: 'Görüşmeyi nasıl buldunuz?',
     thanks: 'Teşekkürler!',
-    language: 'Dil'
+    language: 'Dil',
+    slideToAnswer: 'cevaplamak için kaydırın',
+    decline2: 'Reddet',
+    accept: 'Cevapla',
+    bankCallsMe: 'Banka beni arasın',
+    incomingIn: 'Arama birkaç saniye içinde gelecek…',
+    incomingLabel: 'mobil · gelen arama',
+    remind: 'Hatırlat',
+    message: 'Mesaj',
+    liveTranscript: 'Canlı transkript',
+    addToHome: 'En gerçekçi deneyim için: Paylaş → Ana Ekrana Ekle',
+    agentEnded: 'Karşı taraf aramayı sonlandırdı',
+    dropped: 'Bağlantı koptu',
+    outboundHint:
+      'Bu bir giden aramadır: müşteriyi sen arıyorsun. Müşteriye adıyla hitap ederek kendini ve bankayı tanıt, kartında şüpheli bir işlem gördüğünüz için aradığını söyle ve konuşmaya uygun olup olmadığını sor. Hoş geldiniz deme.'
   },
   en: {
     startCall: 'Start call',
@@ -52,14 +67,29 @@ export const COPY = {
     done: 'Done',
     customerService: 'Customer Service',
     mobile: 'mobile',
-    confirmTitle: 'Your approval is needed',
+    confirmTitle: 'Approve transaction',
+    now: 'now',
     approve: 'Approve',
     decline: 'Decline',
     testerNote:
       "This is a test call. You'll have a real-time voice conversation with an AI assistant.",
     rateCall: 'How was the call?',
     thanks: 'Thank you!',
-    language: 'Language'
+    language: 'Language',
+    slideToAnswer: 'slide to answer',
+    decline2: 'Decline',
+    accept: 'Accept',
+    bankCallsMe: 'Have the bank call me',
+    incomingIn: 'The call will come in a few seconds…',
+    incomingLabel: 'mobile · incoming call',
+    remind: 'Remind Me',
+    message: 'Message',
+    liveTranscript: 'Live transcript',
+    addToHome: 'For the most realistic experience: Share → Add to Home Screen',
+    agentEnded: 'The other party ended the call',
+    dropped: 'Connection lost',
+    outboundHint:
+      'This is an outbound call: you are calling the customer. Greet them by name, introduce yourself and the bank, say you are calling about a suspicious transaction on their card, and ask if now is a good time. Do not say welcome.'
   }
 } satisfies Record<CallLang, Record<string, string>>;
 

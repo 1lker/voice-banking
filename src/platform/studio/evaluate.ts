@@ -44,11 +44,10 @@ function servicingPort(id: string): 'credentials' | 'cardServicing' | null {
 /** Runs the platform's standard suite against a candidate pack that is not deployed yet. */
 async function runCandidateSuite(config: BankConfig, makeAdapter: () => CoreBankingAdapter) {
   const out: { s: Scenario; passed: boolean; error?: string }[] = [];
-  const probe = makeAdapter();
   for (const s of SCENARIOS) {
-    // Servicing tools run only where the bank's core exposes their port; elsewhere they hand off.
-    const port = servicingPort(s.id);
-    if (port && !probe[port]) continue;
+    // The servicing suite is written against the shipped demo cores' data; a compiled bank's
+    // servicing tools start in shadow and are gated by its own test scenarios instead.
+    if (servicingPort(s.id)) continue;
     try {
       await withIsolatedRuntime(async () => {
         const r = rt();

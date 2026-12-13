@@ -24,6 +24,8 @@ export interface RoundTripCase {
   lang: 'tr' | 'en';
   /** agent_says: our agent verbalises a tool result; caller_says: a caller utterance reaches the agent's transcriber. */
   direction: 'agent_says' | 'caller_says';
+  /** Agent voice stack (agent_says only); absent on older runs = openai-realtime. */
+  provider?: string;
   condition: string;
   /** What should have been conveyed (tool readback/result, or the caller's script). */
   source: string;
@@ -89,6 +91,9 @@ export interface V2VRun {
   intent: EvalIntent;
   lang: 'tr' | 'en';
   persona: CallerPersona;
+  /** The agent's voice stack for this run; absent on older runs = openai-realtime. */
+  provider?: string;
+  model?: string;
   startedAt: string;
   ms: number;
   audioMs: number;
@@ -119,6 +124,8 @@ export interface VoiceIntentSummary {
 export interface VoiceJob {
   id: string;
   layer: VoiceLayer;
+  /** 'bank' = each bank's configured voice.provider. */
+  provider: string;
   bankIds: string[];
   status: 'running' | 'done' | 'error';
   done: number;
@@ -134,6 +141,8 @@ export interface VoiceEvalState {
   job: VoiceJob | null;
   roundtrip: RoundTripCase[];
   v2v: V2VRun[];
+  /** bankId -> configured voice provider (the stack the gate counts). */
+  providers: Record<string, string>;
   /** bankId -> intent -> summary */
   byIntent: Record<string, Partial<Record<EvalIntent, VoiceIntentSummary>>>;
 }

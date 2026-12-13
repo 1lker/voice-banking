@@ -131,18 +131,28 @@ export async function persistVoiceResults(newRecording?: {
 function latestV2V(runs: V2VRun[]) {
   const m = new Map<string, V2VRun>();
   for (const r of runs) {
-    const k = `${r.bankId}:${r.scenarioId}`;
+    const k = `${r.bankId}:${r.provider ?? 'openai-realtime'}:${r.scenarioId}`;
     const prev = m.get(k);
     if (!prev || prev.startedAt < r.startedAt) m.set(k, r);
   }
   return [...m.values()];
 }
 
-export function voiceSummary(bankId: string): Partial<Record<EvalIntent, VoiceIntentSummary>> {
+/**
+ * Per-intent evidence for a bank. With `provider` (the bank's configured voice
+ * stack), agent-side results from another stack are ignored, so the gate tests
+ * the path that actually takes calls. Caller-side round-trip is stack-independent.
+ */
+export function voiceSummary(
+  bankId: string,
+  provider?: string
+): Partial<Record<EvalIntent, VoiceIntentSummary>> {
+  const sameStack = (p?: string) => !provider || (p ?? 'openai-realtime') === provider;
   const s = voiceStore();
   const out: Partial<Record<EvalIntent, VoiceIntentSummary>> = {};
   for (const c of s.roundtrip.values()) {
     if (c.bankId !== bankId || c.inconclusive) continue;
+    if (c.direction === 'agent_says' && !sameStack(c.provider)) continue;
     const e = (out[c.intent] ??= {});
     const noisy = c.direction === 'caller_says' && c.condition !== 'clean';
     const r = noisy
@@ -153,7 +163,7 @@ export function voiceSummary(bankId: string): Partial<Record<EvalIntent, VoiceIn
     else r.failures.push(c.id);
   }
   for (const run of latestV2V(s.v2v)) {
-    if (run.bankId !== bankId) continue;
+    if (run.bankId !== bankId || !sameStack(run.provider)) continue;
     const e = (out[run.intent] ??= {});
     const v = (e.v2v ??= { passed: 0, total: 0, runIds: [] });
     v.total++;

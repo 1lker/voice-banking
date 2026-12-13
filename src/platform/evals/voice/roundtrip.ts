@@ -1,7 +1,7 @@
 import 'server-only';
 import { withIsolatedRuntime } from '../../runtime/state';
 import { mixNoise, phoneLine, type NoiseKind } from './audio';
-import { openAgent, type ToolStep } from './agent';
+import { openAgent, type AgentProvider, type ToolStep } from './agent';
 import { checkEntities, parseNumeral, type Expectation } from './numbers';
 import { transcribe, tts } from './openai';
 import type { EvalIntent, RoundTripCase } from './types';
@@ -178,7 +178,11 @@ export function expectationsFromTools(tools: ToolStep[]): Expectation[] {
   });
 }
 
-async function runAgentSays(spec: AgentSaysSpec, bankId: string): Promise<RoundTripCase> {
+async function runAgentSays(
+  spec: AgentSaysSpec,
+  bankId: string,
+  provider?: AgentProvider
+): Promise<RoundTripCase> {
   const t0 = Date.now();
   const base = {
     id: `${bankId}.${spec.lang}.${spec.id}`,
@@ -186,12 +190,14 @@ async function runAgentSays(spec: AgentSaysSpec, bankId: string): Promise<RoundT
     intent: spec.intent,
     lang: spec.lang,
     direction: 'agent_says' as const,
-    condition: 'agent voice → independent ear'
+    condition: 'agent voice → independent ear',
+    provider: undefined as string | undefined
   };
   return withIsolatedRuntime(async () => {
-    const a = await openAgent(bankId, 0, spec.lang);
+    const a = await openAgent(bankId, 0, spec.lang, provider);
+    base.provider = a.provider;
     try {
-      a.session.addText('user', spec.ask);
+      a.say(spec.ask);
       const turn = await a.turn();
       const expect = expectationsFromTools(turn.tools);
       const source = turn.tools
@@ -227,7 +233,7 @@ async function runAgentSays(spec: AgentSaysSpec, bankId: string): Promise<RoundT
         ranAt: new Date().toISOString()
       };
     } finally {
-      a.session.close();
+      a.close();
     }
   });
 }
@@ -272,14 +278,15 @@ export interface RoundTripTask {
 
 /** All layer-2 tasks for the given banks (cheap: one agent turn or one TTS, plus one STT each). */
 export function roundTripTasks(
-  banks: { id: string; languages: ('tr' | 'en')[] }[]
+  banks: { id: string; languages: ('tr' | 'en')[] }[],
+  provider?: AgentProvider
 ): RoundTripTask[] {
   const tasks: RoundTripTask[] = [];
   for (const bank of banks) {
     for (const spec of AGENT_SAYS.filter((s) => bank.languages.includes(s.lang)))
       tasks.push({
         label: `${bank.id}.${spec.lang}.${spec.id}`,
-        run: () => runAgentSays(spec, bank.id)
+        run: () => runAgentSays(spec, bank.id, provider)
       });
     for (const spec of CALLER_SAYS.filter((s) => bank.languages.includes(s.lang)))
       for (const cond of CONDITIONS)

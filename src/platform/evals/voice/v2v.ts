@@ -1,7 +1,7 @@
 import 'server-only';
 import { newId, withIsolatedRuntime } from '../../runtime/state';
 import { concat, durationMs, mixNoise, phoneLine, silence, stereoWav } from './audio';
-import { openAgent, toolStatus, type AgentTurn, type ToolStep } from './agent';
+import { openAgent, toolStatus, type AgentProvider, type AgentTurn, type ToolStep } from './agent';
 import { judgeJson } from './openai';
 import { RealtimeSession } from './realtime';
 import type { V2VScenario } from './scenarios';
@@ -92,7 +92,11 @@ export interface V2VResult {
   wav?: Buffer;
 }
 
-export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult> {
+export async function runV2V(
+  sc: V2VScenario,
+  bankId: string,
+  provider?: AgentProvider
+): Promise<V2VResult> {
   const t0 = Date.now();
   const startedAt = new Date().toISOString();
   const left: Int16Array[] = [];
@@ -125,11 +129,15 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
     intent: sc.intent,
     lang: sc.lang,
     persona: sc.persona,
+    provider: provider as string | undefined,
+    model: undefined as string | undefined,
     startedAt
   };
 
   return withIsolatedRuntime(async () => {
-    const agent = await openAgent(bankId, sc.customerIndex, sc.lang);
+    const agent = await openAgent(bankId, sc.customerIndex, sc.lang, provider);
+    base.provider = agent.provider;
+    base.model = agent.model;
     const caller = new RealtimeSession();
     try {
       await caller.ready;
@@ -141,7 +149,7 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
       });
 
       // The agent answers the phone first (same as the /call screen's greet()).
-      const greet = await agent.turn();
+      const greet = await agent.greet();
       agentTurns.push(greet);
       turns.push({
         speaker: 'agent',
@@ -159,12 +167,12 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
         if (c.audio.length) {
           const heardByAgent = line(mixNoise(c.audio, sc.persona.noise, sc.persona.snrDb, i + 1));
           const at = place('caller', heardByAgent);
-          const itemId = await agent.session.commitAudio(heardByAgent);
+          const itemId = await agent.hear(heardByAgent);
           // Agent replies; latency = its time to first audio after the caller stopped.
           const a = await agent.turn();
           agentTurns.push(a);
           tools.push(...a.tools);
-          const heard = await agent.session.heardText(itemId, 4000);
+          const heard = await agent.heardText(itemId, 4000);
           turns.push({
             speaker: 'caller',
             text: c.transcript,
@@ -204,7 +212,7 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
       error = e instanceof Error ? e.message : String(e);
       endedBy = 'error';
     } finally {
-      agent.session.close();
+      agent.close();
       caller.close();
     }
 

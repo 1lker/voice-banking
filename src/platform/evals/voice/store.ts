@@ -3,6 +3,7 @@ import { rt } from '../../runtime/state';
 import { studio } from '../../studio/store';
 import { voiceEvalsAvailable } from './openai';
 import { persistVoiceResults, voiceStore, voiceSummary } from './results';
+import type { AgentProvider } from './agent';
 import { roundTripTasks } from './roundtrip';
 import { sampleScenarios, V2V_SCENARIOS } from './scenarios';
 import type { VoiceEvalState, VoiceJob, VoiceLayer } from './types';
@@ -25,6 +26,14 @@ async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
   );
 }
 
+/** The bank's configured voice stack (deployed bank or Studio candidate). */
+export function providerOf(bankId: string): string | undefined {
+  return (
+    rt().banks.find((b) => b.id === bankId)?.voice.provider ??
+    (studio().pack?.config.id === bankId ? studio().pack?.config.voice.provider : undefined)
+  );
+}
+
 export function voiceState(): VoiceEvalState {
   const s = voiceStore();
   const banks = new Set(
@@ -35,7 +44,8 @@ export function voiceState(): VoiceEvalState {
     job: s.job,
     roundtrip: [...s.roundtrip.values()].sort((a, b) => a.id.localeCompare(b.id)),
     v2v: [...s.v2v].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
-    byIntent: Object.fromEntries([...banks].map((b) => [b, voiceSummary(b)]))
+    providers: Object.fromEntries([...banks].map((b) => [b, providerOf(b) ?? '?'])),
+    byIntent: Object.fromEntries([...banks].map((b) => [b, voiceSummary(b, providerOf(b))]))
   };
 }
 
@@ -58,6 +68,8 @@ export function startVoiceJob(opts: {
   bankIds?: string[];
   sample?: number;
   scenarioIds?: string[];
+  /** Force a voice stack; default = each bank's configured voice.provider. */
+  provider?: AgentProvider;
 }): VoiceJob {
   const s = voiceStore();
   if (s.job?.status === 'running') return s.job;
@@ -67,6 +79,7 @@ export function startVoiceJob(opts: {
   const job: VoiceJob = {
     id: `vj_${Date.now().toString(36)}`,
     layer: opts.layer,
+    provider: opts.provider ?? 'bank',
     bankIds: banks.map((b) => b.id),
     status: 'running',
     done: 0,
@@ -77,7 +90,7 @@ export function startVoiceJob(opts: {
 
   const work = async () => {
     if (opts.layer === 'roundtrip') {
-      const tasks = roundTripTasks(banks);
+      const tasks = roundTripTasks(banks, opts.provider);
       job.total = tasks.length;
       await pool(tasks, Number(process.env.VOICE_EVAL_CONCURRENCY ?? 4), async (t) => {
         job.current = t.label;
@@ -123,7 +136,7 @@ export function startVoiceJob(opts: {
       job.total = picks.length;
       await pool(picks, Number(process.env.V2V_CONCURRENCY ?? 3), async ({ sc, bankId }) => {
         job.current = `${bankId}: ${sc.title}`;
-        const { run, wav } = await runV2V(sc, bankId);
+        const { run, wav } = await runV2V(sc, bankId, opts.provider);
         if (wav) s.recordings.set(run.id, wav);
         s.v2v.push(run);
         await persistVoiceResults(wav ? { bankId, id: run.id, wav } : undefined);

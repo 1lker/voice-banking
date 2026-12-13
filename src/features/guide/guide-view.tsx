@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Kbd } from '@/components/ui/kbd';
+import { PlainExplainer } from '@/features/research/components/plain-explainer';
 import { PAGE_EXTRAS, SOURCE_KINDS, type SourceKind } from './extras';
 
 interface Page {
@@ -303,6 +304,7 @@ function KindChip({ kind }: { kind: SourceKind }) {
 export function GuideView() {
   return (
     <div className='flex flex-col gap-8'>
+      <PlainExplainer />
       <div className='bg-card flex flex-col gap-2 rounded-xl border p-4'>
         <p className='text-sm font-medium'>Where the data on each page comes from</p>
         <div className='flex flex-wrap gap-x-4 gap-y-1.5'>
@@ -352,7 +354,12 @@ export function GuideView() {
                       </span>
                     )}
                   </div>
-                  <p className='text-sm leading-snug'>{p.purpose}</p>
+                  {PAGE_EXTRAS[p.url]?.plain && (
+                    <p className='text-[15px] leading-snug font-semibold'>
+                      {PAGE_EXTRAS[p.url].plain}
+                    </p>
+                  )}
+                  <p className='text-muted-foreground text-sm leading-snug'>{p.purpose}</p>
                   <ol className='text-muted-foreground ml-4 list-decimal space-y-1 text-sm leading-snug marker:text-xs'>
                     {p.use.map((s) => (
                       <li key={s}>{s}</li>

@@ -1,7 +1,7 @@
 'use client';
 
+import Link from 'next/link';
 import { activeVoice } from '@/platform/voice/tuning';
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,31 +43,43 @@ function Code({ children, className }: { children: string; className?: string })
   );
 }
 
+/** Same flow as the Deployment Studio and the sidebar: the bank is a compile target. */
 const STEPS = [
   {
-    t: 'Copy a bank pack',
-    d: 'Start from the closest existing YAML (country, rails, products).',
-    who: 'FDE · minutes'
+    t: 'Sources',
+    d: 'The bank’s own material: procedures, fee schedule, product terms, complaint rules, API spec, call recordings when shared.',
+    who: 'Studio · Sources',
+    href: '/dashboard/studio#sources'
   },
   {
-    t: 'Set persona, limits, fees, escalation',
-    d: 'From the bank’s SOPs and fee schedule. Validated by schema at startup.',
-    who: 'FDE + bank ops · hours'
+    t: 'Compile',
+    d: 'Persona, policy limits, fees, escalation rules and intents are extracted into a bank pack. Every value cites its source.',
+    who: 'Studio · Compile',
+    href: '/dashboard/studio#compile'
   },
   {
-    t: 'Implement the core adapter',
-    d: '~15 methods mapping the bank core to the canonical model. The only bank-specific code.',
-    who: 'FDE · days'
+    t: 'Bank pack + core mapping',
+    d: 'A validated YAML pack. The core is reached through a market adapter (TR, US); a bank whose core differs needs a mapping to the canonical model, the one place code can be bank-specific.',
+    who: 'This page',
+    href: '/dashboard/banks'
   },
   {
-    t: 'Run the eval suite against the bank',
-    d: 'Same scenarios, every bank: policy, actions, conversation. Must pass to ship.',
-    who: 'CI · minutes'
+    t: 'Evals',
+    d: 'The same scenarios run against every pack: policy, actions, adapter, routing. A failing pack does not ship.',
+    who: 'Evals',
+    href: '/dashboard/evals'
   },
   {
-    t: 'Shadow mode, then go live',
-    d: 'Agent listens next to humans, scored on resolution and policy breaches; then takes traffic.',
-    who: 'Bank + FDE'
+    t: 'Shadow',
+    d: 'The agent answers historical calls next to the humans who took them and is scored per intent.',
+    who: 'Studio · Shadow',
+    href: '/dashboard/studio#shadow'
+  },
+  {
+    t: 'Live, one intent at a time',
+    d: 'Each intent has its own live / shadow / off dial, with instant rollback.',
+    who: 'Studio · Live rollout',
+    href: '/dashboard/studio#live'
   }
 ];
 
@@ -105,13 +117,13 @@ export function BanksView() {
 
       <Card>
         <CardHeader>
-          <CardTitle className='text-base'>Onboarding a new bank: what actually changes</CardTitle>
+          <CardTitle className='text-base'>Onboarding a new bank: the compiler flow</CardTitle>
           <CardDescription>
-            The deployment gap is mostly integration and configuration. We make both explicit, small
-            and testable.
+            The deployment gap is mostly integration and configuration. Each step below is a page in
+            this app, and each one produces something you can inspect and test.
           </CardDescription>
         </CardHeader>
-        <CardContent className='grid gap-3 md:grid-cols-5'>
+        <CardContent className='grid gap-3 md:grid-cols-3 xl:grid-cols-6'>
           {STEPS.map((s, i) => (
             <div key={s.t} className='rounded-lg border p-3'>
               <div className='flex size-6 items-center justify-center rounded-full bg-brand text-brand-foreground text-xs font-bold'>
@@ -119,7 +131,12 @@ export function BanksView() {
               </div>
               <div className='mt-2 text-sm font-medium'>{s.t}</div>
               <div className='text-muted-foreground mt-1 text-xs'>{s.d}</div>
-              <div className='mt-2 text-[11px] font-medium text-brand'>{s.who}</div>
+              <Link
+                href={s.href}
+                className='mt-2 inline-block text-[11px] font-medium text-brand hover:underline'
+              >
+                {s.who} →
+              </Link>
             </div>
           ))}
         </CardContent>

@@ -9,6 +9,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import { useCallback, useEffect, useState } from 'react';
+import { IntentDetail } from './intent-detail';
 
 type Status = 'live' | 'shadow' | 'off';
 type L = { tr?: string; en?: string };
@@ -82,6 +83,8 @@ export function CatalogView() {
     return () => clearTimeout(id);
   }, [load]);
 
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [ver, setVer] = useState(0);
   const setIntent = async (intentId: string, s: Status) => {
     setData(
       (d) => d && { ...d, rows: d.rows.map((r) => (r.id === intentId ? { ...r, status: s } : r)) }
@@ -167,8 +170,9 @@ export function CatalogView() {
               {hits.hits.map((h, i) => (
                 <div
                   key={h.id}
+                  onClick={() => setOpenId(h.id)}
                   className={cn(
-                    'flex items-center gap-3 rounded-md border px-3 py-2',
+                    'hover:bg-muted/50 flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2',
                     i === 0 && 'border-[#2EC4B6]'
                   )}
                 >
@@ -245,9 +249,16 @@ export function CatalogView() {
             </thead>
             <tbody>
               {data?.rows.map((r) => (
-                <tr key={r.id} className='border-b last:border-0'>
+                <tr
+                  key={r.id}
+                  className='hover:bg-muted/50 cursor-pointer border-b last:border-0'
+                  onClick={() => setOpenId(r.id)}
+                  title='Open intent details'
+                >
                   <td className='py-2'>
-                    <div>{lbl(r.label)}</div>
+                    <div className='font-medium underline-offset-2 hover:underline'>
+                      {lbl(r.label)}
+                    </div>
                     <code className='text-muted-foreground text-[10px]'>{r.id}</code>
                     <div className='text-muted-foreground truncate text-[11px] italic'>
                       “{r.examples[0]}”
@@ -280,7 +291,10 @@ export function CatalogView() {
                         <button
                           key={s}
                           type='button'
-                          onClick={() => setIntent(r.id, s)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void setIntent(r.id, s).then(() => setVer((v) => v + 1));
+                          }}
                           className={cn(
                             'px-2.5 py-1 text-xs capitalize',
                             r.status === s
@@ -322,6 +336,13 @@ export function CatalogView() {
           )}
         </CardContent>
       </Card>
+      <IntentDetail
+        bankId={bankId}
+        intentId={openId}
+        lang={lang}
+        version={ver}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   );
 }

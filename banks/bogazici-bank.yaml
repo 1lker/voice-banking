@@ -15,7 +15,7 @@ core:
   adapter: tr-legacy-core        # src/platform/adapters/tr-core
 
 voice:
-  provider: openai-realtime
+  provider: gemini-live            # default voice; openai-realtime is one line away (or ?provider=openai on /call)
   model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: marin
   costPerMinuteUsd: 0.06
@@ -36,7 +36,7 @@ voice:
       model: gpt-live-transcribe  # low latency, supports keywords
       keywords: [Boğaziçi Bank, Deniz, FAST, EFT, IBAN, BKM, Troy]
     preambles: true              # short "let me check" line before tool calls
-    gemini: { voice: Sulafat, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
+    gemini: { model: gemini-4-live, voice: Sulafat, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
 
 persona:
   name: Deniz

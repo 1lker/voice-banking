@@ -3,7 +3,6 @@ import WebSocket from 'ws';
 import { b64ToPcm, concat, durationMs, monoWav } from '../evals/voice/audio';
 import { transcribe } from '../evals/voice/openai';
 import { RealtimeSession } from '../evals/voice/realtime';
-import { GEMINI_DEFAULT_MODEL } from './gemini-setup';
 
 /**
  * Voice lab: the same banking lines spoken by each candidate voice, through the
@@ -61,28 +60,28 @@ export const LAB_CANDIDATES: LabCandidate[] = [
   {
     id: 'gm-sulafat',
     provider: 'gemini',
-    model: GEMINI_DEFAULT_MODEL,
+    model: 'gemini-3.8-live',
     voice: 'Sulafat',
     label: 'Gemini 3.8 Live · Sulafat'
   },
   {
     id: 'gm-achird',
     provider: 'gemini',
-    model: GEMINI_DEFAULT_MODEL,
+    model: 'gemini-3.8-live',
     voice: 'Achird',
     label: 'Gemini 3.8 Live · Achird'
   },
   {
     id: 'gm-kore',
     provider: 'gemini',
-    model: GEMINI_DEFAULT_MODEL,
+    model: 'gemini-3.8-live',
     voice: 'Kore',
     label: 'Gemini 3.8 Live · Kore'
   },
   {
     id: 'gm-aoede',
     provider: 'gemini',
-    model: GEMINI_DEFAULT_MODEL,
+    model: 'gemini-3.8-live',
     voice: 'Aoede',
     label: 'Gemini 3.8 Live · Aoede'
   }

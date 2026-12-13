@@ -31,6 +31,20 @@ export interface VoiceOption {
 
 export const VOICE_OPTIONS: VoiceOption[] = [
   {
+    id: 'gemini-4-live',
+    name: 'Gemini 4 Live',
+    vendor: 'Google',
+    arch: 'speech-to-speech',
+    // Arena lists only the thinking ("High") variant so far; we run the fast default mode.
+    arenaElo: 1023,
+    arenaTaskSuccess: 0.907,
+    turkish: 'supported',
+    toolCalling: 'native',
+    priceNote: '~$0.005/min in + ~$0.018/min out (same as 3.8)',
+    status: 'live-default',
+    why: 'Newest stable Live model (Dec 2026): ~3x faster first audio than 3.8 per Google, upgraded telephony VAD, 2,000+ voices. In our lab: 100% Turkish intelligibility, ~0.5–0.9 s first audio, and a full tool-calling call (card freeze) worked end to end.'
+  },
+  {
     id: 'gemini-3.8-live',
     name: 'Gemini 3.8 Live',
     vendor: 'Google',
@@ -57,8 +71,8 @@ export const VOICE_OPTIONS: VoiceOption[] = [
     turkish: 'supported',
     toolCalling: 'native',
     priceNote: '$32 in / $64 out per 1M audio tokens (~$0.06/min)',
-    status: 'live-default',
-    why: 'Most mature WebRTC path, best turn-taking score on Cekura Turn Bench (84–85), better alphanumerics than v2. Ranks below Gemini Live on human preference.'
+    status: 'selectable',
+    why: 'Most mature WebRTC path, best turn-taking score on Cekura Turn Bench (84–85), better alphanumerics than v2. Ranks below Gemini Live on human preference, and in our lab it misspoke Turkish words ("Trendyol" heard as "tren yoldan" / "Çanakkale").'
   },
   {
     id: 'cartesia-agents',
@@ -131,13 +145,35 @@ export const VOICE_OPTIONS: VoiceOption[] = [
   }
 ];
 
+/** Our own measurements: Voice lab, live deployment, 2026-12-13 (5 TR/EN banking lines per voice). */
+export const VOICE_LAB_RESULTS = [
+  {
+    id: 'gemini-4-live',
+    label: 'Gemini 4 Live (Sulafat, Achird, Kore)',
+    firstAudioMs: [491, 885],
+    intelligibility: 1.0
+  },
+  {
+    id: 'gemini-3.8-live',
+    label: 'Gemini 3.8 Live (Sulafat, Achird, Kore, Aoede)',
+    firstAudioMs: [340, 780],
+    intelligibility: 1.0
+  },
+  {
+    id: 'gpt-realtime-2.1',
+    label: 'OpenAI gpt-realtime-2.1 (marin, cedar)',
+    firstAudioMs: [536, 1052],
+    intelligibility: 0.83
+  }
+];
+
 export const VOICE_DECISION = {
   chosen:
-    'Speech-to-speech, provider-agnostic: OpenAI gpt-realtime-2.1 as the default, Gemini 3.8 Live selectable per bank and per call.',
+    'Speech-to-speech, provider-agnostic: Gemini 4 Live as the default voice, OpenAI gpt-realtime-2.1 and Gemini 3.8 Live selectable per bank and per call.',
   why: [
     'Speech-to-speech keeps prosody, interruptions and emotion end to end and avoids the extra STT → LLM → TTS hops that add latency.',
     'The bank keeps the brain: tools, policy engine, confirmations and audit run on our server for every provider, so the voice vendor is swappable in config.',
-    'On human preference Gemini 3.8 Live leads gpt-realtime-2.1 by ~100 Elo; on tool-use benchmarks the order flips. We run both and pick per bank by blind A/B on our own Turkish and English banking lines.'
+    'On blind human preference Gemini Live leads gpt-realtime-2.1 by ~60–100 Elo, and in our own Turkish tests Gemini was fully intelligible while OpenAI misspoke merchant names. Gemini 4 Live is the newest stable model with faster first audio, so it is the default; the bank pack switches provider in one line.'
   ],
   wouldChange: [
     'A production phone line: a cascade with a premium TTS (ElevenLabs v4 / Cartesia Sonic) and a Turkish-tuned STT, accepting ~200–400 ms extra latency for the best voices and pronunciation control.',
@@ -167,5 +203,9 @@ export const VOICE_SOURCES = [
   {
     label: 'Google — Gemini 3.8 Live model page',
     url: 'https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live'
+  },
+  {
+    label: 'Google — Gemini 4 Live model page',
+    url: 'https://aistudio.google.com/docs/models/gemini-4-live'
   }
 ];

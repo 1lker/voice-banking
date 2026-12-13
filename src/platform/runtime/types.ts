@@ -26,6 +26,7 @@ export interface ToolCallRecord {
   rules?: PolicyRuleResult[];
   result?: unknown;
   latencyMs?: number;
+  mutating?: boolean;
 }
 
 export type CallOutcome = 'in_progress' | 'resolved' | 'handoff' | 'abandoned';
@@ -58,6 +59,8 @@ export interface CallRecord {
   resolvedIntents: string[];
   /** Last catalog intent the caller's words routed to (server-side router, ~ms). */
   routedIntent?: RoutedIntent;
+  /** Flags raised during the call (e.g. injection_suspected by a guard). */
+  flags?: string[];
   costUsd: number;
   seeded?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
@@ -150,7 +153,8 @@ export interface PlatformEvent {
     | 'exception.updated'
     | 'dispute.step'
     | 'dispute.updated'
-    | 'intent.routed';
+    | 'intent.routed'
+    | 'guard.hit';
   layer?: Layer;
   data: Record<string, unknown>;
 }

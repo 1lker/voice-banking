@@ -5,6 +5,7 @@ import { persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import { routeUtterance } from '../catalog/loader';
+import { runGuards } from '../guards/run';
 import type { CallRecord, RoutedIntent } from './types';
 
 export async function startCall(opts: {
@@ -92,6 +93,19 @@ export function routeCallUtterance(call: CallRecord, text: string) {
 export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {
   const call = rt().calls.get(callId);
   if (!call || !text.trim()) return;
+  if (role === 'user' || role === 'agent') {
+    const bank = getBank(call.bankId);
+    if (role === 'user') {
+      text = runGuards(bank, 'stt.after', { kind: 'text', text, lang: call.lang }, callId).input
+        .text;
+      const inj = runGuards(bank, 'agent.before', { kind: 'text', text, lang: call.lang }, callId);
+      for (const h of inj.hits)
+        if (h.flag && !(call.flags ??= []).includes(h.flag)) call.flags.push(h.flag);
+    } else {
+      text = runGuards(bank, 'agent.output', { kind: 'text', text, lang: call.lang }, callId).input
+        .text;
+    }
+  }
   const item = { id: newId('tr'), role, text, at: new Date().toISOString() };
   call.transcript.push(item);
   if (role === 'user' && !text.startsWith('[')) routeCallUtterance(call, text);

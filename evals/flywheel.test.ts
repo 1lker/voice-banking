@@ -106,6 +106,33 @@ describe('deployment flywheel', () => {
     expect(view.marketPack.templates.length).toBe(view.deployments[1].packSizeAfter);
   }, 60000);
 
+  it('re-running the first bank after the second keeps it as the baseline', async () => {
+    const before = ledgerNow()
+      .filter((r) => r.bankId === 'yapikredi')
+      .at(-1)!;
+    const { scenarios } = await goLive('yapikredi', 'YK QA');
+    expect(scenarios.some((s) => s.inherited)).toBe(false);
+    const again = ledgerNow()
+      .filter((r) => r.bankId === 'yapikredi')
+      .at(-1)!;
+    expect(again.id).not.toBe(before.id);
+    expect(again.human.scenariosToReview).toBe(before.human.scenariosToReview);
+    expect(again.templates.map((t) => t.key)).toEqual(before.templates.map((t) => t.key));
+
+    // And the second bank, re-run, still inherits the same approvals from the first.
+    const kk = ledgerNow()
+      .filter((r) => r.bankId === 'kapadokya')
+      .at(-1)!;
+    await goLive('kapadokya', 'KK QA');
+    const kk2 = ledgerNow()
+      .filter((r) => r.bankId === 'kapadokya')
+      .at(-1)!;
+    expect(kk2.human.scenariosInherited).toBe(kk.human.scenariosInherited);
+    expect(kk2.human.scenariosToReview).toBe(kk.human.scenariosToReview);
+    const view = flywheelView(ledgerNow(), runState(), false);
+    expect(view.deployments.map((d) => d.bankId)).toEqual(['yapikredi', 'kapadokya']);
+  }, 120000);
+
   it("a bank's own review replaces an inherited approval", () => {
     const s = studio().scenarios.find((x) => x.inherited)!;
     reviewScenario({ id: s.id, status: 'rejected', reviewer: 'KK QA' });

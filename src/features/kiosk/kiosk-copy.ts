@@ -111,6 +111,19 @@ export const KIOSK_UI = {
     record: 'See the session record',
     done: 'All done. You are signed out.',
     next: 'Next customer',
+    jobsWelcome: 'What brings you in today? Pick one, or just say it after the ID step.',
+    readerNfc: 'ID chip reader (NFC)',
+    readerCam: 'Camera liveness check',
+    activity: 'What the assistant is doing',
+    activityEmpty:
+      'Every step the assistant takes is checked against the bank’s rules and listed here.',
+    decision: {
+      allow: 'Within the rules',
+      confirm: 'Needs your approval',
+      escalate: 'Sent to a teller',
+      deny: 'Blocked by the rules'
+    },
+    running: 'Working…',
     fallbackPersona: 'the assistant'
   },
   tr: {
@@ -161,6 +174,19 @@ export const KIOSK_UI = {
     record: 'Oturum kaydını gör',
     done: 'İşleminiz tamam. Çıkış yapıldı.',
     next: 'Sıradaki müşteri',
+    jobsWelcome: 'Bugün ne için geldiniz? Birini seçin ya da kimlik adımından sonra söyleyin.',
+    readerNfc: 'Kimlik çipi okuyucu (NFC)',
+    readerCam: 'Kamerayla canlılık kontrolü',
+    activity: 'Asistan şu an ne yapıyor',
+    activityEmpty:
+      'Asistanın attığı her adım bankanın kurallarıyla kontrol edilir ve burada listelenir.',
+    decision: {
+      allow: 'Kurallara uygun',
+      confirm: 'Onayınız gerekiyor',
+      escalate: 'Görevliye aktarıldı',
+      deny: 'Kurallar izin vermedi'
+    },
+    running: 'Çalışıyor…',
     fallbackPersona: 'asistan'
   }
 } as const;

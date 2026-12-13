@@ -94,6 +94,19 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
     void vRef.current.start();
   }, [customer]);
 
+  // A request tapped on the welcome screen is sent once the agent has greeted the customer.
+  const [firstJob, setFirstJob] = useState<number | null>(null);
+  const greeted = v.transcript.some((l) => l.role === 'agent' && l.final);
+  useEffect(() => {
+    if (step !== 'session' || firstJob === null || v.state !== 'live') return;
+    if (!greeted || v.agentSpeaking) return;
+    const t = setTimeout(() => {
+      vRef.current.sendText(KIOSK_JOBS[firstJob].say[lang]);
+      setFirstJob(null);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [step, firstJob, v.state, greeted, v.agentSpeaking, lang]);
+
   const identify = (c: KioskCustomer) => {
     pendingStart.current = true;
     setQueue(null);
@@ -151,6 +164,7 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
     vRef.current.stop();
     setCustomer(null);
     setQueue(null);
+    setFirstJob(null);
     setStep('welcome');
   };
 
@@ -235,27 +249,57 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
       </header>
 
       {step === 'welcome' && (
-        <main className='animate-in fade-in mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-6 pb-10 duration-500 sm:px-10'>
+        <main className='animate-in fade-in mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 overflow-y-auto px-6 pb-8 duration-500 sm:px-10 lg:grid-cols-[1fr_27rem]'>
           <div>
             <h1 className='text-4xl font-semibold tracking-tight text-balance sm:text-6xl'>
               {T.headline(persona)}
             </h1>
             <p className='mt-4 max-w-2xl text-lg text-white/70 sm:text-xl'>{T.intro}</p>
+            <p className='mt-8 text-sm font-medium text-white/60'>{T.jobsWelcome}</p>
+            <div className='mt-3 grid max-w-2xl gap-3 sm:grid-cols-2'>
+              {KIOSK_JOBS.map((j, n) => (
+                <button
+                  key={j.label.en}
+                  type='button'
+                  aria-pressed={firstJob === n}
+                  onClick={() => setFirstJob(firstJob === n ? null : n)}
+                  className={`flex items-center justify-between gap-3 rounded-2xl px-5 py-4 text-left text-lg font-medium transition active:scale-[0.98] ${firstJob === n ? 'bg-white text-black' : 'bg-white/10 hover:bg-white/15'}`}
+                >
+                  {j.label[lang]}
+                  {firstJob === n ? <Icons.check className='size-5 shrink-0' /> : null}
+                </button>
+              ))}
+            </div>
           </div>
           <section
-            aria-label='Identity'
-            className='rounded-3xl bg-black/25 p-6 ring-1 ring-white/10'
+            aria-label={T.idTitle}
+            className='rounded-3xl bg-black/30 p-6 ring-1 ring-white/10'
           >
-            <div className='flex flex-wrap items-center justify-between gap-3'>
-              <h2 className='flex items-center gap-2 text-xl font-medium'>
-                <Icons.shield className='size-6' /> {T.idTitle}
-              </h2>
-              <span className='rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase'>
+            <div className='flex items-center justify-between gap-3'>
+              <h2 className='text-xl font-medium'>{T.idTitle}</h2>
+              <span className='shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase'>
                 {T.simulated}
               </span>
             </div>
-            <p className='mt-2 max-w-3xl text-sm text-white/60'>{T.idNote}</p>
-            <div className='mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+            <div className='mt-5 grid grid-cols-2 gap-3'>
+              <div className='flex flex-col items-center gap-3 rounded-2xl bg-white/5 p-4 text-center'>
+                <span className='relative flex size-20 items-center justify-center'>
+                  <span className='absolute inset-0 animate-ping rounded-full bg-white/10 [animation-duration:2.4s]' />
+                  <span className='absolute inset-3 rounded-full ring-1 ring-white/25' />
+                  <Icons.creditCard className='relative size-9' />
+                </span>
+                <span className='text-sm text-white/70'>{T.readerNfc}</span>
+              </div>
+              <div className='flex flex-col items-center gap-3 rounded-2xl bg-white/5 p-4 text-center'>
+                <span className='relative flex size-20 items-center justify-center rounded-2xl ring-1 ring-white/25'>
+                  <span className='absolute inset-x-2 top-1/2 h-px animate-pulse bg-white/60' />
+                  <Icons.user className='size-9 text-white/80' />
+                </span>
+                <span className='text-sm text-white/70'>{T.readerCam}</span>
+              </div>
+            </div>
+            <p className='mt-4 text-sm text-white/60'>{T.idNote}</p>
+            <div className='mt-5 grid gap-3'>
               {bank.customers.map((c) => (
                 <button
                   key={c.id}
@@ -427,7 +471,24 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                 {j.label[lang]}
               </button>
             ))}
-            <p className='mt-auto pt-2 text-xs text-white/45'>{T.privacy}</p>
+            <div className='mt-auto border-t border-white/10 pt-4'>
+              <h2 className='text-sm font-medium text-white/60'>{T.activity}</h2>
+              {v.toolEvents.length === 0 ? (
+                <p className='mt-2 text-xs text-white/45'>{T.activityEmpty}</p>
+              ) : (
+                <ul className='mt-2 space-y-2'>
+                  {v.toolEvents.slice(-4).map((e) => (
+                    <li key={e.id} className='flex items-center justify-between gap-3 text-sm'>
+                      <span className='truncate font-mono text-white/80'>{e.name}</span>
+                      <span className='shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-xs'>
+                        {e.decision ? T.decision[e.decision] : T.running}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className='mt-3 text-xs text-white/45'>{T.privacy}</p>
+            </div>
           </aside>
         </main>
       )}

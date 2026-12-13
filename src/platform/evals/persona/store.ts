@@ -120,6 +120,8 @@ export function startPersonaJob(o: {
   providers?: AgentProvider[];
   concurrency?: number;
   record?: boolean;
+  /** Checked before each conversation starts; while true the job waits (e.g. a person is on a live call). */
+  shouldPause?: () => boolean;
 }): PersonaJob {
   const s = personaStore();
   if (s.job?.status === 'running') return s.job;
@@ -151,6 +153,7 @@ export function startPersonaJob(o: {
   );
   pool(tasks, n, async (t) => {
     const label = `${t.p.id}${t.provider ? `@${t.provider}` : ''}#${t.repeat + 1}`;
+    while (o.shouldPause?.()) await new Promise((r) => setTimeout(r, 5_000));
     job.current = [...(job.current ?? []), label];
     try {
       const run = await runPersona(t.p, {

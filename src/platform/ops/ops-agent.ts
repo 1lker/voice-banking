@@ -1,4 +1,5 @@
 import 'server-only';
+import { recordRequest } from './requests';
 import type { ToolSpec } from '../agent/build';
 import { getBank, newId } from '../runtime/state';
 import {
@@ -85,7 +86,8 @@ How you work:
 3. Then say the bank's test team must approve it on screen before it goes live. You cannot approve it yourself.
 4. When they ask to ship / go live, call ship_change. If it says approval is pending, say so. When it is live, say it reached every channel at once (give the channel count).
 5. LOCKED knobs are platform guardrails (customer confirmation, read-back): explain kindly that you can't turn them off.
-6. Anything outside these knobs (new products, prices, tone): say it is noted for the platform team; don't pretend to change it.
+6. "Customers can only do X in the mobile app / online banking / a branch": that IS a knob (policy.channelRedirects, value "capability:channel"). The customer agent will then decline X politely and text a link, so the call is resolved without a person.
+7. Anything outside these knobs (new products, prices, tone): call note_platform_request with their sentence, then say it is not a policy knob and you added it to the platform backlog; don't pretend to change it.
 
 Style: ${tr ? 'Turkish, warm, brief, like a capable colleague on the phone. Say numbers in words.' : 'English, warm, brief, like a capable colleague on the phone.'} One or two sentences per turn. Never read paths, ids or JSON aloud.
 Greet first in one sentence: say you are ready to take their changes for ${bank.name}.`;
@@ -111,7 +113,7 @@ export function opsTools(): ToolSpec[] {
           value: {
             type: 'string',
             description:
-              'New value: a number for limits/counts, true/false for switches, or ONE phrase to add for phrase lists.'
+              'New value: a number for limits/counts, true/false for switches, ONE phrase to add for phrase lists, or "capability:channel" for policy.channelRedirects (e.g. card_limit:mobile_app when a request is served only in the app; channels mobile_app|internet_banking|branch|atm).'
           },
           quote: {
             type: 'string',
@@ -119,6 +121,19 @@ export function opsTools(): ToolSpec[] {
           }
         },
         required: ['path', 'value', 'quote']
+      }
+    },
+    {
+      type: 'function',
+      name: 'note_platform_request',
+      description:
+        'Record a request no knob covers (new capability or knob needed) in the platform backlog, with the ops lead’s words.',
+      parameters: {
+        type: 'object',
+        properties: {
+          quote: { type: 'string', description: 'The ops lead’s own words, verbatim.' }
+        },
+        required: ['quote']
       }
     },
     {
@@ -214,6 +229,15 @@ export async function handleOpsTool(sessionId: string, name: string, args: any) 
         engine: 'gemini-live'
       });
       return brief(await evaluateChange(change.id), s.lang);
+    }
+    if (name === 'note_platform_request') {
+      const r = recordRequest({
+        bankId: bank.id,
+        utterance: await spokenQuote(s, String(args?.quote ?? '')),
+        speaker: s.speaker,
+        channel: 'voice'
+      });
+      return { recorded: true, request_id: r.id, why: r.why[s.lang], next: r.need[s.lang] };
     }
     if (name === 'ship_change') {
       const id = args?.change_id

@@ -132,7 +132,19 @@ export const BankConfigSchema = z.object({
         warnings: z.number().int().min(0).max(3).default(1)
       })
       .optional(),
-    readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() })
+    readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() }),
+    /**
+     * Requests the bank serves only on another channel (capability -> channel),
+     * e.g. card_limit -> mobile_app. A CHANGE request for that capability is
+     * declined politely with the approved line and a deep link by SMS, so the
+     * call resolves without a human. Reading (e.g. "what is my limit") still works.
+     */
+    channelRedirects: z
+      .record(
+        z.string(),
+        z.object({ channel: z.enum(['mobile_app', 'internet_banking', 'branch', 'atm']) })
+      )
+      .optional()
   }),
   /**
    * Bank-approved customer wording for policy outcomes, keyed by rule id

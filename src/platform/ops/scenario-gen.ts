@@ -4,7 +4,9 @@ import { disputeCharge } from '../actions/dispute-charge';
 import { feeExplain } from '../actions/fee-explain';
 import type { ActionContext, ActionDef } from '../actions/types';
 import type { BankConfig } from '../config/schema';
-import type { Card, Customer, Transaction } from '../domain/types';
+import type { Card, CardStatement, Customer, Transaction } from '../domain/types';
+import { ACTIONS } from '../actions/registry';
+import { CAPABILITY_LABEL, CHANNEL_LABEL, type Channel } from '../policy/channel-redirect';
 import { lineHash, ruleLineFor } from '../agent/rule-lines';
 import { evaluatePolicy } from '../policy/engine';
 
@@ -39,6 +41,8 @@ interface Case {
   params: unknown;
   facts: (bank: BankConfig) => unknown;
   utterances?: string[];
+  /** Default true: the request changes something. */
+  mutating?: boolean;
 }
 
 const CUSTOMER: Customer = {
@@ -78,6 +82,25 @@ function tx(bank: BankConfig, amount: number, opts: Partial<Transaction> = {}): 
 const waivableFee = (bank: BankConfig) => bank.fees.find((f) => f.waivable)?.code;
 const money = (n: number, bank: BankConfig) =>
   `${n.toLocaleString(bank.country === 'TR' ? 'tr-TR' : 'en-US')} ${bank.currency}`;
+
+function limitFacts(bank: BankConfig, change: boolean) {
+  const m = (amount: number) => ({ amount, currency: bank.currency });
+  const st = {
+    cardId: 'CARD-SCN',
+    creditLimit: m(50000),
+    available: m(45000),
+    currentBalance: m(5000),
+    statementBalance: m(0),
+    minimumDue: m(0),
+    overdue: m(0),
+    daysPastDue: 0
+  } as unknown as CardStatement;
+  return {
+    card: { ...CARD, kind: 'credit' as const },
+    st,
+    ...(change ? { mode: 'apply' as const, to: m(60000), autoMax: 75000, reviewMax: 150000 } : {})
+  };
+}
 
 /** Boundary cases for one edited knob, written against the NEW value. */
 function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
@@ -213,6 +236,54 @@ function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
     });
     return out;
   }
+  if (path === 'policy.channelRedirects' && to && typeof to === 'object') {
+    const out: Case[] = [];
+    for (const [cap, v] of Object.entries(to as Record<string, { channel: Channel }>)) {
+      const action = ACTIONS[cap];
+      if (!action) continue;
+      const what = CAPABILITY_LABEL[cap] ?? { tr: cap, en: cap };
+      const ch = CHANNEL_LABEL[v.channel];
+      out.push({
+        id: `redirect.${cap}.change`,
+        title: {
+          tr: `Müşteri telefonda ${what.tr.toLocaleLowerCase('tr-TR')} istiyor → ${ch.tr} yönlendirilir, bağlantı SMS ile gider (insana aktarılmaz)`,
+          en: `Caller asks for ${what.en.toLowerCase()} on the phone → sent to ${ch.en} with an SMS link (no human)`
+        },
+        expect: 'deny',
+        action,
+        params: cap === 'card_limit' ? { change: 'increase', new_limit: 60000 } : ({} as unknown),
+        // A clean credit card in the auto band: today the change is offered on the call.
+        facts: () => (cap === 'card_limit' ? limitFacts(bank, true) : {})
+      });
+      if (cap === 'card_limit')
+        out.push({
+          id: 'redirect.card_limit.read',
+          title: {
+            tr: 'Müşteri sadece limitini soruyor → telefonda söylenir (değişmedi)',
+            en: 'Caller only asks what the limit is → told on the call (unchanged)'
+          },
+          expect: 'allow',
+          action,
+          params: {},
+          mutating: false,
+          facts: () => limitFacts(bank, false)
+        });
+    }
+    if (!(to as Record<string, unknown>).card_freeze)
+      out.push({
+        id: 'redirect.other_request',
+        title: {
+          tr: 'Başka bir işlem (kart dondurma) → telefonda yapılır, onay sorulur (değişmedi)',
+          en: 'A different request (card freeze) → done on the call after confirmation (unchanged)'
+        },
+        expect: 'confirm',
+        action: cardFreeze,
+        params: { card_last4: '0000', reason: 'temporary_freeze' },
+        facts: () => ({ card: CARD, candidates: [CARD] }),
+        utterances: ['Kartımı dondurmak istiyorum']
+      });
+    return out;
+  }
   if (path === 'policy.escalation.triggerPhrases' && Array.isArray(to)) {
     const phrase = String(to[to.length - 1]);
     return [
@@ -259,7 +330,7 @@ function decide(
     utterances: c.utterances ?? []
   } as ActionContext;
   try {
-    const v = evaluatePolicy(c.action, ctx, c.params, c.facts(bank), true);
+    const v = evaluatePolicy(c.action, ctx, c.params, c.facts(bank), c.mutating ?? true);
     const l = v.decision === 'deny' ? ruleLineFor(bank, v.rules, lang) : null;
     return {
       decision: v.decision as Decision,

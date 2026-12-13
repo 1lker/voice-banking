@@ -1,5 +1,6 @@
 import 'server-only';
 import { ruleLineFor } from '../agent/rule-lines';
+import { deepLink, redirectFor } from '../policy/channel-redirect';
 import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
@@ -319,8 +320,10 @@ export async function handleToolCall(
     data: { adapter: ctx.adapter.id, op: 'prepare', action: name }
   });
   const prep = await action.prepare(ctx, parsed.data);
+  // A change the bank serves on another channel only is declined before any follow-up question.
+  const redirected = prep.mutating && !!redirectFor(bank, action.intent);
   // "Which card?" is a question for the customer, not a failure: never let it be narrated as an error.
-  if (prep.error)
+  if (prep.error && !redirected)
     return finish(rec, started, {
       status: 'needs_input',
       not_done: true,
@@ -381,6 +384,21 @@ export async function handleToolCall(
   if (verdict.decision === 'deny') {
     // Bank-approved wording for this refusal, if the pack has one: spoken verbatim, never paraphrased.
     const approved = ruleLineFor(bank, verdict.rules, call.lang);
+    const redirect = redirected ? redirectFor(bank, action.intent) : undefined;
+    const sms = redirect
+      ? {
+          to: `•••${ctx.customer.phone.slice(-4)}`,
+          link: deepLink(bank.id, action.intent, redirect.channel),
+          sandbox: true
+        }
+      : undefined;
+    if (sms)
+      emit({
+        ...base,
+        type: 'layer',
+        layer: 'adapter',
+        data: { op: 'sms', action: name, ...sms }
+      });
     if (approved)
       return finish(
         rec,
@@ -393,7 +411,8 @@ export async function handleToolCall(
             not_done: true,
             reason: verdict.reason,
             rules: verdict.rules.filter((r) => !r.passed).map((r) => r.detail),
-            approved_line: approved.ruleId
+            approved_line: approved.ruleId,
+            ...(sms ? { sms_sent: sms, resolved: true } : {})
           },
           { say: approved.text }
         )
@@ -403,6 +422,7 @@ export async function handleToolCall(
       not_done: true,
       reason: verdict.reason,
       rules: verdict.rules.filter((r) => !r.passed).map((r) => r.detail),
+      ...(sms ? { sms_sent: sms } : {}),
       instruction: t(
         call.lang,
         'İşlem YAPILMADI. Yapıldığını ya da yapılmakta olduğunu söyleme; nedenini nazikçe açıkla ve bir alternatif öner.',

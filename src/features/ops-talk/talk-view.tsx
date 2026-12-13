@@ -11,14 +11,54 @@ import { cn } from '@/lib/utils';
 import type { PolicyChange } from '@/platform/ops/policy-change';
 import { useGeminiSession } from '@/platform/voice/use-gemini-session';
 import { ToneBadge, tone, type Tone } from '@/features/studio/studio-ui';
-import { useChangeAction, useOpsState, useProposeText } from './use-ops-changes';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { GapsPanel } from './gaps-panel';
+import {
+  OpsRequestError,
+  useChangeAction,
+  useGaps,
+  useOpsState,
+  useProposeText
+} from './use-ops-changes';
 
 const EXAMPLES = [
   'Ücret iadesi yılda bir değil, iki kez olsun.',
   'Kartla ilgili itiraz süresi 180 gün olsun.',
   '"basına gideceğim" diyen müşteriyi direkt temsilciye aktar.',
-  'Tek seferde en fazla 1.000 TL ücret iadesi yapılabilsin.'
+  'Tek seferde en fazla 1.000 TL ücret iadesi yapılabilsin.',
+  'Kart limit değişikliği isteyen müşterilerimiz bunu sadece mobil uygulamadan yapabilsin.'
 ];
+
+/** What the right panel shows for the latest request that did not become a change. */
+type Attempt =
+  | { kind: 'pending'; utterance: string }
+  | { kind: 'refused'; utterance: string; message: string; why?: string; need?: string };
+
+function NotAKnob({ a }: { a: Extract<Attempt, { kind: 'refused' }> }) {
+  return (
+    <div className='space-y-3'>
+      <blockquote className='border-brand bg-muted/40 rounded-r-md border-l-4 px-3 py-2 text-sm'>
+        “{a.utterance}”
+      </blockquote>
+      <div className={cn('space-y-2 rounded-md border p-3 text-sm', tone.warning.box)}>
+        <div className={cn('flex items-center gap-2 font-semibold', tone.warning.text)}>
+          <Icons.warning className='size-4' />
+          {a.why ? 'Not a policy knob' : 'Not changed'}
+        </div>
+        <div>{a.why ?? a.message}</div>
+        {a.need && (
+          <div>
+            <span className='font-medium'>What’s needed: </span>
+            {a.need}
+          </div>
+        )}
+        <div className='text-muted-foreground text-xs'>
+          Nothing in the bank pack changed. Customers are not affected.
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const STATUS: Record<PolicyChange['status'], { label: string; t: Tone }> = {
   proposed: { label: 'Proposed', t: 'brand' },
@@ -41,7 +81,11 @@ const DECISION_LABEL: Record<string, string> = {
 /** Status label that never calls a partly failing suite "green". */
 function statusOf(c: PolicyChange) {
   const st = STATUS[c.status];
-  if (c.status === 'gated' && c.gate && c.gate.candidatePassed < c.gate.total)
+  if (
+    c.status === 'gated' &&
+    c.gate &&
+    c.gate.candidatePassed + (c.gate.superseded?.length ?? 0) < c.gate.total
+  )
     return { label: 'No regressions · awaiting test team', t: 'warning' as Tone };
   return st;
 }
@@ -195,6 +239,20 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
                 {r.title}: {r.error}
               </div>
             ))}
+            {(g.superseded ?? []).length > 0 && (
+              <div className={cn('rounded-md border p-2 text-xs', tone.brand.box)}>
+                <div className={cn('font-medium', tone.brand.text)}>
+                  {g.superseded!.length} suite scenario{g.superseded!.length > 1 ? 's' : ''}{' '}
+                  replaced by this rule (they changed it on the call; now the customer is sent to
+                  the app). The new scenarios above gate the new behaviour:
+                </div>
+                {g.superseded!.map((r) => (
+                  <div key={r.scenario} className='text-muted-foreground truncate'>
+                    {r.title}
+                  </div>
+                ))}
+              </div>
+            )}
             {(g.preexisting ?? []).length > 0 && (
               <div className={cn('rounded-md border p-2 text-xs', tone.warning.box)}>
                 <div className={cn('font-medium', tone.warning.text)}>
@@ -378,6 +436,10 @@ export function TalkView() {
   const [lang, setLang] = useState<'tr' | 'en'>('tr');
   const [text, setText] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [tab, setTab] = useState('pipeline');
+  const gaps = useGaps();
+  const gapCount = gaps.data ? gaps.data.gaps.length + gaps.data.requests.length : undefined;
   const voice = useGeminiSession({
     mode: 'hands-free',
     lang,
@@ -395,6 +457,30 @@ export function TalkView() {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [voice.transcript.length, voice.toolEvents.length]);
 
+  // Voice: the latest tool result decides the panel (a refusal must not leave the previous change on screen).
+  const lastTool = voice.toolEvents.at(-1);
+  useEffect(() => {
+    if (!lastTool?.result) return;
+    const r = lastTool.result as { error?: string; why?: string; next?: string; id?: string };
+    const said = [...voice.transcript].reverse().find((t) => t.role === 'user')?.text ?? '';
+    if (lastTool.name === 'note_platform_request')
+      setAttempt({
+        kind: 'refused',
+        utterance: said,
+        message: r.why ?? '',
+        why: r.why,
+        need: r.next
+      });
+    else if (lastTool.name === 'propose_policy_change') {
+      if (r.error) setAttempt({ kind: 'refused', utterance: said, message: r.error });
+      else {
+        setAttempt(null);
+        setSelected(null);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastTool?.id, lastTool?.result]);
+
   const changes = data?.changes ?? [];
   const current = useMemo(
     () => changes.find((c) => c.id === selected) ?? changes[0],
@@ -406,8 +492,28 @@ export function TalkView() {
     if (!s) return;
     setText('');
     setSelected(null);
-    if (voice.state === 'live') voice.sendText(s);
-    else propose.mutate({ utterance: s, speaker, role });
+    setTab('pipeline');
+    if (voice.state === 'live') return voice.sendText(s);
+    setAttempt({ kind: 'pending', utterance: s });
+    propose.mutate(
+      { utterance: s, speaker, role },
+      {
+        onSuccess: (c) => {
+          setAttempt(null);
+          setSelected(c.id);
+        },
+        onError: (e) => {
+          const u = e instanceof OpsRequestError ? e.unmapped : undefined;
+          setAttempt({
+            kind: 'refused',
+            utterance: s,
+            message: e.message,
+            why: u?.why[lang],
+            need: u?.need[lang]
+          });
+        }
+      }
+    );
   };
 
   const empty = !voice.transcript.length && !voice.toolEvents.length;
@@ -566,28 +672,82 @@ export function TalkView() {
       </Card>
 
       <div className='space-y-4'>
-        <Card>
-          <CardHeader>
-            <CardTitle className='flex flex-wrap items-center gap-2'>
-              From sentence to live
-              {current && <ToneBadge t={statusOf(current).t}>{statusOf(current).label}</ToneBadge>}
-            </CardTitle>
-            <CardDescription>
-              Said → pack diff → scenarios + evals → test team → live. Nothing reaches customers
-              before the gate is green and a person approves.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {error && <div className={cn('text-sm', tone.danger.text)}>{error.message}</div>}
-            {current ? (
-              <ChangePipeline c={current} bankName={data?.bankName ?? ''} />
-            ) : (
-              <div className='text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm'>
-                No change yet. Say or type a rule on the left.
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
+          <TabsList>
+            <TabsTrigger value='pipeline'>From sentence to live</TabsTrigger>
+            <TabsTrigger value='gaps'>
+              Gaps from handoffs{gapCount != null ? ` (${gapCount})` : ''}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value='pipeline'>
+            <Card>
+              <CardHeader>
+                <CardTitle className='flex flex-wrap items-center gap-2'>
+                  From sentence to live
+                  {attempt?.kind === 'refused' ? (
+                    <ToneBadge t='warning'>
+                      {attempt.why ? 'Not a policy knob' : 'Not changed'}
+                    </ToneBadge>
+                  ) : attempt?.kind === 'pending' ? (
+                    <ToneBadge t='brand'>Reading…</ToneBadge>
+                  ) : (
+                    current && (
+                      <ToneBadge t={statusOf(current).t}>{statusOf(current).label}</ToneBadge>
+                    )
+                  )}
+                </CardTitle>
+                <CardDescription>
+                  Said → pack diff → scenarios + evals → test team → live. Nothing reaches customers
+                  before the gate is green and a person approves.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {error && <div className={cn('text-sm', tone.danger.text)}>{error.message}</div>}
+                {attempt?.kind === 'refused' ? (
+                  <NotAKnob a={attempt} />
+                ) : attempt?.kind === 'pending' ? (
+                  <div className='space-y-3'>
+                    <blockquote className='border-brand bg-muted/40 rounded-r-md border-l-4 px-3 py-2 text-sm'>
+                      “{attempt.utterance}”
+                    </blockquote>
+                    <div className='text-muted-foreground flex items-center gap-2 text-sm'>
+                      <Icons.spinner className='size-4 animate-spin' /> Reading the rule, writing
+                      scenarios and running the eval gate…
+                    </div>
+                  </div>
+                ) : current ? (
+                  <ChangePipeline c={current} bankName={data?.bankName ?? ''} />
+                ) : (
+                  <div className='text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm'>
+                    No change yet. Say or type a rule on the left.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          <TabsContent value='gaps'>
+            <Card>
+              <CardHeader>
+                <CardTitle>Gaps from handoffs</CardTitle>
+                <CardDescription>
+                  What callers wanted when the AI handed them to a person, and requests no knob
+                  covers.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <GapsPanel
+                  speaker={speaker}
+                  role={role}
+                  onTaught={(id) => {
+                    setAttempt(null);
+                    setSelected(id);
+                    setTab('pipeline');
+                  }}
+                />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
         {changes.length > 0 && (
           <Card>
@@ -602,7 +762,11 @@ export function TalkView() {
                 <button
                   key={c.id}
                   type='button'
-                  onClick={() => setSelected(c.id)}
+                  onClick={() => {
+                    setAttempt(null);
+                    setSelected(c.id);
+                    setTab('pipeline');
+                  }}
                   className={cn(
                     'hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs',
                     current?.id === c.id && 'bg-muted'

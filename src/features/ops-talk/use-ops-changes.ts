@@ -28,7 +28,10 @@ async function call<T>(url: string, body?: unknown): Promise<T> {
     body: body === undefined ? undefined : JSON.stringify(body)
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((j as { error?: string }).error ?? `HTTP ${r.status}`);
+  if (!r.ok) {
+    const e = j as { error?: string; unmapped?: OpsRequestError['unmapped'] };
+    throw new OpsRequestError(e.error ?? `HTTP ${r.status}`, e.unmapped);
+  }
   return j as T;
 }
 
@@ -51,8 +54,10 @@ export function useProposeText() {
   return useMutation({
     mutationFn: (b: { utterance: string; speaker: string; role: string }) =>
       call<PolicyChange>('/ops/changes', b),
-    onError: (e) => toast.error(e.message),
-    onSettled: () => qc.invalidateQueries({ queryKey: OPS_KEY })
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: OPS_KEY });
+      void qc.invalidateQueries({ queryKey: GAPS_KEY });
+    }
   });
 }
 
@@ -72,4 +77,43 @@ export function useChangeAction() {
     onError: (e) => toast.error(e.message),
     onSettled: () => qc.invalidateQueries({ queryKey: OPS_KEY })
   });
+}
+
+export interface GapsState {
+  bankId: string;
+  gaps: import('@/platform/ops/gaps').Gap[];
+  requests: import('@/platform/ops/requests').PlatformRequest[];
+}
+
+export const GAPS_KEY = ['ops-gaps'] as const;
+
+export function useGaps() {
+  return useQuery({
+    queryKey: GAPS_KEY,
+    queryFn: () => call<GapsState>('/ops/gaps'),
+    refetchInterval: 5000
+  });
+}
+
+export function useTeach() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (b: { gapKey: string; instruction?: string; speaker: string; role: string }) =>
+      call<PolicyChange>('/ops/gaps/teach', b),
+    onError: (e) => toast.error(e.message),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: OPS_KEY });
+      void qc.invalidateQueries({ queryKey: GAPS_KEY });
+    }
+  });
+}
+
+/** A refused typed request carries `unmapped` (the platform-backlog entry) alongside the error. */
+export class OpsRequestError extends Error {
+  constructor(
+    message: string,
+    public unmapped?: import('@/platform/ops/requests').PlatformRequest & { note?: string }
+  ) {
+    super(message);
+  }
 }

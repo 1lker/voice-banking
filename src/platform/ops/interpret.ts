@@ -2,6 +2,7 @@ import 'server-only';
 import type { BankConfig } from '../config/schema';
 import { llmAvailable, llmJson } from '../studio/compile';
 import { KNOBS, knobView } from './policy-change';
+import { readRedirect } from '../policy/channel-redirect';
 
 /**
  * Typed path (and fallback) of "deploy by talking": one sentence from the
@@ -100,6 +101,12 @@ function rules(text: string): Interpretation['edits'] {
         value: Number(open[1])
       });
   }
+  const redirect = readRedirect(text);
+  if (redirect)
+    out.push({
+      path: 'policy.channelRedirects',
+      value: { capability: redirect.capability, channel: redirect.channel }
+    });
   const quoted = text.match(/["“'‘]([^"”'’]{2,60})["”'’]/);
   if (quoted && /(insan|temsilci|human|agent|specialist|yönlendir|yonlendir|aktar)/.test(s))
     out.push({ path: 'policy.escalation.triggerPhrases', value: quoted[1] });
@@ -108,7 +115,7 @@ function rules(text: string): Interpretation['edits'] {
 
 const SYSTEM = `You turn one sentence from a bank's operations lead into changes to the bank's voice-agent policy.
 Only these knobs exist (path, type, current value). Use the exact path. Never invent knobs.
-For "phrase" knobs the value is ONE new phrase to add. Locked knobs cannot change: return no edit and explain in "note".
+For "phrase" knobs the value is ONE new phrase to add. For the "redirect" knob (policy.channelRedirects) the value is "capability:channel" (channel: mobile_app|internet_banking|branch|atm; capability e.g. card_limit, password_reset, card_controls) for "X can only be done in the app/branch/...". Locked knobs cannot change: return no edit and explain in "note".
 Only read values the sentence states. A request to perform a transaction (refund/pay customers now), to approve or ship a change, or a negative value is NOT a policy change: return no edits and say why in "note".
 Answer with JSON: {"edits":[{"path":str,"value":number|boolean|string}],"note":str}. If the sentence asks for nothing these knobs cover, return {"edits":[],"note":"why"}.`;
 

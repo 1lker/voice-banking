@@ -51,6 +51,7 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       { title: 'Phone call', url: '/call', icon: 'phoneCall', shortcut: ['c', 'c'], items: [] },
+      { title: 'Voice lab', url: '/dashboard/voice-lab', icon: 'adjustments', items: [] },
       {
         title: 'Operations console',
         url: '/dashboard/console',

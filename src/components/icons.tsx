@@ -1,4 +1,10 @@
 import {
+  IconListDetails,
+  IconSitemap,
+  IconBook,
+  IconTestPipe,
+  IconMessageQuestion,
+  IconUserCheck,
   IconEye,
   IconRocket,
   IconCpu,
@@ -290,5 +296,11 @@ export const Icons = {
   undo: IconArrowBackUp,
   bolt: IconBolt,
   quote: IconQuote,
-  terminal: IconTerminal2
+  terminal: IconTerminal2,
+  listDetails: IconListDetails,
+  sitemap: IconSitemap,
+  book: IconBook,
+  testPipe: IconTestPipe,
+  messageQuestion: IconMessageQuestion,
+  userCheck: IconUserCheck
 };

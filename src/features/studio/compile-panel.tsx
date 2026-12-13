@@ -13,13 +13,13 @@ import {
 } from '@/components/ui/table';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import type { BankPack, CompileStep, StudioState } from '@/platform/studio/types';
+import type { BankPack, CompileStep, Coverage, StudioState } from '@/platform/studio/types';
 import type { CompileRun } from './use-studio';
 import { CatalogTab } from './catalog-panel';
-import { CodeBlock, SectionTitle, ToneBadge, tone } from './studio-ui';
+import { CodeBlock, pct, SectionTitle, ToneBadge, tone } from './studio-ui';
 
 const STEP_ORDER: { id: CompileStep['id']; title: string; hint: string }[] = [
-  { id: 'parse', title: 'Parse materials', hint: 'Transcripts, SOPs, API spec, sandbox' },
+  { id: 'parse', title: 'Parse materials', hint: 'SOPs, call reasons, scenarios, API spec' },
   { id: 'intents', title: 'Mine intents', hint: 'What customers actually call about' },
   { id: 'policy', title: 'Extract policy', hint: 'Limits, fees, escalation rules' },
   { id: 'adapter', title: 'Map core API', hint: 'Native fields to canonical model' },
@@ -114,7 +114,7 @@ export function CompilePanel({
         <SectionTitle
           n={2}
           title='Compile the bank pack'
-          description='Materials in, a validated YAML config out. Every value is traceable to a document.'
+          description='Sources in, a validated YAML config out. Every value is traceable to a document.'
           action={
             <>
               {(run.engine ?? state.compileEngine) && !run.running && pack && (
@@ -152,9 +152,66 @@ export function CompilePanel({
             {run.error}
           </div>
         )}
+        {pack?.studio.coverage && !run.running && <CoverageCard coverage={pack.studio.coverage} />}
         {pack && !run.running && <PackTabs pack={pack} />}
       </CardContent>
     </Card>
+  );
+}
+
+const TOP_REASONS = 8;
+const fmt = (n: number) => n.toLocaleString('en-US');
+
+/** Share of the bank's monthly call volume the compiled capabilities can serve (CRM dispositions). */
+function CoverageCard({ coverage }: { coverage: Coverage }) {
+  const reasons = coverage.reasons
+    .toSorted((a, b) => b.monthlyVolume - a.monthlyVolume)
+    .slice(0, TOP_REASONS);
+  const max = Math.max(1, ...reasons.map((r) => r.monthlyVolume));
+  return (
+    <div className='grid gap-4 rounded-lg border p-4 md:grid-cols-[200px_1fr]'>
+      <div className='flex flex-col justify-center'>
+        <div className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>
+          Call volume coverage
+        </div>
+        <div className={cn('mt-1 text-4xl font-semibold tabular-nums', tone.success.text)}>
+          {pct(coverage.pct)}
+        </div>
+        <div className='text-muted-foreground mt-1 text-xs'>
+          of monthly calls automatable:{' '}
+          <span className='text-foreground font-medium tabular-nums'>
+            {fmt(coverage.automatableMonthly)}
+          </span>{' '}
+          of {fmt(coverage.totalMonthly)} calls/month, from the bank’s CRM call reasons
+        </div>
+      </div>
+      <div className='flex flex-col gap-1.5'>
+        {reasons.map((r) => (
+          <div key={r.code} className='grid grid-cols-[minmax(0,1fr)_90px_64px] items-center gap-3'>
+            <div className='min-w-0'>
+              <div className='truncate text-sm' title={r.label.tr}>
+                {r.label.en}
+              </div>
+              <div className='bg-muted mt-1 h-1.5 overflow-hidden rounded-full'>
+                <div
+                  className={cn(
+                    'h-full rounded-full',
+                    r.automatable ? 'bg-call-accept' : 'bg-muted-foreground/40'
+                  )}
+                  style={{ width: `${(r.monthlyVolume / max) * 100}%` }}
+                />
+              </div>
+            </div>
+            <div className='text-muted-foreground text-right text-xs tabular-nums'>
+              {fmt(r.monthlyVolume)}/mo
+            </div>
+            <ToneBadge t={r.automatable ? 'success' : 'warning'} className='justify-self-end'>
+              {r.automatable ? 'Agent' : 'Human'}
+            </ToneBadge>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -187,8 +244,8 @@ function PackTabs({ pack }: { pack: BankPack }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Intent</TableHead>
-                <TableHead>Customer phrasings mined from calls</TableHead>
-                <TableHead className='text-right'>Source calls</TableHead>
+                <TableHead>Customer phrasings</TableHead>
+                <TableHead className='text-right'>Calls / scenarios</TableHead>
                 <TableHead>Procedure</TableHead>
               </TableRow>
             </TableHeader>
@@ -232,7 +289,7 @@ function PackTabs({ pack }: { pack: BankPack }) {
               platform does not automate
             </div>
             <p className='text-muted-foreground mt-1 text-xs'>
-              Found in the bank’s transcripts. Not guessed at: these are routed to a human agent.
+              Found in the bank’s sources. Not guessed at: these are routed to a human agent.
             </p>
             <div className='mt-3 grid gap-2 md:grid-cols-2'>
               {gaps.map((g) => (

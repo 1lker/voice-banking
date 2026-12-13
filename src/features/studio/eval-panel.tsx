@@ -2,6 +2,7 @@
 
 import { useStudioState } from './use-studio';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
@@ -57,10 +58,15 @@ export function EvalPanel({
   const agreed = cases.filter((c) => c.agree).length;
   const overall = cases.length ? agreed / cases.length : 0;
   const deviations = cases.filter((c) => !c.agree && c.humanDeviation).length;
+  const conflicts = cases.filter(
+    (c) => !c.agree && c.humanDeviation && c.source === 'bank_scenario'
+  ).length;
+  const scenarios = cases.filter((c) => c.source === 'bank_scenario').length;
   const policyOverall = cases.length ? (agreed + deviations) / cases.length : 0;
   const ready = report.intents.filter((i) => i.recommendation === 'live').length;
   const suiteOk = report.suite.passed === report.suite.total;
-  const shortName = useStudioState().data?.materials.bankName.split(' ')[0] ?? 'bank';
+  const studio = useStudioState().data;
+  const shortName = studio?.pack?.config.name ?? studio?.materials.bankName.split(' ')[0] ?? 'bank';
 
   return (
     <Card>
@@ -70,8 +76,8 @@ export function EvalPanel({
           title='Evaluate: eval suite + shadow mode'
           description={
             <>
-              Platform scenarios run against the new pack, then the agent replays every historical
-              call next to the human who took it. Ran in {report.ms} ms.
+              Platform scenarios run against the new pack, then the agent replays the bank’s calls
+              and bank test scenarios next to the expected outcome. Ran in {report.ms} ms.
             </>
           }
           action={
@@ -100,10 +106,14 @@ export function EvalPanel({
           <Stat
             label='Shadow agreement'
             value={pct(overall)}
-            sub={`${pct(policyOverall)} once documented human deviations are excluded`}
+            sub={`${pct(policyOverall)} once documented deviations from procedure are excluded`}
             t={ratio(overall) >= 0.9 ? 'success' : 'warning'}
           />
-          <Stat label='Calls replayed' value={cases.length} sub='real historical calls' />
+          <Stat
+            label='Cases replayed'
+            value={cases.length}
+            sub={`${cases.length - scenarios} calls · ${scenarios} bank test scenarios`}
+          />
           <Stat
             label='Ready for live'
             value={`${ready}/${report.intents.length}`}
@@ -189,7 +199,15 @@ export function EvalPanel({
             <div className='text-sm font-semibold'>Shadow-mode replay</div>
             <div className='text-muted-foreground text-xs'>
               {agreed} agree · {cases.length - agreed} disagree
-              {deviations > 0 && <> · {deviations} where the human deviated from procedure</>}
+              {deviations - conflicts > 0 && (
+                <> · {deviations - conflicts} where the human deviated from procedure</>
+              )}
+              {conflicts > 0 && (
+                <>
+                  {' '}
+                  · {conflicts} spec conflict{conflicts === 1 ? '' : 's'} sent to bank QA
+                </>
+              )}
             </div>
           </div>
           <div className='max-h-[460px] overflow-y-auto rounded-lg border'>
@@ -197,9 +215,9 @@ export function EvalPanel({
               <TableHeader className='bg-background sticky top-0 z-10'>
                 <TableRow>
                   <TableHead className='w-8' />
-                  <TableHead>Call</TableHead>
+                  <TableHead>Case</TableHead>
                   <TableHead>Customer said</TableHead>
-                  <TableHead>Human</TableHead>
+                  <TableHead>Expected</TableHead>
                   <TableHead>Agent</TableHead>
                 </TableRow>
               </TableHeader>
@@ -222,7 +240,16 @@ export function EvalPanel({
                     </TableCell>
                     <TableCell className='align-top'>
                       <div className='font-mono text-xs'>{c.callId}</div>
-                      <div className='text-muted-foreground text-xs uppercase'>{c.language}</div>
+                      <div className='mt-1 flex items-center gap-1'>
+                        {c.source === 'bank_scenario' ? (
+                          <ToneBadge t='brand'>Bank scenario</ToneBadge>
+                        ) : (
+                          <Badge variant='outline'>Call</Badge>
+                        )}
+                        <span className='text-muted-foreground text-xs uppercase'>
+                          {c.language}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell className='max-w-md align-top whitespace-normal'>
                       <div className='line-clamp-2 text-sm' title={c.customerUtterance}>
@@ -230,7 +257,11 @@ export function EvalPanel({
                       </div>
                       {!c.agree && c.humanDeviation && (
                         <div className='mt-1.5'>
-                          <ToneBadge t='warning'>Human deviated from procedure</ToneBadge>
+                          <ToneBadge t='warning'>
+                            {c.source === 'bank_scenario'
+                              ? 'Spec conflict → bank QA'
+                              : 'Human deviated from procedure'}
+                          </ToneBadge>
                         </div>
                       )}
                       {!c.agree && c.explanation && (

@@ -29,7 +29,9 @@ export const balanceSpending: ActionDef<z.infer<typeof P>, null> = {
     const accounts = await ctx.adapter.listAccounts(ctx.customer.id);
     const txs = (
       await Promise.all(accounts.map((a) => ctx.adapter.listTransactions(a.id, { days })))
-    ).flat();
+    )
+      .flat()
+      .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
     const spend: Record<string, number> = {};
     for (const x of txs)
       if (x.amount.amount < 0) spend[x.category] = (spend[x.category] ?? 0) + -x.amount.amount;
@@ -48,16 +50,14 @@ export const balanceSpending: ActionDef<z.infer<typeof P>, null> = {
           .sort((a, b) => b[1] - a[1])
           .map(([k, v]) => [k, fmtMoney({ amount: v, currency: ctx.bank.currency }, ctx.lang)])
       ),
-      recentTransactions: filtered
-        .slice(0, 10)
-        .map((x) => ({
-          id: x.id,
-          date: x.postedAt.slice(0, 10),
-          merchant: x.merchant,
-          category: x.category,
-          amount: fmtMoney(x.amount, ctx.lang),
-          feeCode: x.feeCode
-        }))
+      recentTransactions: filtered.slice(0, 10).map((x) => ({
+        id: x.id,
+        date: x.postedAt.slice(0, 10),
+        merchant: x.merchant,
+        category: x.category,
+        amount: fmtMoney(x.amount, ctx.lang),
+        feeCode: x.feeCode
+      }))
     };
   }
 };

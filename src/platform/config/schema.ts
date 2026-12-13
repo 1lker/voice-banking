@@ -62,6 +62,8 @@ export const BankConfigSchema = z.object({
   languages: z.array(z.enum(['tr', 'en'])).min(1),
   defaultLanguage: z.enum(['tr', 'en']),
   theme: z.object({ primary: z.string(), accent: z.string() }),
+  /** Path under /public to the bank's logo (optional). */
+  logo: z.string().optional(),
   core: z.object({ adapter: z.string() }),
   voice: z.object({
     provider: z.enum(['openai-realtime', 'gemini-live', 'elevenlabs', 'browser-offline']),

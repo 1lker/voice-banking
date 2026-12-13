@@ -1,0 +1,30 @@
+reason_code,label_tr,label_en,monthly_volume,avg_handle_sec,ivr_path
+KRT-KAYIP,Kayıp kart bildirimi ve kapatma,Lost card report and block,38000,240,0
+KRT-CALINTI,Çalıntı kart bildirimi ve kapatma,Stolen card report and block,9500,320,0
+KRT-GECICI,Kartı geçici kullanıma kapatma / açma,Temporary card freeze / unfreeze,26000,165,1>1
+ITZ-TANINMAYAN,Tanınmayan kart harcamasına itiraz,Dispute of unrecognised card charge,31000,400,1>2>1
+ITZ-MUKERRER,Mükerrer yansıyan harcamaya itiraz,Dispute of duplicate charge,12500,350,1>2>2
+ITZ-TESLIMAT,Mal/hizmet teslim alınmadı itirazı,Dispute: goods/service not received,9800,440,1>2>3
+KRT-LIMIT,Worldcard limit artışı / limit bilgisi,Worldcard limit increase / limit info,42000,290,1>3>1
+KRT-EKSTRE,"Ekstre, hesap kesim ve son ödeme tarihi","Statement, cut-off and due date",36000,150,1>3>2
+WPN-SORGU,"World Puan sorgulama, kullanım ve transfer","World Puan balance, redemption and transfer",41000,210,1>4
+KRT-TESLIMAT,Kart başvurusu ve kart teslimat takibi (Worldcard / Adios / Play),Card application and delivery tracking,33000,230,1>5
+BKY-SORGU,Bakiye ve hesap hareketi sorgulama,Balance and transaction enquiry,118000,90,2>1>1
+HRC-KATEGORI,Kategori bazında harcama sorgusu,Spending by category enquiry,27000,135,2>1>2
+TRF-FAST,FAST transfer durumu,FAST transfer status,24000,145,2>2>1
+TRF-EFT,EFT / havale durumu,EFT / internal transfer status,39000,180,2>2>2
+TRF-SWIFT,SWIFT (yurt dışı) transfer durumu,SWIFT (international) transfer status,7600,330,2>2>3
+UCR-AIDAT,Kart yıllık üyelik ücreti (aidat) açıklama / iade,Card annual fee explanation / waiver,46000,255,2>3>1
+UCR-EFT,EFT / FAST / havale ücreti açıklama,EFT / FAST / transfer fee explanation,11500,145,2>3>2
+UCR-ATM,Ortak ATM komisyonu açıklama / iade,Shared-network ATM fee explanation / waiver,14200,185,2>3>3
+UCR-SWIFT,SWIFT ücreti açıklama,SWIFT fee explanation,3900,240,2>3>4
+SFR-KREDIKART,Kredi kartı şifresi işlemleri,Credit card PIN,52000,150,3>1
+SFR-TLCARD,Banka kartı (TLcard) şifresi işlemleri,Debit card (TLcard) PIN,31000,145,3>2
+SFR-TEKSIFRE,İnternet / Mobil Tek Şifre işlemleri,Online / mobile single password,64000,210,3>3
+DJT-INTERNET,İnternet şubesi teknik destek,Internet banking technical support,38000,260,4>1
+DJT-BOT,"Yapı Kredi Mobil, BankacıBot ve WhatsApp kanalı destek","Mobile app, BankacıBot and WhatsApp support",9000,200,4>2
+KRD-IHTIYAC,"İhtiyaç kredisi başvuru, erken kapama ve yapılandırma","Personal loan application, early payoff, restructuring",48000,420,5>1
+KRD-KONUT,Konut kredisi başvuru ve bilgi,Mortgage application and info,12000,540,5>2
+YTR-HESAP,"Yatırım, döviz ve hisse senedi işlemleri","Investment, FX and equity trading",21000,310,5>3
+SKY-RESMI,Resmi şikayet kaydı (BDDK / hakem heyeti),Formal complaint (regulator / arbitration),8200,610,9>1
+TMS-TALEP,Doğrudan müşteri temsilcisi talebi,Direct request for a human agent,47000,270,9>2

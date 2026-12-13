@@ -1,0 +1,29 @@
+reason_code,label_tr,label_en,monthly_volume,avg_handle_sec,ivr_path
+KRT-KAYIP,Kayıp kart bildirimi ve kapatma,Lost card report and block,6200,245,1>1>1
+KRT-CALINTI,Çalıntı kart bildirimi ve kapatma,Stolen card report and block,2100,330,1>1>2
+KRT-GECICI,Kartı geçici kullanıma kapatma / açma,Temporary card freeze / unfreeze,3900,170,1>1>3
+ITZ-TANINMAYAN,Tanınmayan kart harcamasına itiraz,Dispute of unrecognised card charge,5400,410,1>2>1
+ITZ-MUKERRER,Mükerrer yansıyan harcamaya itiraz,Dispute of duplicate charge,2300,360,1>2>2
+ITZ-TESLIMAT,Mal/hizmet teslim alınmadı itirazı,Dispute: goods/service not received,1900,450,1>2>3
+BKY-SORGU,Bakiye ve hesap hareketi sorgulama,Balance and transaction enquiry,14800,95,2>1>1
+HRC-KATEGORI,Kategori bazında harcama sorgusu,Spending by category enquiry,4600,140,2>1>2
+TRF-FAST,FAST transfer durumu,FAST transfer status,3600,150,2>2>1
+TRF-EFT,EFT / havale durumu,EFT / internal transfer status,6900,185,2>2>2
+TRF-SWIFT,SWIFT (yurt dışı) transfer durumu,SWIFT (international) transfer status,1300,320,2>2>3
+UCR-AIDAT,Kart yıllık aidatı açıklama / iade,Card annual fee explanation / waiver,6100,260,2>3>1
+UCR-EFT,EFT ücreti açıklama,EFT fee explanation,2400,150,2>3>2
+UCR-ATM,Diğer banka ATM komisyonu açıklama / iade,Other-bank ATM fee explanation / waiver,3100,190,2>3>3
+UCR-ISLETIM,Hesap işletim ücreti açıklama / iade,Account maintenance fee explanation / waiver,3500,210,2>3>4
+SKY-RESMI,Resmi şikayet kaydı (BDDK / hakem heyeti),Formal complaint (regulator / arbitration),1800,620,9>1>1
+TMS-TALEP,Doğrudan müşteri temsilcisi talebi,Direct request for a human agent,5600,280,9>2>1
+KNT-FINANSMAN,Konut finansmanı başvuru ve bilgi,Home financing application and info,4200,540,3>1>1
+TST-FINANSMAN,Taşıt finansmanı başvuru ve bilgi,Vehicle financing application and info,2900,500,3>1>2
+ALT-HESAP,Altın hesabı alım-satım ve bilgi,Gold account trading and info,2600,300,3>2>1
+DJT-SIFRE,İnternet / mobil şube şifre ve bloke,Online / mobile banking password and lockout,9800,230,4>1>1
+MST-ADRES,Adres ve iletişim bilgisi değişikliği,Address and contact details change,2700,270,4>2>1
+KRT-LIMIT,Kart limit artışı talebi,Card limit increase request,5200,310,1>3>1
+KRT-EKSTRE,Ekstre talebi ve hesap kesim tarihi,Statement request and cut-off date,4300,160,1>3>2
+KTL-KARPAYI,Katılım hesabı kâr payı oranları,Participation account profit-share rates,3900,220,2>4>2
+HSP-ACILIS,Yeni hesap açılışı,New account opening,3100,480,2>4>1
+KOB-POS,POS cihazı ve üye işyeri işlemleri (KOBİ),POS terminal and merchant services (SME),3400,520,5>1>1
+ODM-VERGI,Vergi ve SGK prim ödemesi,Tax and social security payment,2400,240,5>2>1

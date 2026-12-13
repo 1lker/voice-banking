@@ -457,3 +457,50 @@ describe('heardConfirmation', () => {
     expect(heardConfirmation([...said], lang)).toBe(want);
   });
 });
+
+describe('pointing into a list ("birinci başvurum")', () => {
+  it('reads ordinals only from the latest customer utterance', async () => {
+    const { ordinalSaid } = await import('@/platform/actions/format');
+    expect(ordinalSaid(['birinci başvurumu görmek istiyorum'])).toBe(0);
+    expect(ordinalSaid(['ilkini söyler misiniz'])).toBe(0);
+    expect(ordinalSaid(['ikincisi hangisiydi'])).toBe(1);
+    expect(ordinalSaid(['diğerini anlat'])).toBe(1);
+    expect(ordinalSaid(['the second one please'])).toBe(1);
+    expect(ordinalSaid(['sonuncuyu söyle'])).toBe(-1);
+    expect(ordinalSaid(['birinci başvurum', 'borcumu görmek istiyorum'])).toBeUndefined();
+    expect(ordinalSaid(['I sent it last week'])).toBeUndefined();
+    expect(ordinalSaid(['bir kartım vardı'])).toBeUndefined();
+  });
+});
+
+describe('two cards on their way, a topic switch, then "the first one"', () => {
+  it('lists both briefly, then resolves the ordinal after the switch', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('bogazici');
+      // A blocked card adds a replacement shipment next to the renewal already on its way.
+      await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+      c.agent('Kartınızı kapatayım mı?');
+      c.user('Evet, onaylıyorum.');
+      const done = await c.tool('confirm_pending_action', { approved: true });
+      expect(done.status).toBe('done');
+
+      c.user('Kart başvurumun durumunu öğrenmek istiyorum.');
+      const list = await c.tool('card_delivery', {});
+      expect(list.match).toBe('multiple');
+      expect(list.shipments).toHaveLength(2);
+      expect(list.summary).toContain('iki kart');
+      expect(list.shipments[0].position).toBe(1);
+
+      c.user('Önce borcumu görmek istiyorum.');
+      await c.tool('card_debt', {});
+      c.user('Birinci başvurumu görmek istiyorum.');
+      const first = await c.tool('card_delivery', {});
+      expect(first.match).toBeUndefined();
+      expect(first.shipments).toHaveLength(1);
+      expect(first.shipments[0].summary).toBe(list.shipments[0].summary);
+
+      c.user('Peki öbürü?');
+      const second = await c.tool('card_delivery', { position: 2 });
+      expect(second.shipments[0].summary).toBe(list.shipments[1].summary);
+    }));
+});

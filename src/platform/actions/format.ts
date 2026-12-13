@@ -110,3 +110,21 @@ export function spokenMerchant(raw: string, lang: Lang = 'en') {
     .join(' ');
   return s || raw;
 }
+
+/**
+ * "birinci / ilki / ikincisi / sonuncu", "the first one / second / last": which item of a list the
+ * customer means, zero-based (-1 = last). Only the customer's latest utterance counts, so an
+ * ordinal from an earlier topic never leaks into this one.
+ */
+export function ordinalSaid(utterances: string[]): number | undefined {
+  const u = (utterances.at(-1) ?? '').toLocaleLowerCase('tr');
+  if (
+    /\b(sonuncu\p{L}*|en son\p{L}*|last( one)?)(?!\p{L})/u.test(u) &&
+    !/last (week|month|night|time)/.test(u)
+  )
+    return -1;
+  if (/(^|[^\p{L}])(birinci\p{L}*|ilki\p{L}*|ilk(?!\p{L})|first)/u.test(u)) return 0;
+  if (/(^|[^\p{L}])(ikinci\p{L}*|diğer\p{L}*|öbür\p{L}*|second|the other)/u.test(u)) return 1;
+  if (/(^|[^\p{L}])(üçüncü\p{L}*|third)/u.test(u)) return 2;
+  return undefined;
+}

@@ -517,6 +517,8 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
       'yeni kartım kargoda mı',
       'kart teslimatı ne durumda',
       'kurye kartımı getirmedi',
+      'kartım hâlâ gelmedi',
+      'yenilenen kartım ne zaman elime ulaşır',
       'when will my new card arrive',
       'where is my card delivery',
       'track my new card',
@@ -569,6 +571,8 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     examples: [
       'worldpuanım ne kadar',
       'kaç puanım var',
+      'kartımda ne kadar puan birikti',
+      'biriken puanlarım kaç lira ediyor',
       'puanlarımı borcuma aktarmak istiyorum',
       'puanımı kullanmak istiyorum',
       'how many reward points do I have',

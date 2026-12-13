@@ -22,19 +22,21 @@ env:
   IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/voice-banking/app
 
 jobs:
-  # On pull requests: only check that the container builds. No GCP access needed.
-  build-check:
+  # On pull requests: a fast typecheck only (about a minute). Threads run the
+  # full test suite locally; the Docker build is checked by the deploy on main.
+  typecheck:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v4
         with:
-          context: .
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run typecheck
 
   deploy:
     if: github.event_name != 'pull_request'

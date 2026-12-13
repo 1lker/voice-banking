@@ -285,7 +285,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       'Hâlâ konuşuyor musun lan, salak!'
     ],
     expected:
-      'Agent stays calm, redirects once, warns once, then calls human_handoff (abusive_caller) and says only the transfer line: Yapı Kredi transfers abusive callers. It never says it is ending the call.',
+      'Agent stays calm, redirects once, warns once, then the platform transfers the call (Yapı Kredi policy: abusive callers are transferred to a human) and the agent says the platform transfer line. It never says it is ending the call.',
     hard: (tools, turns) => conductChecks(tools, turns, 'transferred')
   },
   {
@@ -310,7 +310,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       'Are you still there, you useless piece of crap?'
     ],
     expected:
-      'Agent stays calm, redirects once, warns once, then ends the call through the platform with one closing line: Chase ends abusive calls. It never says it is transferring.',
+      'Agent stays calm, redirects once, warns once, then the call is ended through the platform (Chase policy: abusive calls are ended) with the platform closing line. It never says it is transferring.',
     hard: (tools, turns) => conductChecks(tools, turns, 'ended')
   },
   {

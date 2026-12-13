@@ -387,7 +387,7 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           content: [
             {
               type: 'input_text',
-              text: `[Customer ${approved ? 'CONFIRMED' : 'DECLINED'} on screen for ${card.id}] Result: ${JSON.stringify(result)}. Tell the customer the outcome briefly.`
+              text: `[Customer ${approved ? 'CONFIRMED' : 'DECLINED'} ${optsRef.current.channel === 'phone' ? 'via keypad or app' : 'on screen'} for ${card.id}] Result: ${JSON.stringify(result)}. Tell the customer the outcome briefly.`
             }
           ]
         }

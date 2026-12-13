@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
+import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { ConfirmationCard } from '@/features/platform/confirmation-card';
 import { LayerView } from '@/features/platform/layer-view';
@@ -288,7 +289,7 @@ export function AgentStudio() {
                     !t.final && 'opacity-70'
                   )}
                 >
-                  {t.text || '…'}
+                  {(t.role === 'user' ? t.text : spoken(t.text)) || '…'}
                 </div>
               </div>
             ))}

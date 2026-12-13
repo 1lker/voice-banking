@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConfirmationCard } from '../runtime/types';
+import { getMic } from './mic';
 import { startCallRecorder, type CallRecorder } from './recorder';
 
 /**
@@ -62,6 +63,8 @@ interface FnCall {
 export function useVoiceSession(opts: UseVoiceSessionOptions) {
   const [state, setState] = useState<VoiceState>('idle');
   const [error, setError] = useState<string>();
+  /** Non-fatal: e.g. mic blocked, session runs text only. */
+  const [notice, setNotice] = useState<string>();
   const [callId, setCallId] = useState<string>();
   const [muted, setMutedState] = useState(false);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
@@ -341,23 +344,27 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           recorder.current?.setAgentStream(ev.streams[0]);
         } catch {}
       };
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
+      const { stream, notice: micMsg } = await getMic({
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
       });
+      setNotice(micMsg);
       mic.current = stream;
-      // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
-      try {
-        recorder.current = startCallRecorder(stream);
-      } catch {
-        recorder.current = null;
+      if (stream) {
+        // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
+        try {
+          recorder.current = startCallRecorder(stream);
+        } catch {
+          recorder.current = null;
+        }
+        const track = stream.getAudioTracks()[0];
+        track.enabled = o.mode === 'hands-free';
+        peer.addTrack(track, stream);
+      } else {
+        // Text only: still receive the agent's voice.
+        peer.addTransceiver('audio', { direction: 'recvonly' });
       }
-      const track = stream.getAudioTracks()[0];
-      track.enabled = o.mode === 'hands-free';
-      peer.addTrack(track, stream);
 
       // Without this, a network that blocks WebRTC media (UDP) leaves the UI
       // on "Connecting…" forever: the SDP exchange succeeds, ICE never does.
@@ -515,6 +522,7 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
   return {
     state,
     error,
+    notice,
     callId,
     start,
     stop,

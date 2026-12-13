@@ -1,5 +1,6 @@
 'use client';
 
+import { getMic } from './mic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConfirmationCard } from '../runtime/types';
 import type {
@@ -31,6 +32,7 @@ const CONNECT_TIMEOUT_MS = 20_000;
 export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession {
   const [state, setState] = useState<VoiceState>('idle');
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
   const [callId, setCallId] = useState<string>();
   const [muted, setMutedState] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
@@ -158,7 +160,15 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
     endRequested.current = false;
     greeted.current = false;
     setState('connecting');
+    setNotice(undefined);
     try {
+      // ElevenLabs needs the mic to run a voice session: check first and explain, instead of a raw error.
+      const probe = await getMic({ echoCancellation: true });
+      probe.stream?.getTracks().forEach((t) => t.stop());
+      if (!probe.stream)
+        throw new Error(
+          `${probe.notice?.split(' You can keep going')[0]} ElevenLabs needs a microphone; to type instead, switch the voice model to Gemini Live or OpenAI Realtime.`
+        );
       const r = await fetch('/api/elevenlabs/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -290,6 +300,7 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
   return {
     state,
     error,
+    notice,
     callId,
     start,
     stop,

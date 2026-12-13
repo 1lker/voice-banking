@@ -181,7 +181,9 @@ describe('statement descriptors are spoken like a person would', async () => {
   it('drops phone/store numbers and symbols, title-cases', () => {
     expect(spokenMerchant('SQ *STREAMPLUS 8885551212')).toBe('Streamplus');
     expect(spokenMerchant('WHOLE FOODS MKT #10234')).toBe('Whole Foods Mkt');
-    expect(spokenMerchant('GLBL*DIGITALSRV IST')).toBe('Digitalsrv Ist');
+    expect(spokenMerchant('GLBL*DIGITALSRV IST')).toBe('Digitalsrv');
+    expect(spokenMerchant('GLBL*DIGITALSRV IST', 'tr')).toBe('Digitalsrv');
+    expect(spokenMerchant('DİJİTAL DÜNYA', 'tr')).toBe('Dijital Dünya');
     expect(spokenMerchant('OVERDRAFT FEE')).toBe('Overdraft Fee');
     expect(spokenMerchant('Trendyol')).toBe('Trendyol');
     expect(spokenMerchant('MİGROS 7/24', 'tr')).toBe('Migros 7/24');
@@ -190,5 +192,16 @@ describe('statement descriptors are spoken like a person would', async () => {
     const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
     const c = { lang: 'en', flags: [], toolCalls: [] } as never;
     expect(checkAgentSpeech(c, 'Okay, securing that card right now.')).toBeDefined();
+  });
+});
+
+describe('transcript chunks join with safe spaces', async () => {
+  const { joinChunk } = await import('@/platform/voice/join-chunk');
+  it('adds a space after punctuation and at letter/digit edges only', () => {
+    expect(joinChunk('neymiş.', 'Dün')).toBe('neymiş. Dün');
+    expect(joinChunk('hanesi', '9 0 3 1')).toBe('hanesi 9 0 3 1');
+    expect(joinChunk('kart', 'ınız')).toBe('kartınız');
+    expect(joinChunk('1.899,', '50')).toBe('1.899,50');
+    expect(joinChunk('Harbor', ' Trust')).toBe('Harbor Trust');
   });
 });

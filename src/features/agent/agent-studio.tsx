@@ -231,6 +231,12 @@ export function AgentStudio() {
           {v.error && (
             <div className='rounded-md bg-red-500/10 p-3 text-sm text-red-600'>{v.error}</div>
           )}
+          {v.notice && !v.error && (
+            <div className='bg-muted flex items-start gap-2 rounded-md border px-3 py-2 text-xs'>
+              <Icons.alertCircle className='mt-0.5 size-3.5 shrink-0' />
+              <span>{v.notice}</span>
+            </div>
+          )}
           {v.transcript.length === 0 && !v.error && (
             <div className='flex h-full flex-col items-center justify-center gap-5 text-center'>
               <div className='bg-muted/50 w-full max-w-md rounded-xl border p-4 text-left'>

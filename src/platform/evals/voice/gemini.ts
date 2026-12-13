@@ -1,4 +1,5 @@
 import 'server-only';
+import { joinChunk } from '../../voice/join-chunk';
 import WebSocket from 'ws';
 import { b64ToPcm, concat, pcmToB64 } from './audio';
 
@@ -169,7 +170,8 @@ export class GeminiLiveSession {
           chunks.push(b64ToPcm(data));
         }
       }
-      if (sc.outputTranscription?.text) transcript += sc.outputTranscription.text;
+      if (sc.outputTranscription?.text)
+        transcript = joinChunk(transcript, sc.outputTranscription.text);
       if (sc.turnComplete) {
         if (this.lastId) this.heardByTurn.set(this.lastId, this.inputText.trim());
         return { audio: concat(chunks), transcript, calls: [], firstAudioMs, complete: true };

@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CodeView } from '@/components/code-view';
 import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
-import { useEvents } from '@/features/platform/use-platform';
+import { useBanks, useEvents } from '@/features/platform/use-platform';
 import type { AuditEvent, CallRecord, PolicyRuleResult } from '@/platform/runtime/types';
 import { callCost, durationMs, fmtDuration, usd } from './format';
 
@@ -167,11 +167,13 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
   }, [endedAt, hasRecording, sidebandOpen, load]);
 
   // Times and live durations depend on the viewer's clock/timezone: render after mount.
+  const { data: banks } = useBanks();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
   const timeline = useMemo(() => buildTimeline(call, events), [call, events]);
   const cost = callCost(call);
+  const bankName = banks?.banks.find((b) => b.id === call.bankId)?.name ?? call.bankId;
   const latencies = timeline.filter((r) => r.kind === 'latency').map((r) => r.ms);
   const avgLatency = latencies.length
     ? Math.round(latencies.reduce((s, x) => s + x, 0) / latencies.length)
@@ -210,7 +212,7 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
           </CardDescription>
         </CardHeader>
         <CardContent className='grid gap-4 sm:grid-cols-3 lg:grid-cols-6'>
-          <Field label='Bank'>{call.bankId}</Field>
+          <Field label='Bank'>{bankName}</Field>
           <Field label='Channel'>
             {call.channel} · {call.mode} · {call.lang}
           </Field>
@@ -236,7 +238,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
             </Field>
           )}
           <Field label='Avg turn latency'>{avgLatency !== null ? `${avgLatency} ms` : '–'}</Field>
-          <Field label='Server sideband'>{call.sideband ?? 'n/a'}</Field>
+          <Field label='Server sideband'>
+            {call.sideband ??
+              (call.provider === 'openai-realtime'
+                ? 'not connected'
+                : 'not used (latency measured in the browser)')}
+          </Field>
           <Field label='Tool calls'>{call.toolCalls.length}</Field>
           <Field label='Resolved intents'>{call.resolvedIntents.join(', ') || '–'}</Field>
         </CardContent>
@@ -246,8 +253,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
         <CardHeader>
           <CardTitle className='text-base'>Recording</CardTitle>
           <CardDescription>
-            Stereo: left channel = customer, right channel = agent.
-            {call.recordingStorage ? ` Stored in ${call.recordingStorage}.` : ''}
+            {call.provider === 'elevenlabs'
+              ? 'Caller and agent mixed (from ElevenLabs).'
+              : 'Stereo: left channel = customer, right channel = agent.'}
+            {call.recordingStorage
+              ? ` Saved in ${call.recordingStorage === 'gcs' ? 'Google Cloud Storage' : call.recordingStorage === 'memory' ? 'server memory (lost on restart)' : call.recordingStorage}.`
+              : ''}
           </CardDescription>
         </CardHeader>
         <CardContent>

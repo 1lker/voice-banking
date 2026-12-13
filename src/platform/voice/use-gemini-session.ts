@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConfirmationCard } from '../runtime/types';
+import { joinChunk } from './join-chunk';
+import { getMic } from './mic';
 import { startCallRecorder, type CallRecorder } from './recorder';
 import type {
   UseVoiceSessionOptions,
@@ -95,6 +97,8 @@ interface GeminiFnCall {
 export function useGeminiSession(opts: UseVoiceSessionOptions) {
   const [state, setState] = useState<VoiceState>('idle');
   const [error, setError] = useState<string>();
+  /** Non-fatal: e.g. mic blocked, session runs text only. */
+  const [notice, setNotice] = useState<string>();
   const [callId, setCallId] = useState<string>();
   const [muted, setMutedState] = useState(false);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
@@ -123,6 +127,9 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   const outMuted = useRef(false);
   const outVolume = useRef(1);
   const endRequested = useRef(false);
+  /** Client-side turn latency (no server sideband on Gemini): caller's last words -> first agent audio. */
+  const turnEnd = useRef<{ at: number; from: string } | null>(null);
+  const turnNo = useRef(0);
   /** Model audio was scheduled after end_call was requested (the goodbye). */
   const audioAfterEnd = useRef(false);
   const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -403,7 +410,8 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       }
       if (sc.inputTranscription?.text) {
         if (!userItem.current) userItem.current = { id: `gu_${Date.now()}`, text: '' };
-        userItem.current.text += sc.inputTranscription.text;
+        userItem.current.text = joinChunk(userItem.current.text, sc.inputTranscription.text);
+        turnEnd.current = { at: Date.now(), from: 'last caller words (transcript)' };
         upsertTranscript(userItem.current.id, 'user', userItem.current.text, false);
         if (optsRef.current.mode === 'hands-free') setUserSpeaking(true);
         // Input transcription can trail the model's tool call. While a tool is waiting on the platform,
@@ -420,13 +428,24 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       }
       for (const p of parts) {
         const data = p.inlineData?.data;
-        if (data && String(p.inlineData?.mimeType ?? 'audio/pcm').startsWith('audio/'))
+        if (data && String(p.inlineData?.mimeType ?? 'audio/pcm').startsWith('audio/')) {
+          const te = turnEnd.current;
+          if (te) {
+            turnEnd.current = null;
+            turnNo.current += 1;
+            void post('latency', {
+              turn: turnNo.current,
+              latencyMs: Date.now() - te.at,
+              from: te.from
+            }).catch(() => {});
+          }
           playChunk(data);
+        }
       }
       if (sc.outputTranscription?.text) {
         finishUserItem();
         if (!agentItem.current) agentItem.current = { id: `ga_${Date.now()}`, text: '' };
-        agentItem.current.text += sc.outputTranscription.text;
+        agentItem.current.text = joinChunk(agentItem.current.text, sc.outputTranscription.text);
         upsertTranscript(agentItem.current.id, 'agent', agentItem.current.text, false);
       }
       if (sc.turnComplete) {
@@ -443,7 +462,8 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       finishUserItem,
       upsertTranscript,
       playChunk,
-      maybeFinishEnd
+      maybeFinishEnd,
+      post
     ]
   );
 
@@ -490,50 +510,51 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         recordTap.current = null;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
+      const { stream, notice: micMsg } = await getMic({
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
       });
+      setNotice(micMsg);
       mic.current = stream;
-      // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
-      try {
-        recorder.current = o.record === false ? null : startCallRecorder(stream);
-        if (recordTap.current) recorder.current?.setAgentStream(recordTap.current.stream);
-      } catch {
-        recorder.current = null;
-      }
-      const mc = new AudioContext();
-      micCtx.current = mc;
-      void mc.resume();
-      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-      try {
-        await mc.audioWorklet.addModule(url);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-      const node = new AudioWorkletNode(mc, 'pcm-capture');
-      worklet.current = node;
-      mc.createMediaStreamSource(stream).connect(node);
-      // Keep the worklet pulled by the graph without making it audible.
-      const sink = mc.createGain();
-      sink.gain.value = 0;
-      node.connect(sink).connect(mc.destination);
-      capturing.current = o.mode === 'hands-free' && !mutedRef.current;
-      node.port.onmessage = (ev: MessageEvent<{ pcm: ArrayBuffer }>) => {
-        if (!capturing.current) return;
-        send({
-          realtimeInput: {
-            audio: {
-              mimeType: `audio/pcm;rate=${IN_RATE}`,
-              data: toBase64(ev.data.pcm)
+      if (stream) {
+        // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
+        try {
+          recorder.current = o.record === false ? null : startCallRecorder(stream);
+          if (recordTap.current) recorder.current?.setAgentStream(recordTap.current.stream);
+        } catch {
+          recorder.current = null;
+        }
+        const mc = new AudioContext();
+        micCtx.current = mc;
+        void mc.resume();
+        const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+        try {
+          await mc.audioWorklet.addModule(url);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        const node = new AudioWorkletNode(mc, 'pcm-capture');
+        worklet.current = node;
+        mc.createMediaStreamSource(stream).connect(node);
+        // Keep the worklet pulled by the graph without making it audible.
+        const sink = mc.createGain();
+        sink.gain.value = 0;
+        node.connect(sink).connect(mc.destination);
+        capturing.current = o.mode === 'hands-free' && !mutedRef.current;
+        node.port.onmessage = (ev: MessageEvent<{ pcm: ArrayBuffer }>) => {
+          if (!capturing.current) return;
+          send({
+            realtimeInput: {
+              audio: {
+                mimeType: `audio/pcm;rate=${IN_RATE}`,
+                data: toBase64(ev.data.pcm)
+              }
             }
-          }
-        });
-      };
+          });
+        };
+      }
 
       const r = await fetch(o.sessionUrl ?? '/api/gemini/session', {
         method: 'POST',
@@ -617,6 +638,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       finishAgentItem();
       upsertTranscript(id, 'user', text, true);
       logTranscript('user', text);
+      turnEnd.current = { at: Date.now(), from: 'typed message sent' };
       sendTurn(text);
     },
     [sendTurn, clearPlayback, finishAgentItem, upsertTranscript, logTranscript]
@@ -669,6 +691,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   return {
     state,
     error,
+    notice,
     callId,
     start,
     stop,

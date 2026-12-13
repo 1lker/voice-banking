@@ -95,7 +95,12 @@ const isolated = new AsyncLocalStorage<Runtime>();
 export function rt(): Runtime {
   const scoped = isolated.getStore();
   if (scoped) return scoped;
-  if (!g.__vbRuntime) g.__vbRuntime = init();
+  if (!g.__vbRuntime) {
+    g.__vbRuntime = init();
+    // Demo disputes need the async adapters, so seed them right after boot (dynamic import: no cycle).
+    if (process.env.SEED_DEMO_DISPUTES !== '0')
+      void import('../ops/seed-disputes').then((m) => m.seedDemoDisputes()).catch(() => {});
+  }
   return g.__vbRuntime;
 }
 

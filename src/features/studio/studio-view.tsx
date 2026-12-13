@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +19,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { StudioState } from '@/platform/studio/types';
 import { CompilePanel } from './compile-panel';
+import { CatalogEvalCard } from './catalog-panel';
 import { EvalPanel } from './eval-panel';
 import { MaterialsPanel } from './materials-panel';
 import { DeployBanner, RolloutPanel } from './rollout-panel';
@@ -131,8 +132,31 @@ function LockedHint({ n, title, text }: { n: number; title: string; text: string
   );
 }
 
+/** Pipeline nav links (#sources, #compile, #shadow, #live) map onto this page's sections. */
+const HASH_TO_SECTION: Record<string, string> = {
+  sources: 'studio-materials',
+  compile: 'studio-compile',
+  evals: 'studio-evaluate',
+  shadow: 'studio-evaluate',
+  live: 'studio-deploy'
+};
+
+function useHashScroll(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const go = () => {
+      const id = HASH_TO_SECTION[window.location.hash.slice(1)];
+      if (id) scrollTo(id);
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [ready]);
+}
+
 export function StudioView() {
   const { data: state, isPending, isError, error, refetch } = useStudioState();
+  useHashScroll(!!state);
   const run = useCompileRun();
   const compile = useCompile();
   const evaluate = useEvaluate();
@@ -190,7 +214,7 @@ export function StudioView() {
             )}
           </section>
 
-          <section id='studio-evaluate' className='scroll-mt-20'>
+          <section id='studio-evaluate' className='flex scroll-mt-20 flex-col gap-4'>
             {state.pack && state.report ? (
               <EvalPanel
                 report={state.report}
@@ -214,6 +238,12 @@ export function StudioView() {
                 n={3}
                 title='Evaluate'
                 text='Run evals and shadow mode once the bank pack is compiled.'
+              />
+            )}
+            {state.pack && state.report && (
+              <CatalogEvalCard
+                report={state.report}
+                total={state.pack.studio.catalogStats?.total}
               />
             )}
           </section>

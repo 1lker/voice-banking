@@ -2,6 +2,7 @@ import 'server-only';
 import type { CoreBankingAdapter } from '../adapters/types';
 import type { BankConfig } from '../config/schema';
 import { SCENARIOS, type Scenario } from '../evals/suite';
+import { evaluateCatalog } from './catalog';
 import { voiceGate, voiceSummary } from '../evals/voice/results';
 import { rt, withIsolatedRuntime } from '../runtime/state';
 import type {
@@ -276,6 +277,7 @@ export async function evaluatePack(
     suite: { passed: suite.filter((r) => r.passed).length, total: suite.length },
     intents,
     shadowCases,
-    gaps: pack.studio.gaps
+    gaps: pack.studio.gaps,
+    catalog: pack.studio.catalog ? evaluateCatalog(pack) : undefined
   };
 }

@@ -34,6 +34,8 @@ describe('deployment studio', () => {
     expect(pack.config.id).toBe('kapadokya');
     expect(pack.config.demoCustomers[0].name).toBe('Elif Demir');
 
+    expect(pack.studio.catalogStats!.total).toBeGreaterThan(900);
+    expect(pack.studio.catalogStats!.compiled).toBeGreaterThan(30);
     const report = await runEvaluation();
     const failing = report.intents.flatMap((i) => i.suite.failures);
     expect(failing).toEqual([]);

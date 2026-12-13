@@ -10,6 +10,8 @@ import {
   setActiveBank,
   unregisterBank
 } from '../runtime/state';
+import { registerCatalog, setIntentStatus } from '../catalog/loader';
+import { allIntents } from '../catalog/schema';
 import { llmAvailable } from './compile';
 import { evaluatePack } from './evaluate';
 import { loadMaterials } from './materials';
@@ -130,6 +132,15 @@ export function setRollout(intent: IntentKey, mode: RolloutMode) {
   bank.actions[intent] = { enabled: mode === 'live' };
   if (mode === 'shadow') s.shadow.add(intent);
   else s.shadow.delete(intent);
+  // Keep the compiled catalog intents of this capability in step with the rollout.
+  for (const it of allIntents(s.pack?.studio.catalog ?? { bankId: '', version: 1, domains: [] }))
+    if (it.capability === intent) {
+      try {
+        setIntentStatus(bank.id, it.id, mode);
+      } catch {
+        /* intent not in the live catalog */
+      }
+    }
   emit({
     bankId: bank.id,
     type: 'bank.updated',

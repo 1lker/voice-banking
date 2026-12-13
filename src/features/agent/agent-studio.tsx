@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { ConfirmationCard } from '@/features/platform/confirmation-card';
 import { LayerView } from '@/features/platform/layer-view';
@@ -361,9 +362,12 @@ export function AgentStudio() {
                     <Icons.spinner className='size-3 animate-spin' />
                   )}
                 </summary>
-                <pre className='bg-muted mt-2 max-h-48 overflow-auto rounded p-2 text-[10px]'>
-                  {JSON.stringify({ args: t.args, result: t.result }, null, 2)}
-                </pre>
+                <CodeView
+                  lang='json'
+                  lineNumbers={false}
+                  text={JSON.stringify({ args: t.args, result: t.result })}
+                  className='mt-2 max-h-48'
+                />
               </details>
             ))}
           </CardContent>

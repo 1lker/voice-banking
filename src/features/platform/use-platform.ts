@@ -172,3 +172,20 @@ export function useSnapshot(bankId?: string) {
   });
   return { snap, reload: load };
 }
+
+/** Plain-language captions for the call KPIs, shared by Overview and Console. */
+export function callCaptions(m: Snapshot['metrics']) {
+  const people = m.realCalls ?? m.calls;
+  const sim = m.simulatedCalls ?? 0;
+  const resolved = Math.round(m.resolutionRate * m.calls);
+  const handoff = Math.round(m.handoffRate * m.calls);
+  return {
+    resolved: `${resolved} of ${m.calls} completed calls, ${handoff} handed to a person`,
+    who:
+      sim === 0
+        ? `all ${people} placed by people`
+        : people === 0
+          ? `all ${sim} placed by simulated callers`
+          : `${people} placed by people, ${sim} by simulated callers`
+  };
+}

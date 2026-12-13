@@ -46,8 +46,9 @@ export function CallsList() {
       <CardHeader>
         <CardTitle className='text-base'>Recent calls{active ? ` · ${active.name}` : ''}</CardTitle>
         <CardDescription>
-          Every call keeps a stereo recording (left = customer, right = agent) and a server-side
-          audit log.
+          Every call keeps a server-side audit log. Calls placed from a browser also keep a
+          recording (stereo: left = customer, right = agent); simulated eval and stress-test calls
+          have none.
         </CardDescription>
       </CardHeader>
       <CardContent>

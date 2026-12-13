@@ -156,7 +156,7 @@ export interface AuditEvent {
   at: string;
   callId: string;
   bankId: string;
-  source: 'platform' | 'sideband' | 'storage';
+  source: 'platform' | 'sideband' | 'storage' | 'client';
   type: string;
   data: Record<string, unknown>;
 }

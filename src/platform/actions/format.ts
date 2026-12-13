@@ -90,18 +90,22 @@ export function spokenDay(isoDate: string | undefined, lang: Lang, timeZone: str
  * "$34.00 OVERDRAFT FEE" stays readable as "Overdraft Fee". Never reads phone or store numbers.
  */
 export function spokenMerchant(raw: string, lang: Lang = 'en') {
-  let s = raw.includes('*') ? raw.slice(raw.lastIndexOf('*') + 1) : raw;
+  void lang; // brand names keep Latin casing in both languages (no dotless ı: "Digitalsrv", not "Dıgıtalsrv")
+  const facilitated = raw.includes('*');
+  let s = facilitated ? raw.slice(raw.lastIndexOf('*') + 1) : raw;
   s = s
     .replace(/#\s*\d+/g, ' ')
     .replace(/[$€₺]?\d[\d.,]*\s*(TL|TRY|USD)?/g, (m) => (/^\d{1,3}$/.test(m.trim()) ? m : ' '))
     .replace(/[_*#|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
+  // "GLBL*DIGITALSRV IST": a trailing 2-3 letter city/country code after a facilitator prefix is noise.
+  if (facilitated) s = s.replace(/\s+[A-Z]{2,3}$/, '');
+  const lower = (w: string) => w.replace(/İ/g, 'i').replace(/I/g, 'i').toLowerCase();
   s = s
     .split(' ')
     .map((w) =>
-      w.length > 1 && w === w.toLocaleUpperCase(loc) ? w[0] + w.slice(1).toLocaleLowerCase(loc) : w
+      w.length > 1 && w === w.toUpperCase() && /[A-ZÇĞİÖŞÜ]/.test(w) ? w[0] + lower(w.slice(1)) : w
     )
     .join(' ');
   return s || raw;

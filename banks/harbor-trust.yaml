@@ -15,7 +15,7 @@ core:
   adapter: us-rest-core          # src/platform/adapters/us-core
 
 voice:
-  provider: openai-realtime
+  provider: gemini-live            # default voice; openai-realtime is one line away (or ?provider=openai on /call)
   model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: cedar
   costPerMinuteUsd: 0.06
@@ -36,7 +36,7 @@ voice:
       model: gpt-live-transcribe  # low latency, supports keywords
       keywords: [Harbor Trust, Riley, Zelle, ACH, routing number]
     preambles: true              # short "let me check" line before tool calls
-    gemini: { voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
+    gemini: { model: gemini-4-live, voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
 
 persona:
   name: Riley

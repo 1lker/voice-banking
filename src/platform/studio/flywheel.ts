@@ -47,13 +47,26 @@ export function latestPerBank(ledger: DeploymentRecord[]): DeploymentRecord[] {
   return [...by.values()].sort((a, b) => (a.deployedAt ?? '').localeCompare(b.deployedAt ?? ''));
 }
 
-/** Records of other banks that were live before `before` (ISO), oldest first. */
+/** When each bank first went live through the Studio: this fixes the order of the flywheel. */
+export function firstLive(ledger: DeploymentRecord[]) {
+  const first = new Map<string, string>();
+  for (const r of ledger)
+    if (r.status === 'live' && r.deployedAt && (first.get(r.bankId) ?? '~') > r.deployedAt)
+      first.set(r.bankId, r.deployedAt);
+  return first;
+}
+
+/**
+ * The banks a run can inherit from: those that first went live before this bank did (latest
+ * record of each). Re-running bank #1 after bank #2 therefore keeps #1 as the baseline, and a
+ * rehearsal gives the same answer as the run it repeats. `before` is this run's own go-live,
+ * used when the bank has no earlier run.
+ */
 export function earlierBanks(ledger: DeploymentRecord[], bankId: string, before?: string | null) {
+  const first = firstLive(ledger);
+  const mine = first.get(bankId) ?? before ?? '~';
   return latestPerBank(
-    ledger.filter(
-      (r) =>
-        r.bankId !== bankId && r.status === 'live' && (!before || (r.deployedAt ?? '') < before)
-    )
+    ledger.filter((r) => r.bankId !== bankId && (first.get(r.bankId) ?? '~') < mine)
   );
 }
 
@@ -400,10 +413,7 @@ export function flywheelView(
   const others = current ? ledger.filter((r) => r.bankId !== current.bankId) : ledger;
   const withCurrent = current?.status === 'live' ? [...others, current] : others;
   // Banks are numbered by when they first went live, whatever was re-run later.
-  const first = new Map<string, string>();
-  for (const r of ledger)
-    if (r.status === 'live' && r.deployedAt && (first.get(r.bankId) ?? '~') > r.deployedAt)
-      first.set(r.bankId, r.deployedAt);
+  const first = firstLive(ledger);
   const order = (r: DeploymentRecord) => first.get(r.bankId) ?? r.deployedAt ?? '~';
   const rows = latestPerBank(withCurrent).sort((a, b) => order(a).localeCompare(order(b)));
   const all = current && current.status === 'draft' ? [...rows, current] : rows;

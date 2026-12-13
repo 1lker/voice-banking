@@ -43,7 +43,7 @@ const STEPS = [
     title: 'Scenarios',
     sub: 'Reviewed by bank QA'
   },
-  { id: 'studio-evaluate', title: 'Evaluate', sub: 'Evals + shadow mode' },
+  { id: 'studio-evaluate', title: 'Evaluate', sub: 'Evals + scenario replay' },
   {
     id: 'studio-deploy',
     title: 'Deploy & roll out',
@@ -283,8 +283,7 @@ export function StudioView() {
                 <CardContent className='flex items-center gap-3 py-8'>
                   <Icons.spinner className='size-5 animate-spin text-brand' />
                   <span className='text-sm'>
-                    Running the eval suite and replaying calls and bank test scenarios in shadow
-                    mode…
+                    Running the eval suite and replaying the bank’s test scenarios…
                   </span>
                 </CardContent>
               </Card>
@@ -292,7 +291,7 @@ export function StudioView() {
               <LockedHint
                 n={4}
                 title='Evaluate'
-                text='Run evals and shadow mode once the bank pack is compiled.'
+                text='Run evals and the scenario replay once the bank pack is compiled.'
               />
             )}
             {state.pack && state.report && (

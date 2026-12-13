@@ -69,7 +69,9 @@ export function CollectionsBoard() {
   const banks = (data?.banks ?? []).filter((b) => b.id === 'bogazici' || b.id === 'harbor');
   const [bankId, setBankId] = useState<string | null>(null);
   const current = bankId ?? (data?.activeId === 'harbor' ? 'harbor' : 'bogazici');
-  const [lang, setLang] = useState<'tr' | 'en'>('tr');
+  // Call language defaults to the bank's home language (TR bank -> TR, US bank -> EN).
+  const [langPick, setLang] = useState<'tr' | 'en' | null>(null);
+  const lang = langPick ?? (current === 'harbor' ? 'en' : 'tr');
   const [clock, setClock] = useState('');
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +164,10 @@ export function CollectionsBoard() {
                   { id: 'harbor', name: 'Chase' }
                 ]
             ).map((b) => ({ id: b.id, label: b.name }))}
-            onChange={setBankId}
+            onChange={(id) => {
+              setBankId(id);
+              setLang(null);
+            }}
           />
           <Toggle
             label='Call language'
@@ -264,8 +269,7 @@ export function CollectionsBoard() {
               <CardHeader>
                 <CardTitle className='text-base'>Pack rules</CardTitle>
                 <CardDescription>
-                  banks/{board.bankId === 'harbor' ? 'harbor-trust' : 'bogazici-bank'}.yaml ·{' '}
-                  <code>collections:</code>
+                  Bank pack · <code>collections:</code> section
                 </CardDescription>
               </CardHeader>
               <CardContent className='flex flex-col gap-2 text-sm'>

@@ -215,3 +215,81 @@ describe('catalog go-live gate does not block the new tools', () => {
     expect(off.map((x) => x.id)).toEqual([]);
   });
 });
+
+describe('Studio banks (mapped REST core): servicing ports over the sandbox', () => {
+  it.each(['isbank', 'yapikredi', 'chase'])(
+    '%s: statement, payment and reset resolve',
+    async (id) => {
+      const { loadSample } = await import('@/platform/studio/store');
+      const { MappedCoreAdapter } = await import('@/platform/adapters/mapped-core/adapter');
+      const caches = {
+        isbank: await import('@/platform/studio/cache/isbank'),
+        yapikredi: await import('@/platform/studio/cache/yapikredi'),
+        chase: await import('@/platform/studio/cache/chase')
+      } as const;
+      const m = loadSample(id);
+      const cur = id === 'chase' ? 'USD' : 'TRY';
+      const a = new MappedCoreAdapter(
+        caches[id as keyof typeof caches].adapterMapping,
+        cur,
+        m.sandbox
+      );
+      const customers = await a.listCustomers();
+      let checked = false;
+      for (const c of customers) {
+        const credit = (await a.listCards(c.id)).find((x) => x.kind === 'credit');
+        if (!credit) continue;
+        const st = await a.cardServicing.getStatement(credit.id);
+        if (!st) continue;
+        expect(st.creditLimit.amount).toBeGreaterThanOrEqual(st.currentBalance.amount);
+        expect(st.statementBalance.amount).toBeLessThanOrEqual(st.currentBalance.amount + 0.01);
+        const from = (await a.listAccounts(c.id))
+          .filter((x) => x.type === 'checking')
+          .sort((x, y) => y.available.amount - x.available.amount)[0];
+        if (from && st.minimumDue.amount > 0 && from.available.amount >= st.minimumDue.amount) {
+          const r = await a.cardServicing.payCard(credit.id, from.id, st.minimumDue);
+          expect(r.statement.minimumDue.amount).toBeLessThan(0.01);
+          expect(r.statement.currentBalance.amount).toBeLessThan(st.currentBalance.amount);
+        }
+        const reset = await a.credentials.resetOnline(c.id);
+        expect(reset.sentTo).toMatch(/•••• \d{4}/);
+        checked = true;
+        break;
+      }
+      expect(checked).toBe(true);
+    }
+  );
+});
+
+describe('on-air claim check covers the new tools', () => {
+  it.each([
+    ['tr', 'Şifrenizi gönderdim, birkaç dakikada gelir.'],
+    ['tr', 'Asgari ödemeniz yapıldı.'],
+    ['tr', 'Limitiniz artırıldı.'],
+    ['tr', 'Kartınızı yurt dışı kullanıma açtım.'],
+    ['en', "I've sent a new password to your phone."],
+    ['en', 'Your payment has been paid... I mean your card has been paid.'],
+    ['en', "I'm raising your limit now."]
+  ] as const)('%s: "%s" before any change is corrected', async (lang, text) => {
+    const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+    const call = { lang, phase: 'open', toolCalls: [], flags: [] } as never;
+    expect(checkAgentSpeech(call, text)).toBeTruthy();
+  });
+  it('a read-back ("if you confirm, I will…") is not a claim', async () => {
+    const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+    const call = { lang: 'en', phase: 'open', toolCalls: [], flags: [] } as never;
+    expect(
+      checkAgentSpeech(
+        call,
+        "If you confirm, I'll text a one-time password to your phone ending 0142. Do you confirm?"
+      )
+    ).toBeUndefined();
+    const tr = { lang: 'tr', phase: 'open', toolCalls: [], flags: [] } as never;
+    expect(
+      checkAgentSpeech(
+        tr,
+        'Onaylarsanız kayıtlı telefonunuza tek kullanımlık bir şifre göndereceğim. Onaylıyor musunuz?'
+      )
+    ).toBeUndefined();
+  });
+});

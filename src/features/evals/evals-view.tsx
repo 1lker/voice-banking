@@ -8,6 +8,7 @@ import { useBanks } from '@/features/platform/use-platform';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PersonaEvals } from './persona-evals';
 import { VoiceEvals } from './voice-evals';
+import { VoicePersonas } from './voice-personas';
 
 interface R {
   bankId: string;
@@ -65,7 +66,7 @@ const LAYERS_OF_QUALITY = [
   },
   {
     t: 'Shadow, then every call',
-    d: 'Agent replays historical calls next to the humans who took them; once live, each tool call is logged with its policy rules, so production traffic is the eval set.',
+    d: 'Agent replays the bank’s test scenarios without acting, then shadows live traffic inside the bank; once live, each tool call is logged with its policy rules, so production traffic is the eval set.',
     s: 'Studio + console'
   }
 ];
@@ -90,7 +91,10 @@ export function EvalsView() {
   const ranAt: string | undefined = mutation.data?.run?.at ?? latest?.at;
   const ranBy = mutation.data?.run?.trigger ?? latest?.trigger;
 
-  const banks = data?.banks ?? [];
+  // Only banks this run covered get a column: a bank that wasn't run is not a failure.
+  const banks = (data?.banks ?? []).filter(
+    (b: { id: string }) => !results || results.some((r) => r.bankId === b.id)
+  );
   const scenarios = results ? [...new Map(results.map((r) => [r.scenario, r])).values()] : [];
   const passed = results?.filter((r) => r.passed).length ?? 0;
 
@@ -192,12 +196,14 @@ export function EvalsView() {
                       const r = results.find((x) => x.bankId === b.id && x.scenario === s.scenario);
                       return (
                         <td key={b.id} className='text-center' title={r?.error}>
-                          {r?.passed ? (
+                          {!r ? (
+                            <span className='text-muted-foreground'>–</span>
+                          ) : r.passed ? (
                             <span className='text-call-accept-pressed'>
                               ✓ <span className='text-muted-foreground text-[10px]'>{r.ms}ms</span>
                             </span>
                           ) : (
-                            <span className='text-destructive'>✗ {r?.error}</span>
+                            <span className='text-destructive'>✗ {r.error}</span>
                           )}
                         </td>
                       );
@@ -211,6 +217,7 @@ export function EvalsView() {
       </Card>
       <PersonaEvals />
       <VoiceEvals />
+      <VoicePersonas />
     </div>
   );
 }

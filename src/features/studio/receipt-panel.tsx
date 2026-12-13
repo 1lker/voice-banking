@@ -147,7 +147,7 @@ export function ReceiptPanel({
                   </span>
                 </div>
                 <div className='flex items-center justify-between gap-2'>
-                  <span className='text-muted-foreground'>Shadow replay of past calls</span>
+                  <span className='text-muted-foreground'>Scenario replay</span>
                   <span className='tabular-nums'>
                     {r.evals.shadow.agree}/{r.evals.shadow.total} agree with the human
                     {r.evals.shadow.humanDeviations > 0 &&

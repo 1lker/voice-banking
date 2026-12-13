@@ -48,7 +48,8 @@ export async function POST(req: Request) {
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
     const providers = arr(b.providers)?.filter(
-      (p): p is 'openai-realtime' | 'gemini-live' => p === 'openai-realtime' || p === 'gemini-live'
+      (p): p is 'openai-realtime' | 'gemini-live' | 'elevenlabs' =>
+        p === 'openai-realtime' || p === 'gemini-live' || p === 'elevenlabs'
     );
     const job = startPersonaJob({
       personaIds: arr(b.personaIds),
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
       line: ['clean', 'light', 'noisy', 'bad'].includes(String(b.line))
         ? (b.line as 'clean' | 'light' | 'noisy' | 'bad')
         : undefined,
+      channel: b.channel === 'voice' ? 'voice' : undefined,
       // A person asked for this run: it goes next if a scheduled job is running.
       queueIfBusy: b.queue !== false
     });

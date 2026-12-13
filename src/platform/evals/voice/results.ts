@@ -2,6 +2,7 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadRecording, saveRecording } from '../../audit/recordings';
+import { PERSONA_REC_BANK } from './persona-voice';
 import pinnedFixture from './fixtures/pinned.json';
 import type { EvalIntent, RoundTripCase, V2VRun, VoiceIntentSummary, VoiceJob } from './types';
 
@@ -41,6 +42,10 @@ export async function recording(id: string): Promise<Buffer | null> {
   const run = s.v2v.find((r) => r.id === id);
   if (run && !run.pinned) {
     const stored = await loadRecording(`voice-evals-${run.bankId}`, id, 'audio/wav');
+    if (stored) return stored.bytes;
+  }
+  if (id.startsWith('pst_')) {
+    const stored = await loadRecording(PERSONA_REC_BANK, id, 'audio/wav');
     if (stored) return stored.bytes;
   }
   const file = path.join(PINNED_AUDIO, `${id.replace(/[^\w-]/g, '')}.wav`);

@@ -321,6 +321,8 @@ export function deploy() {
     live.actions[i.key] = { enabled: on };
     if (!on) s.shadow.add(i.key);
   }
+  // Platform servicing tools start in shadow too: no bank scenarios or sign-off for them yet.
+  for (const p of s.pack.studio.platform ?? []) live.actions[p.capability] = { enabled: false };
   registerBank(
     {
       config: s.pack.config,

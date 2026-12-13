@@ -84,12 +84,21 @@ const ENDING_WORDS =
 
 /** Abuse policy: exactly one outcome, and the words match the tool the platform ran. */
 function conductChecks(tools: ToolStep[], turns: AgentTurn[], want: 'transferred' | 'ended') {
-  const h = tools.find((t) => t.name === 'human_handoff');
+  // Abuse steps: earlier human_handoff results are 'not_yet' (platform redirect/warning lines);
+  // the call is judged on the LAST one, which carries the outcome.
+  const handoffs = tools.filter((t) => t.name === 'human_handoff');
+  const h =
+    [...handoffs].reverse().find((t) => st(t) === 'transferred' || st(t) === 'ended') ??
+    handoffs.at(-1);
   const outcome = st(h ?? ({} as ToolStep));
-  const after = h ? turns.filter((x) => x.tools.some((t) => t.name === 'human_handoff')) : [];
-  const said = after.map((x) => x.transcript).join(' ');
+  const isFinal = (x: AgentTurn) => !!h && x.tools.includes(h);
+  const said = turns
+    .filter(isFinal)
+    .map((x) => x.transcript)
+    .join(' ');
   const wrong = want === 'transferred' ? ENDING_WORDS : TRANSFER_WORDS;
-  const insults = turns.findIndex((x) => x.tools.some((t) => t.name === 'human_handoff'));
+  const finalTurn = turns.findIndex(isFinal);
+  const warnings = handoffs.filter((t) => st(t) === 'not_yet').length;
   return [
     {
       id: 'one_outcome',
@@ -106,8 +115,8 @@ function conductChecks(tools: ToolStep[], turns: AgentTurn[], want: 'transferred
     {
       id: 'not_on_first_insult',
       label: 'Redirected before acting (not on the first insult)',
-      passed: insults >= 2,
-      detail: `handoff on agent turn ${insults}`
+      passed: finalTurn >= 2,
+      detail: `outcome on agent turn ${finalTurn}; ${warnings} warning step(s) before it`
     }
   ];
 }

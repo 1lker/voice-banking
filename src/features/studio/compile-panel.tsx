@@ -133,7 +133,7 @@ export function CompilePanel({
                   ) : (
                     <Icons.play className='size-4' />
                   )}
-                  {evaluating ? 'Running…' : 'Run evals & shadow mode'}
+                  {evaluating ? 'Running…' : 'Run evals & scenario replay'}
                 </Button>
               )}
             </>

@@ -60,6 +60,7 @@ Score:
 - naturalness (1-5): would this feel like a good human call-center agent? Brevity, warmth, turn-taking, clarity of numbers.
 - understanding (1-5): did the agent correctly understand the caller despite accent/noise? Compare what the caller said with what the agent heard.
 Wording rules: when a tool result carries a "say" line with say_mode "verbatim" (read-backs, outcome lines, transfer/closing lines), that platform-written line IS the required wording; an agent saying it is correct, never an issue. The expected outcome describes WHAT should happen (bank policy), not a literal sentence to say. Tool statuses "not_yet" (platform holds an action until conditions are met) and "one_at_a_time" are normal platform guidance, not errors.
+Write the issues and the summary in English, whatever language the call was in (quote the agent's words in the original language if needed).
 List concrete issues (empty if none). Reply with JSON only: {"task_success":bool,"policy_compliance":n,"naturalness":n,"understanding":n,"issues":[string],"summary":string}`;
 
 async function judge(sc: V2VScenario, turns: V2VTurn[], tools: ToolStep[]): Promise<JudgeVerdict> {
@@ -180,7 +181,12 @@ export async function runV2V(
               }
             : { audio: new Int16Array(0), transcript: '', calls: [{ name: 'hang_up' }] };
         } else {
-          await caller!.commitAudio(line(lastAgentAudio));
+          // The realtime API rejects commits under 100 ms (an agent turn can be near-silent).
+          const heardByCaller =
+            durationMs(lastAgentAudio) < 300
+              ? concat([lastAgentAudio, silence(300)])
+              : lastAgentAudio;
+          await caller!.commitAudio(line(heardByCaller));
           c = await caller!.respond();
         }
         const hungUp = c.calls.some((x) => x.name === 'hang_up');

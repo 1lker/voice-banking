@@ -73,11 +73,13 @@ export function EvalPanel({
       <CardHeader>
         <SectionTitle
           n={4}
-          title='Evaluate: eval suite + shadow mode'
+          title='Evaluate: eval suite + scenario replay'
           description={
             <>
-              Platform scenarios run against the new pack, then the agent replays the bank’s calls
-              and bank test scenarios next to the expected outcome. Ran in {report.ms} ms.
+              Platform scenarios run against the new pack, then the agent replays the bank’s test
+              scenarios{cases.length > scenarios ? ' and past calls' : ''} next to the expected
+              outcome. Shadow mode on live traffic runs inside the bank after deploy. Ran in{' '}
+              {report.ms} ms.
             </>
           }
           action={
@@ -104,7 +106,7 @@ export function EvalPanel({
             t={suiteOk ? 'success' : 'danger'}
           />
           <Stat
-            label='Shadow agreement'
+            label='Replay agreement'
             value={pct(overall)}
             sub={`${pct(policyOverall)} once documented deviations from procedure are excluded`}
             t={ratio(overall) >= 0.9 ? 'success' : 'warning'}
@@ -112,7 +114,7 @@ export function EvalPanel({
           <Stat
             label='Cases replayed'
             value={cases.length}
-            sub={`${cases.length - scenarios} calls · ${scenarios} bank test scenarios`}
+            sub={`${cases.length > scenarios ? `${cases.length - scenarios} past calls · ` : ''}${scenarios} bank test scenarios`}
           />
           <Stat
             label='Ready for live'
@@ -143,7 +145,7 @@ export function EvalPanel({
                     <TableCell className='align-top'>
                       <div className='font-medium'>{it.label.en}</div>
                       <div className='text-muted-foreground text-xs'>
-                        {it.shadow.calls} shadow call{it.shadow.calls === 1 ? '' : 's'}
+                        {it.shadow.calls} replayed case{it.shadow.calls === 1 ? '' : 's'}
                       </div>
                     </TableCell>
                     <TableCell className='text-center align-top'>
@@ -196,7 +198,7 @@ export function EvalPanel({
 
         <div>
           <div className='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-            <div className='text-sm font-semibold'>Shadow-mode replay</div>
+            <div className='text-sm font-semibold'>Scenario replay</div>
             <div className='text-muted-foreground text-xs'>
               {agreed} agree · {cases.length - agreed} disagree
               {deviations - conflicts > 0 && (

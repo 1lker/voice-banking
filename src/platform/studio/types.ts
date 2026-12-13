@@ -149,7 +149,11 @@ export interface ShadowCase {
 export interface IntentReport {
   key: IntentKey;
   label: { tr: string; en: string };
-  suite: { passed: number; total: number; failures: { id: string; error?: string }[] };
+  suite: {
+    passed: number;
+    total: number;
+    failures: { id: string; error?: string }[];
+  };
   shadow: {
     calls: number;
     intentAccuracy: number;
@@ -192,6 +196,40 @@ export interface EvalReport {
 
 export type RolloutMode = 'off' | 'shadow' | 'live';
 
+/** One step of a Studio deployment, logged server-side for the deployment receipt. */
+export interface StudioEvent {
+  type: 'compile_started' | 'compiled' | 'evaluate_started' | 'evaluated' | 'deployed' | 'rollout';
+  at: number;
+  data?: Record<string, string>;
+}
+
+/** Measured facts about the deployment that is live now. Every number is computed. */
+export interface DeploymentReceipt {
+  /** Wall clock from the first compile on these sources to the deploy that is live. */
+  sourcesToLiveMs: number | null;
+  /** Time spent by the machine (compile + evals); the rest is people reading and clicking. */
+  machineMs: number;
+  /** First customer-facing intent switched to live after deploy, if any. */
+  firstIntentLiveMs: number | null;
+  decisions: { label: string; atMs: number; afterLive: boolean }[];
+  inheritance: {
+    total: number;
+    core: number;
+    taxonomy: number;
+    bank: number;
+    citedPolicyValues: number;
+  };
+  evals: {
+    suite: { passed: number; total: number };
+    shadow: { agree: number; total: number; humanDeviations: number };
+    catalog: { passed: number; total: number; top1: number } | null;
+    recommendedLive: number;
+    capabilities: number;
+  } | null;
+  capabilities: Record<RolloutMode, number>;
+  catalogIntents: Record<RolloutMode, number>;
+}
+
 export interface StudioState {
   materials: Omit<Materials, 'transcripts' | 'procedures' | 'apiSpec' | 'sandbox'> & {
     transcripts: number;
@@ -204,4 +242,5 @@ export interface StudioState {
   deployed: boolean;
   rollout: Record<string, RolloutMode>;
   callLink: string | null;
+  receipt: DeploymentReceipt | null;
 }

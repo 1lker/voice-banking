@@ -4,7 +4,8 @@ import { buildInstructions, buildTools } from '../agent/build';
 import { persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
-import type { CallRecord } from './types';
+import { routeUtterance } from '../catalog/loader';
+import type { CallRecord, RoutedIntent } from './types';
 
 export async function startCall(opts: {
   customerId?: string;
@@ -56,11 +57,44 @@ export async function startCall(opts: {
   };
 }
 
+/** Route what the caller said against the bank's intent catalog (sideband, no added voice latency). */
+export function routeCallUtterance(call: CallRecord, text: string) {
+  try {
+    const r = routeUtterance(call.bankId, text, 3);
+    const top = r.hits[0];
+    if (!top) return undefined;
+    const routed: RoutedIntent = {
+      id: top.intentId,
+      label: top.intent.label[call.lang] ?? top.intent.label.en ?? top.intentId,
+      capability: top.intent.capability,
+      status: top.intent.status,
+      score: top.score,
+      ms: r.ms,
+      text
+    };
+    call.routedIntent = routed;
+    emit({
+      bankId: call.bankId,
+      callId: call.id,
+      type: 'intent.routed',
+      layer: 'agent',
+      data: {
+        ...routed,
+        alternatives: r.hits.slice(1).map((h) => ({ id: h.intentId, score: h.score }))
+      }
+    });
+    return { routed, hits: r.hits };
+  } catch {
+    return undefined;
+  }
+}
+
 export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {
   const call = rt().calls.get(callId);
   if (!call || !text.trim()) return;
   const item = { id: newId('tr'), role, text, at: new Date().toISOString() };
   call.transcript.push(item);
+  if (role === 'user' && !text.startsWith('[')) routeCallUtterance(call, text);
   emit({
     bankId: call.bankId,
     callId,

@@ -30,6 +30,16 @@ export interface ToolCallRecord {
 
 export type CallOutcome = 'in_progress' | 'resolved' | 'handoff' | 'abandoned';
 
+export interface RoutedIntent {
+  id: string;
+  label: string;
+  capability: string;
+  status: 'live' | 'shadow' | 'off';
+  score: number;
+  ms: number;
+  text: string;
+}
+
 export interface CallRecord {
   id: string;
   bankId: string;
@@ -46,6 +56,8 @@ export interface CallRecord {
   toolCalls: ToolCallRecord[];
   outcome: CallOutcome;
   resolvedIntents: string[];
+  /** Last catalog intent the caller's words routed to (server-side router, ~ms). */
+  routedIntent?: RoutedIntent;
   costUsd: number;
   seeded?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
@@ -137,7 +149,8 @@ export interface PlatformEvent {
     | 'exception.created'
     | 'exception.updated'
     | 'dispute.step'
-    | 'dispute.updated';
+    | 'dispute.updated'
+    | 'intent.routed';
   layer?: Layer;
   data: Record<string, unknown>;
 }

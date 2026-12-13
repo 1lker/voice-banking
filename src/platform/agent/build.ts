@@ -26,6 +26,19 @@ const SYSTEM_TOOLS: ToolSpec[] = [
   },
   {
     type: 'function',
+    name: 'lookup_intent',
+    description:
+      "Look up the bank's catalog of ~1000 call reasons for a request your other tools do not clearly cover (product questions, how-tos, fees, policies). Returns the matching intent, whether it is live, the approved answer or which tool to use.",
+    parameters: {
+      type: 'object',
+      properties: {
+        utterance: { type: 'string', description: "The customer's request in their own words" }
+      },
+      required: ['utterance']
+    }
+  },
+  {
+    type: 'function',
     name: 'end_call',
     description: 'Hang up after the customer has nothing else and you said goodbye.',
     parameters: { type: 'object', properties: {} }
@@ -70,6 +83,9 @@ Open with one warm turn of at most three short sentences: the greeting, with the
 
 # Caller (already verified by the bank's IVR; do not ask for ID, PIN or passwords)
 Name: ${customer.fullName}. Segment: ${customer.segment}. Customer for ${customer.tenureYears} years.
+
+# Intent routing
+Your action tools cover the common requests. For anything else (product questions, how-tos, policies, fees you have no tool for) call lookup_intent once with the customer's words, then follow its instruction. Only use an answer it returns; if it says the topic is not live yet, offer a specialist via human_handoff. Don't call lookup_intent when an action tool already fits.
 
 # Hard rules
 - Only state facts that came from a tool result. Never invent balances, dates, fees or statuses.

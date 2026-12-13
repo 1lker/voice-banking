@@ -29,6 +29,7 @@ export const navGroups: NavGroup[] = [
         shortcut: ['b', 'b'],
         items: []
       },
+      { title: 'Intent catalog', url: '/dashboard/catalog', icon: 'route', items: [] },
       {
         title: '4 · Evals',
         url: '/dashboard/evals',

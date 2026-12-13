@@ -1,9 +1,11 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { BankCollaboration } from './components/bank-collaboration';
 import {
   Figure,
   Hero,
+  KeyPoints,
   Prose,
   ResearchShell,
   Section,
@@ -21,11 +23,12 @@ import {
 import { researchQueries } from './queries';
 
 const TOC = [
-  { id: 'compiler', label: 'Deployment compiler' },
-  { id: 'pyramid', label: 'Eval pyramid' },
-  { id: 'suite', label: 'Deterministic suite' },
-  { id: 'shadow', label: 'Shadow mode' },
-  { id: 'gate', label: 'Promotion gate' },
+  { id: 'bank', label: 'Working with the bank' },
+  { id: 'compiler', label: 'From documents to a live agent' },
+  { id: 'pyramid', label: 'How we test' },
+  { id: 'suite', label: 'Every scenario, every bank' },
+  { id: 'shadow', label: 'Agent vs. human' },
+  { id: 'gate', label: 'When it goes live' },
   { id: 'repro', label: 'Reproducing these numbers' }
 ];
 
@@ -43,10 +46,10 @@ export function MethodologyView() {
         title='From a bank’s raw materials to a live agent, with evidence at every step'
         abstract={
           <>
-            Onboarding a bank is treated as compilation: call transcripts, procedures and an API
-            spec go in; a bank pack comes out, and it only reaches callers after passing the
-            platform’s eval suite and agreeing with the bank’s own human agents on historical calls.
-            Every figure below is recomputed by the running system.
+            The bank gives us its scenarios, call transcripts and procedures. We turn them into a
+            settings file for the agent, then prove it is safe: automatic tests, a replay of real
+            past calls compared with the bank’s own staff, and a sign-off by the bank’s test team.
+            Every number below is read from the running system.
           </>
         }
         stats={[
@@ -80,14 +83,62 @@ export function MethodologyView() {
         }
       />
 
+      <KeyPoints
+        points={[
+          {
+            href: '#bank',
+            title: 'The bank brings the scenarios',
+            body: 'Their experts and test team work with us at every step, and sign off before go-live.'
+          },
+          {
+            href: '#compiler',
+            title: 'Documents become settings',
+            body: s
+              ? `${s.materials.files} source files became ${s.intents.length} intents, each rule citing its document.`
+              : 'Documents are compiled into a reviewed settings file.'
+          },
+          {
+            href: '#shadow',
+            title: 'Checked against real staff',
+            body: s
+              ? `The agent matched the bank’s own policy on ${pct((s.agree + s.deviations) / s.calls)} of ${s.calls} past calls.`
+              : 'The agent re-decides past calls and is compared with staff.'
+          },
+          {
+            href: '#gate',
+            title: 'Live one call reason at a time',
+            body: 'Anything not proven stays in shadow while humans keep handling it.'
+          }
+        ]}
+      />
+
       <Section
-        id='compiler'
+        id='bank'
         n={1}
-        title='The deployment compiler'
-        lede='Six stages. The first three turn documents into a typed, cited bank pack; the last three decide whether it is allowed to talk to customers.'
+        kicker='Who brings what?'
+        title='Working with the bank'
+        takeaway='The bank gives us its scenarios and joins every step. Their test team evaluates with us, and nothing reaches customers before they sign off.'
       >
         <Figure
           n={1}
+          title='Who does what, step by step'
+          caption='Our side’s numbers come from the bank currently in the Studio.'
+          source='/api/research/live → shadow, suite'
+        >
+          {live ? <BankCollaboration live={live} /> : <Skeleton h={300} />}
+        </Figure>
+      </Section>
+
+      <Section
+        id='compiler'
+        n={2}
+        kicker='How does a new bank get onboarded?'
+        title='From documents to a live agent'
+        takeaway='Six steps: the first three turn the bank’s documents into settings, the last three prove those settings are safe before any customer hears them.'
+        lede='Click a step to see what it does.'
+      >
+        <Figure
+          n={2}
           title='Pipeline status'
           caption='Click a stage. Metrics come from the Studio state on this server.'
           source='/api/research/live → shadow, pipeline'
@@ -98,12 +149,13 @@ export function MethodologyView() {
 
       <Section
         id='pyramid'
-        n={2}
-        title='The eval pyramid'
-        lede='Cheap deterministic checks run on every change; expensive, realistic voice evals run less often. Each tier catches failures the one below cannot see.'
+        n={3}
+        kicker='How do we know it works?'
+        title='Four layers of testing'
+        takeaway='Cheap automatic checks run on every change; slower tests with real voices run less often. Each layer catches problems the one below cannot.'
       >
         <Figure
-          n={2}
+          n={3}
           title='Tiers and their latest results'
           caption='The bottom tier runs live on page load. Upper tiers show their latest committed run, or “pending” when none exists yet.'
           source='/api/research/live → suite, voice eval store, traffic'
@@ -118,12 +170,14 @@ export function MethodologyView() {
 
       <Section
         id='suite'
-        n={3}
-        title='Deterministic suite'
-        lede='The same scenarios run against every bank pack, each in a fresh isolated runtime with a fresh simulated core. A bank only ships when this is green.'
+        n={4}
+        kicker='Does every bank pass the same tests?'
+        title='Every scenario, every bank'
+        takeaway='Yes. The same test scenarios run against every bank, each in a clean copy of the system. Green means it passed.'
+        lede='Hover a cell to see what the agent tried and what the rules decided.'
       >
         <Figure
-          n={3}
+          n={4}
           title='Scenario × bank'
           caption='Green: pass. Hover a cell for the tool proposals and policy decisions it produced.'
           source='/api/research/live → suite.runs'
@@ -134,12 +188,14 @@ export function MethodologyView() {
 
       <Section
         id='shadow'
-        n={4}
-        title='Shadow mode'
-        lede='Before an intent takes traffic, the agent re-decides every historical call and is compared with what the human agent did. Disagreements where the human broke the written procedure are flagged to QA, not counted against the agent.'
+        n={5}
+        kicker='Would the agent have done what the human did?'
+        title='Agent vs. human, on real past calls'
+        takeaway='Before a call reason goes live, the agent re-decides past calls and we compare it with what the bank’s own staff did.'
+        lede='When they disagree because the human broke the written procedure, it goes to the bank’s QA and does not count against the agent.'
       >
         <Figure
-          n={4}
+          n={5}
           title='Agent vs. human on historical calls'
           caption='Each square is one call. Raw agreement counts every difference; policy agreement excludes documented human deviations.'
           source='/api/research/live → shadow'
@@ -148,7 +204,12 @@ export function MethodologyView() {
         </Figure>
       </Section>
 
-      <Section id='gate' n={5} title='Promotion gate'>
+      <Section
+        id='gate'
+        n={6}
+        kicker='Who decides when it goes live?'
+        title='When a call reason goes live'
+      >
         <Prose>
           {live ? (
             <p>
@@ -157,8 +218,9 @@ export function MethodologyView() {
               calls, intent accuracy is at least <strong>{pct(live.gate.minIntentAccuracy)}</strong>{' '}
               and policy agreement is at least <strong>{pct(live.gate.minPolicyAgreement)}</strong>.
               Otherwise it stays in shadow, where humans keep handling the calls and the agent keeps
-              being scored. Human handoff is always live. Going live is a per-intent switch in the
-              Studio and takes effect on the next call.
+              being scored. Human handoff is always live. The bank’s test team reviews the same
+              evidence and signs off before an intent is switched live. Going live is a per-intent
+              switch in the Studio and takes effect on the next call.
             </p>
           ) : (
             <Skeleton h={80} />
@@ -166,14 +228,15 @@ export function MethodologyView() {
         </Prose>
       </Section>
 
-      <Section id='repro' n={6} title='Reproducing these numbers'>
+      <Section id='repro' n={7} title='Reproducing these numbers'>
         <Prose>
           <p>
             <code>bun run test</code> runs the deterministic suite and the compiler tests.{' '}
             <code>bun run eval:conversation</code> runs the text conversation evals against the real
             model. The live endpoint <code>/api/research/live</code> recomputes the suite, the
-            shadow replay and the tool-path timing (refreshed in the background at most once a
-            minute); <code>/api/research/codebase</code> is generated at build
+            shadow replay and the timings when the server starts, and again only when a bank pack or
+            the Studio report changes, so a live call is never slowed down;{' '}
+            <code>/api/research/codebase</code> is generated at build
             {code?.commit ? (
               <>
                 {' '}

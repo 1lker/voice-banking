@@ -7,6 +7,7 @@ import type { CodebaseFacts, LiveFacts } from './api/types';
 import {
   Figure,
   Hero,
+  KeyPoints,
   Prose,
   ResearchShell,
   Section,
@@ -26,14 +27,14 @@ import { VoiceStack } from './components/voice-stack';
 import { researchQueries } from './queries';
 
 const TOC = [
-  { id: 'system', label: 'System' },
+  { id: 'system', label: 'How a call flows' },
   { id: 'policy', label: 'Model proposes, code decides' },
-  { id: 'guards', label: 'Guard chain' },
-  { id: 'latency', label: 'Latency budget' },
-  { id: 'voice', label: 'Voice stack' },
-  { id: 'portability', label: 'Multi-bank portability' },
-  { id: 'scale', label: 'Scaling to 1000 intents' },
-  { id: 'onprem', label: 'On-prem topology' },
+  { id: 'guards', label: 'Optional guards' },
+  { id: 'latency', label: 'Speed' },
+  { id: 'voice', label: 'Voice model choice' },
+  { id: 'portability', label: 'One platform, many banks' },
+  { id: 'scale', label: '1000 intents' },
+  { id: 'onprem', label: 'Inside the bank' },
   { id: 'limits', label: 'Limitations' }
 ];
 
@@ -122,10 +123,10 @@ export function ArchitectureView() {
         title='A voice agent a bank can actually deploy'
         abstract={
           <>
-            One speech-to-speech model talks to the caller. Everything that touches money or a card
-            goes through deterministic code the model cannot bypass, and everything that differs
-            between banks lives in a reviewed bank pack. This page is generated from the running
-            system: the diagrams light up with live traffic and every number is computed, not typed.
+            A voice model talks to the caller. Anything that touches money or a card is decided by
+            plain code with the bank’s own rules, never by the AI. Everything that differs between
+            banks lives in a reviewed settings file. Every number on this page is read from the
+            running system, so it stays current.
           </>
         }
         stats={[
@@ -155,11 +156,41 @@ export function ArchitectureView() {
         }
       />
 
+      <KeyPoints
+        points={[
+          {
+            href: '#policy',
+            title: 'The AI asks, code decides',
+            body: 'Every action is checked against the bank’s rules in plain code before anything changes.'
+          },
+          {
+            href: '#latency',
+            title: 'Safety costs about a millisecond',
+            body: 'Checks run in microseconds; the turn is dominated by the voice model.'
+          },
+          {
+            href: '#portability',
+            title: 'A new bank is settings, not a rebuild',
+            body:
+              perBank !== null
+                ? `Only ${pct(perBank, 1)} of the code a bank needs is bank-specific.`
+                : 'Only settings and a small adapter change per bank.'
+          },
+          {
+            href: '#onprem',
+            title: 'Runs inside the bank',
+            body: 'One container on the bank’s servers; customer data stays inside.'
+          }
+        ]}
+      />
+
       <Section
         id='system'
         n={1}
-        title='System'
-        lede='Seven layers between the caller and the bank’s core. Two kinds of things change per bank: configuration (the bank pack) and the core adapter. Click a layer.'
+        kicker='How does a call flow?'
+        title='The path of a call'
+        takeaway='The caller talks to a voice model; every action the model wants goes through our server, where the bank’s rules decide.'
+        lede='Click any box to see what it does and what changes from one bank to another. Boxes light up while a call is happening.'
       >
         <Figure
           n={1}
@@ -194,8 +225,10 @@ export function ArchitectureView() {
       <Section
         id='policy'
         n={2}
+        kicker='Can the AI move money on its own?'
         title='The model proposes, code decides'
-        lede='The model only ever proposes a tool call. Schema validation, fact gathering and the bank’s rules run in code; the model receives the decision and has to work with it.'
+        takeaway='No. The AI can only ask. Plain code checks the request against the bank’s rules and answers allow, confirm, deny or hand to a human.'
+        lede='Pick a test scenario on the left to see each check it went through and the decision it got.'
       >
         <Figure
           n={2}
@@ -210,8 +243,10 @@ export function ArchitectureView() {
       <Section
         id='guards'
         n={3}
-        title='Guard chain'
-        lede='Optional checks a bank switches on per layer: PII masking, prompt-injection filtering, extra confirmation above an amount, velocity limits. Off by default, plain code, and they can only make a decision stricter.'
+        kicker='What extra safety can a bank switch on?'
+        title='Optional guards per layer'
+        takeaway='Each bank can turn on extra checks, like hiding card numbers or blocking prompt tricks. They cost microseconds and can only make a decision stricter.'
+        lede='Switches here change the bank on this server right away.'
       >
         <Figure
           n={3}
@@ -226,8 +261,10 @@ export function ArchitectureView() {
       <Section
         id='latency'
         n={4}
-        title='Latency budget per turn'
-        lede='What a caller waits for between finishing a sentence and hearing the agent. Measured segments replace design budgets as measurements come in.'
+        kicker='How fast does the agent answer?'
+        title='Where the time goes in one turn'
+        takeaway='Most of a turn is the voice model and the caller’s own pause. Our own checks take about a millisecond, so safety does not slow the agent down.'
+        lede='Solid bars are measured or come from the bank’s settings. Striped bars are targets we have not measured yet. Hover a bar for its source.'
       >
         <Figure
           n={4}
@@ -253,8 +290,10 @@ export function ArchitectureView() {
       <Section
         id='voice'
         n={5}
-        title='Voice stack'
-        lede='The voice model is the one component we buy rather than build, so it sits behind a provider interface. What we run, what we compared it with, and what would make us switch.'
+        kicker='Which voice model, and why?'
+        title='Voice model choice'
+        takeaway='We buy the voice and own the brain: the model can be swapped per bank, while rules, tools and logs stay with us.'
+        lede='Bars rank the models we compared on a public benchmark. Click one for its details.'
       >
         <Figure
           n={5}
@@ -269,8 +308,9 @@ export function ArchitectureView() {
       <Section
         id='portability'
         n={6}
-        title='Multi-bank portability'
-        lede='A new bank is a bank pack and, at most, an adapter. Different countries, currencies, languages, cores and limits; the same agent, policy engine and actions.'
+        kicker='What changes for a new bank?'
+        title='One platform, many banks'
+        takeaway='Only settings and, at most, a small adapter to the bank’s systems. The rest of the code is shared by every bank.'
       >
         <Figure
           n={6}
@@ -293,8 +333,10 @@ export function ArchitectureView() {
       <Section
         id='scale'
         n={7}
+        kicker='Does this work for a thousand call reasons?'
         title='Scaling to 1000 intents'
-        lede='A real bank has about a thousand call reasons. Giving the voice model a tool per reason would grow its context linearly and make tool choice harder. Instead a fast router maps every intent onto a handful of capabilities, so the model’s context stays constant.'
+        takeaway='Yes. A fast router maps each of ~1000 call reasons onto a handful of actions, so the AI always sees the same few tools.'
+        lede='Giving the AI one tool per reason would make every call slower and less accurate (orange). Routing keeps it flat (blue).'
       >
         <Figure
           n={8}
@@ -317,8 +359,9 @@ export function ArchitectureView() {
       <Section
         id='onprem'
         n={8}
-        title='On-prem topology'
-        lede='Banks are regulated, so the platform runs inside the bank. One container, a mounted bank pack, secrets from the environment.'
+        kicker='Where does it run?'
+        title='Inside the bank'
+        takeaway='One container on the bank’s own servers. Customer data and decisions stay inside; only the voice audio goes to the model provider.'
       >
         <Figure
           n={10}
@@ -330,7 +373,7 @@ export function ArchitectureView() {
         </Figure>
       </Section>
 
-      <Section id='limits' n={9} title='Limitations'>
+      <Section id='limits' n={9} kicker='What is not real yet?' title='Limitations'>
         <Prose>
           <p>
             <strong>Simulated:</strong> the bank cores (realistic shapes, in memory), telephony

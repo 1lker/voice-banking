@@ -9,7 +9,7 @@ import {
   type VoiceOption
 } from '@/platform/voice/benchmarks';
 import type { LiveFacts } from '../api/types';
-import { Legend, Pill, VIZ, pct } from './editorial';
+import { Details, Legend, Pill, VIZ, pct } from './editorial';
 
 const STATUS: Record<VoiceOption['status'], { color: string; label: string }> = {
   'live-default': { color: VIZ.agent, label: 'Live default' },
@@ -165,22 +165,24 @@ export function VoiceStack({ live }: { live?: LiveFacts }) {
           )}
         </div>
       </div>
-      <div className='text-muted-foreground text-[10.5px]'>
-        Sources:{' '}
-        {VOICE_SOURCES.map((s, i) => (
-          <span key={s.url}>
-            <a
-              href={s.url}
-              target='_blank'
-              rel='noreferrer'
-              className='underline underline-offset-2'
-            >
-              {s.label}
-            </a>
-            {i < VOICE_SOURCES.length - 1 ? ' · ' : ''}
-          </span>
-        ))}
-      </div>
+      <Details label='Show sources'>
+        <div className='text-muted-foreground text-[10.5px]'>
+          Sources:{' '}
+          {VOICE_SOURCES.map((s, i) => (
+            <span key={s.url}>
+              <a
+                href={s.url}
+                target='_blank'
+                rel='noreferrer'
+                className='underline underline-offset-2'
+              >
+                {s.label}
+              </a>
+              {i < VOICE_SOURCES.length - 1 ? ' · ' : ''}
+            </span>
+          ))}
+        </div>
+      </Details>
     </div>
   );
 }

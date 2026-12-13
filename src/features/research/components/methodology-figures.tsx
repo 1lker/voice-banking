@@ -189,7 +189,7 @@ export function EvalPyramid({ live, snapshots }: { live: LiveFacts; snapshots: E
   const H = 76;
   const W = 520;
   return (
-    <div className='grid items-center gap-8 lg:grid-cols-[520px_1fr]'>
+    <div className='grid items-start gap-8 lg:grid-cols-[440px_1fr]'>
       <svg
         viewBox={`0 0 ${W} ${H * tiers.length + 10}`}
         className='w-full'

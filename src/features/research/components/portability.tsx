@@ -1,7 +1,7 @@
 'use client';
 
 import type { BankFact, CodebaseFacts, LiveFacts } from '../api/types';
-import { Legend, VIZ } from './editorial';
+import { Details, Legend, VIZ } from './editorial';
 
 const ROWS: { label: string; get: (b: BankFact) => string }[] = [
   { label: 'Country · currency', get: (b) => `${b.country} · ${b.currency}` },
@@ -152,25 +152,30 @@ export function CodeComposition({ code, live }: { code: CodebaseFacts; live?: Li
           }))}
         />
       </div>
-      <div className='grid gap-x-8 gap-y-1 text-xs sm:grid-cols-2'>
-        {shared
-          .sort((a, b) => b.lines - a.lines)
-          .map((a) => (
-            <div key={a.id} className='grid grid-cols-[1fr_auto] items-center gap-3 border-b py-1'>
-              <span className='text-muted-foreground'>{a.label}</span>
-              <span className='flex items-center gap-2 tabular-nums'>
-                <span
-                  className='inline-block h-1.5 rounded-full'
-                  style={{
-                    width: Math.max(4, (a.lines / sharedLines) * 140),
-                    background: VIZ.agent
-                  }}
-                />
-                {a.lines.toLocaleString('en-US')}
-              </span>
-            </div>
-          ))}
-      </div>
+      <Details label='Show lines of code per module'>
+        <div className='grid gap-x-8 gap-y-1 text-xs sm:grid-cols-2'>
+          {shared
+            .sort((a, b) => b.lines - a.lines)
+            .map((a) => (
+              <div
+                key={a.id}
+                className='grid grid-cols-[1fr_auto] items-center gap-3 border-b py-1'
+              >
+                <span className='text-muted-foreground'>{a.label}</span>
+                <span className='flex items-center gap-2 tabular-nums'>
+                  <span
+                    className='inline-block h-1.5 rounded-full'
+                    style={{
+                      width: Math.max(4, (a.lines / sharedLines) * 140),
+                      background: VIZ.agent
+                    }}
+                  />
+                  {a.lines.toLocaleString('en-US')}
+                </span>
+              </div>
+            ))}
+        </div>
+      </Details>
     </div>
   );
 }

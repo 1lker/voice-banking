@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 import { useMemo, useState } from 'react';
 import type { LiveFacts, ScenarioRun, TraceStep } from '../api/types';
-import { Pill, VIZ, ms, pct } from './editorial';
+import { Details, Pill, VIZ, ms, pct } from './editorial';
 
 type Outcome = TraceStep['decision'];
 
@@ -189,28 +189,30 @@ export function PolicyFlow({ live }: { live: LiveFacts }) {
           </div>
         )}
       </div>
-      <div className='space-y-2'>
-        <div className='text-muted-foreground text-xs'>
-          Outcome of all {all.length} tool proposals made by the eval suite across {banks.length}{' '}
-          banks
+      <Details label='Show outcomes across every test scenario'>
+        <div className='space-y-2'>
+          <div className='text-muted-foreground text-xs'>
+            Outcome of all {all.length} tool proposals made by the eval suite across {banks.length}{' '}
+            banks
+          </div>
+          <div className='flex h-7 w-full gap-[2px] overflow-hidden rounded-md'>
+            {counts
+              .filter((c) => c.n)
+              .map((c) => (
+                <div
+                  key={c.id}
+                  title={`${c.label}: ${c.n} (${pct(c.n / all.length)})`}
+                  className='flex items-center px-2 text-[11px] font-medium text-white first:rounded-l-[4px] last:rounded-r-[4px]'
+                  style={{ width: `${(c.n / all.length) * 100}%`, background: c.color }}
+                >
+                  <span className='truncate'>
+                    {c.label} {c.n}
+                  </span>
+                </div>
+              ))}
+          </div>
         </div>
-        <div className='flex h-7 w-full gap-[2px] overflow-hidden rounded-md'>
-          {counts
-            .filter((c) => c.n)
-            .map((c) => (
-              <div
-                key={c.id}
-                title={`${c.label}: ${c.n} (${pct(c.n / all.length)})`}
-                className='flex items-center px-2 text-[11px] font-medium text-white first:rounded-l-[4px] last:rounded-r-[4px]'
-                style={{ width: `${(c.n / all.length) * 100}%`, background: c.color }}
-              >
-                <span className='truncate'>
-                  {c.label} {c.n}
-                </span>
-              </div>
-            ))}
-        </div>
-      </div>
+      </Details>
     </div>
   );
 }

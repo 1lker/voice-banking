@@ -2,45 +2,56 @@
 
 import { usePathname } from 'next/navigation';
 import { useMemo } from 'react';
+import { navGroups } from '@/config/nav-config';
 
 type BreadcrumbItem = {
   title: string;
-  link: string;
+  /** Section labels (the sidebar group) are context, not pages, so they have no link */
+  link?: string;
 };
 
-// This allows to add custom title as well
-const routeMapping: Record<string, BreadcrumbItem[]> = {
-  '/dashboard': [{ title: 'Dashboard', link: '/dashboard' }],
-  '/dashboard/employee': [
-    { title: 'Dashboard', link: '/dashboard' },
-    { title: 'Employee', link: '/dashboard/employee' }
-  ],
-  '/dashboard/product': [
-    { title: 'Dashboard', link: '/dashboard' },
-    { title: 'Product', link: '/dashboard/product' }
-  ]
-  // Add more custom mappings as needed
+// Pages reached through several nav entries (the Studio's #anchors) get one name here
+const titleOverrides: Record<string, string> = {
+  '/dashboard/studio': 'Deployment Studio'
 };
 
+const stripHash = (url: string) => url.split('#')[0];
+
+/**
+ * Breadcrumbs follow the sidebar, so the header names a page the way the nav does
+ * ("Live bank / Voice agent") instead of echoing the URL ("Dashboard / Agent").
+ */
 export function useBreadcrumbs() {
   const pathname = usePathname();
 
-  const breadcrumbs = useMemo(() => {
-    // Check if we have a custom mapping for this exact path
-    if (routeMapping[pathname]) {
-      return routeMapping[pathname];
+  return useMemo<BreadcrumbItem[]>(() => {
+    // Longest nav URL that is this path or a parent of it
+    let best: { group: string; title: string; url: string } | undefined;
+    for (const group of navGroups) {
+      for (const item of group.items) {
+        const url = stripHash(item.url);
+        if (pathname !== url && !pathname.startsWith(`${url}/`)) continue;
+        if (!best || url.length > best.url.length) {
+          best = { group: group.label, title: titleOverrides[url] ?? item.title, url };
+        }
+      }
     }
 
-    // If no exact match, fall back to generating breadcrumbs from the path
-    const segments = pathname.split('/').filter(Boolean);
-    return segments.map((segment, index) => {
-      const path = `/${segments.slice(0, index + 1).join('/')}`;
-      return {
-        title: segment.charAt(0).toUpperCase() + segment.slice(1),
-        link: path
-      };
-    });
-  }, [pathname]);
+    if (!best) {
+      const segments = pathname.split('/').filter(Boolean).slice(1);
+      return segments.map((s, i) => ({
+        title: s.charAt(0).toUpperCase() + s.slice(1),
+        link: `/dashboard/${segments.slice(0, i + 1).join('/')}`
+      }));
+    }
 
-  return breadcrumbs;
+    const crumbs: BreadcrumbItem[] = [];
+    if (best.group) crumbs.push({ title: best.group });
+    crumbs.push({ title: best.title.replace(/^\d+[a-z]? · /, ''), link: best.url });
+    // Anything deeper than the nav page (e.g. a call id) is shown as-is
+    for (const s of pathname.slice(best.url.length).split('/').filter(Boolean)) {
+      crumbs.push({ title: decodeURIComponent(s) });
+    }
+    return crumbs;
+  }, [pathname]);
 }

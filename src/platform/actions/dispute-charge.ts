@@ -19,6 +19,14 @@ interface F {
   openDisputes: number;
 }
 
+const REASON_LABEL: Record<z.infer<typeof P>['reason'], { tr: string; en: string }> = {
+  unrecognized: { tr: 'Tanınmayan işlem', en: 'Unrecognized charge' },
+  duplicate: { tr: 'Mükerrer işlem', en: 'Duplicate charge' },
+  not_received: { tr: 'Ürün/hizmet alınmadı', en: 'Not received' },
+  wrong_amount: { tr: 'Yanlış tutar', en: 'Wrong amount' },
+  other: { tr: 'Diğer', en: 'Other' }
+};
+
 export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
   name: 'dispute_charge',
   intent: 'dispute_charge',
@@ -78,7 +86,10 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
             label: t(ctx.lang, 'Tarih', 'Date'),
             value: new Date(tx.postedAt).toLocaleString(ctx.lang === 'tr' ? 'tr-TR' : 'en-US')
           },
-          { label: t(ctx.lang, 'Neden', 'Reason'), value: p.reason }
+          {
+            label: t(ctx.lang, 'Neden', 'Reason'),
+            value: REASON_LABEL[p.reason][ctx.lang === 'tr' ? 'tr' : 'en']
+          }
         ],
         readback: t(
           ctx.lang,

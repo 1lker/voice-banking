@@ -144,6 +144,19 @@ const YES: Record<Lang, RegExp> = {
   tr: /(^|[^\p{L}])(evet|eved|onayl[ıi]yorum|onay|onayla|tamam|olur|tabi+|tabii ki|aynen|do[ğg]ru|yap[ıi]n|l[üu]tfen|kabul|kapat[ıi]n|kapat|bloke edin|a[çc][ıi]n|he+|h[ıi] h[ıi]|yes|ok|okay)($|[^\p{L}])/iu,
   en: /(^|[^\p{L}])(yes|yeah|yep|yup|ya|correct|confirm|confirmed|i confirm|right|sure|ok|okay|go ahead|do it|please do|absolutely|that'?s (right|it|correct)|evet|tamam)($|[^\p{L}])/iu
 };
+/**
+ * A clear refusal word. Weaker words ("yok", "değil", "bekle"/"wait", "no" inside a sentence) also
+ * mean no on their own, but not next to an explicit yes in the same turn: "evet onaylıyorum, kartım
+ * yok ama ne varsa kapatın" is a yes (heard in a persona stress run; the gate looped on it).
+ */
+const STRONG_NO: Record<Lang, RegExp> = {
+  tr: /(^|[^\p{L}])(hay[ıi]r|istemiyorum|iptal|vazge[çc]tim|vazge[çc]|onaylam[ıi]yorum|durun|yapmay[ıi]n)($|[^\p{L}])/iu,
+  en: /(^|[^\p{L}])(nope|cancel|don'?t do|do not do|stop|i don'?t confirm|hay[ıi]r)($|[^\p{L}])|^\s*no\b/iu
+};
+const EXPLICIT_YES: Record<Lang, RegExp> = {
+  tr: /(^|[^\p{L}])(evet|onayl[ıi]yorum)($|[^\p{L}])/iu,
+  en: /(^|[^\p{L}])(yes|i confirm|confirmed)($|[^\p{L}])/iu
+};
 const NO: Record<Lang, RegExp> = {
   tr: /(^|[^\p{L}])(hay[ıi]r|yok|istemiyorum|iptal|vazge[çc]tim|vazge[çc]|yanl[ıi][şs]|de[ğg]il|dur|durun|bekle|bekleyin|onaylam[ıi]yorum|no)($|[^\p{L}])/iu,
   en: /(^|[^\p{L}])(no|nope|nah|don'?t|do not|cancel|wrong|incorrect|stop|wait|hold on|not (that|right|correct|mine)|hay[ıi]r)($|[^\p{L}])/iu
@@ -170,8 +183,8 @@ export function heardConfirmation(utterances: string[], lang: Lang): ConfirmHear
       continue;
     }
     const text = u.toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US');
-    const no = NO[lang].test(text);
     const yes = YES[lang].test(text);
+    const no = EXPLICIT_YES[lang].test(text) ? STRONG_NO[lang].test(text) : NO[lang].test(text);
     if (no) verdict = 'no';
     else if (yes) verdict = 'yes';
   }

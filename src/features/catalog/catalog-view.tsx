@@ -53,6 +53,8 @@ const STATUS_STYLE: Record<Status, string> = {
   shadow: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
   off: 'bg-muted text-muted-foreground'
 };
+/** Same threshold the policy gate uses (INTENT_GATE_MIN_SCORE). */
+const CONFIDENT = 0.35;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const RISK_DOT: Record<string, string> = {
@@ -71,7 +73,7 @@ export function CatalogView() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
   const [probe, setProbe] = useState('');
-  const [hits, setHits] = useState<{ ms: number; hits: Hit[] } | null>(null);
+  const [hits, setHits] = useState<{ ms: number; hits: Hit[]; text: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!bankId) return;
@@ -95,16 +97,24 @@ export function CatalogView() {
     });
     void load();
   };
+  const [routing, setRouting] = useState(false);
+  const [routeErr, setRouteErr] = useState<string | null>(null);
   const tryRoute = async () => {
-    if (!probe.trim()) return;
-    setHits(
-      await (
-        await fetch('/api/catalog/route-test', {
-          method: 'POST',
-          body: JSON.stringify({ bankId, text: probe })
-        })
-      ).json()
-    );
+    if (!probe.trim() || routing) return;
+    setRouting(true);
+    setRouteErr(null);
+    try {
+      const r = await fetch('/api/catalog/route-test', {
+        method: 'POST',
+        body: JSON.stringify({ bankId, text: probe })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setHits({ ...(await r.json()), text: probe });
+    } catch (e) {
+      setRouteErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRouting(false);
+    }
   };
 
   const st = data?.stats;
@@ -160,20 +170,41 @@ export function CatalogView() {
                   : 'e.g. can you waive my card annual fee'
               }
             />
-            <Button onClick={tryRoute}>
-              <Icons.route className='size-4' /> Route
+            <Button onClick={tryRoute} disabled={routing || !probe.trim()}>
+              {routing ? (
+                <Icons.spinner className='size-4 animate-spin' />
+              ) : (
+                <Icons.route className='size-4' />
+              )}{' '}
+              Route
             </Button>
           </div>
+          {routeErr && <p className='text-destructive text-sm'>Routing failed: {routeErr}</p>}
           {hits && (
             <div className='flex flex-col gap-1 text-sm'>
-              <span className='text-muted-foreground text-xs'>{hits.ms} ms</span>
+              <span className='text-muted-foreground text-xs'>
+                “{hits.text}” · routed in {hits.ms} ms on the server
+              </span>
+              {(hits.hits[0]?.score ?? 0) < CONFIDENT ? (
+                <div className='rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs'>
+                  <span className='font-semibold'>No confident match</span> (best{' '}
+                  {(hits.hits[0]?.score ?? 0).toFixed(2)} &lt; {CONFIDENT}). The catalog does not
+                  decide here: the voice agent handles it from its instructions, or hands off to a
+                  human. Low-score candidates below are shown for transparency only.
+                </div>
+              ) : (
+                <div className='rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs'>
+                  <span className='font-semibold'>Confident match</span> (≥ {CONFIDENT}): the
+                  go-live gate applies this intent’s status.
+                </div>
+              )}
               {hits.hits.map((h, i) => (
                 <div
                   key={h.id}
                   onClick={() => setOpenId(h.id)}
                   className={cn(
                     'hover:bg-muted/50 flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2',
-                    i === 0 && 'border-[#2EC4B6]'
+                    i === 0 && h.score >= CONFIDENT && 'border-[#2EC4B6]'
                   )}
                 >
                   <span className='w-12 tabular-nums text-xs'>{h.score.toFixed(2)}</span>

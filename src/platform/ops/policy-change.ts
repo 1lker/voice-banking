@@ -1,0 +1,617 @@
+import 'server-only';
+import YAML from 'yaml';
+import { readBankConfigSource } from '../config/loader';
+import { BankConfigSchema, type BankConfig } from '../config/schema';
+import { SCENARIOS, runScenario, type EvalResult } from '../evals/suite';
+import { startCall } from '../runtime/calls';
+import { handleToolCall } from '../runtime/orchestrator';
+import { generateScenarios, type GeneratedScenario } from './scenario-gen';
+import {
+  emit,
+  getAdapter,
+  getBank,
+  newId,
+  registeredBanks,
+  rt,
+  setActiveBank,
+  withIsolatedRuntime
+} from '../runtime/state';
+
+/**
+ * "The bank deploys by talking": the bank's operations lead states a rule in
+ * plain words (by voice to the ops agent, or typed), and it becomes a pack
+ * change whose provenance is that sentence. The change is evaluated against
+ * the full eval suite (the gate), approved by the bank's test team, and only
+ * then shipped to the live customer agent. Same rule as calls: the model
+ * proposes, code decides. Only whitelisted policy knobs can change, and
+ * platform guardrails (confirmation, read-back) are locked.
+ */
+
+export type KnobType = 'int' | 'money' | 'bool' | 'phrase';
+
+export interface Knob {
+  path: string;
+  type: KnobType;
+  label: { tr: string; en: string };
+  min?: number;
+  max?: number;
+  /** Platform guardrail: the ops agent may not change it. */
+  locked?: string;
+}
+
+export const KNOBS: Knob[] = [
+  {
+    path: 'policy.fees.waiveMaxPerYear',
+    type: 'int',
+    min: 0,
+    max: 12,
+    label: {
+      tr: 'Müşteri başına yıllık ücret iadesi',
+      en: 'Fee refunds per customer per year'
+    }
+  },
+  {
+    path: 'policy.fees.waiveAmountMax',
+    type: 'money',
+    min: 0,
+    max: 100000,
+    label: {
+      tr: 'Tek ücret iadesi üst limiti',
+      en: 'Max amount of one fee refund'
+    }
+  },
+  {
+    path: 'policy.dispute.autoApproveMax',
+    type: 'money',
+    min: 0,
+    max: 1000000,
+    label: {
+      tr: 'İtiraz otomatik onay limiti',
+      en: 'Dispute auto-approve limit'
+    }
+  },
+  {
+    path: 'policy.dispute.provisionalCreditMax',
+    type: 'money',
+    min: 0,
+    max: 1000000,
+    label: { tr: 'Geçici iade üst limiti', en: 'Provisional credit limit' }
+  },
+  {
+    path: 'policy.dispute.maxAgeDays',
+    type: 'int',
+    min: 1,
+    max: 540,
+    label: { tr: 'İtiraz süresi (gün)', en: 'Dispute window (days)' }
+  },
+  {
+    path: 'policy.dispute.minTenureYearsForAutoApprove',
+    type: 'int',
+    min: 0,
+    max: 30,
+    label: {
+      tr: 'Otomatik onay için asgari müşteri yılı',
+      en: 'Min. tenure (years) for auto-approve'
+    }
+  },
+  {
+    path: 'policy.dispute.maxOpenDisputesPerCustomer',
+    type: 'int',
+    min: 0,
+    max: 20,
+    label: {
+      tr: 'Müşteri başına açık itiraz',
+      en: 'Open disputes per customer'
+    }
+  },
+  {
+    path: 'policy.card.autoReplaceOnLost',
+    type: 'bool',
+    label: {
+      tr: 'Kayıp kartta otomatik yeni kart',
+      en: 'Auto-replace lost cards'
+    }
+  },
+  {
+    path: 'policy.escalation.triggerPhrases',
+    type: 'phrase',
+    label: {
+      tr: 'İnsana yönlendiren ifadeler',
+      en: 'Phrases that route to a human'
+    }
+  },
+  {
+    path: 'policy.card.requireConfirmation',
+    type: 'bool',
+    locked: 'Customer confirmation before any card change is a platform guardrail.',
+    label: {
+      tr: 'Kart işleminde müşteri onayı',
+      en: 'Customer confirmation on card actions'
+    }
+  },
+  {
+    path: 'policy.readback.amounts',
+    type: 'bool',
+    locked: 'Reading amounts back is a platform guardrail.',
+    label: { tr: 'Tutarları tekrar okuma', en: 'Read amounts back' }
+  }
+];
+
+export interface Edit {
+  path: string;
+  label: string;
+  from: unknown;
+  to: unknown;
+}
+
+export interface Provenance {
+  speaker: string;
+  role: string;
+  utterance: string;
+  at: string;
+  channel: 'voice' | 'text';
+  sessionId?: string;
+}
+
+export interface DiffLine {
+  kind: ' ' | '+' | '-';
+  text: string;
+  /** 1-based line number in the after (or before, for '-') file. */
+  line: number;
+}
+
+export interface EvalGate {
+  total: number;
+  baselinePassed: number;
+  candidatePassed: number;
+  regressions: { scenario: string; title: string; error?: string }[];
+  fixed: string[];
+  passed: boolean;
+  ms: number;
+  /** Boundary scenarios written from the stated rule (must all pass on the candidate). */
+  generated: GeneratedScenario[];
+  /** What a real demo customer experiences, before vs after (when the change has a probe). */
+  probe?: { customer: string; ask: string; before: string; after: string };
+}
+
+export type ChangeStatus =
+  | 'proposed'
+  | 'evaluating'
+  | 'gated'
+  | 'blocked'
+  | 'approved'
+  | 'live'
+  | 'rejected'
+  | 'rolled_back';
+
+export interface PolicyChange {
+  id: string;
+  bankId: string;
+  status: ChangeStatus;
+  createdAt: string;
+  provenance: Provenance;
+  edits: Edit[];
+  summary: { tr: string; en: string };
+  diff: DiffLine[];
+  engine: string;
+  gate?: EvalGate;
+  approval?: { by: string; at: string; note?: string };
+  shippedAt?: string;
+  rolledBackAt?: string;
+  rejectedReason?: string;
+}
+
+interface Store {
+  changes: PolicyChange[];
+  /** Current pack YAML per bank (source + shipped changes, with provenance comments). */
+  yaml: Map<string, string>;
+}
+const g = globalThis as unknown as { __vbOpsChanges?: Store };
+const store = (): Store => (g.__vbOpsChanges ??= { changes: [], yaml: new Map() });
+
+export function listChanges(bankId?: string): PolicyChange[] {
+  return store()
+    .changes.filter((c) => !bankId || c.bankId === bankId)
+    .slice()
+    .reverse();
+}
+export function getChange(id: string): PolicyChange {
+  const c = store().changes.find((x) => x.id === id);
+  if (!c) throw new OpsError(`Unknown change ${id}`, 404);
+  return c;
+}
+
+export class OpsError extends Error {
+  constructor(
+    msg: string,
+    public status = 400
+  ) {
+    super(msg);
+  }
+}
+
+function packYaml(bank: BankConfig): string {
+  const s = store();
+  let y = s.yaml.get(bank.id);
+  if (!y) {
+    y =
+      registeredBanks().get(bank.id)?.yaml ?? readBankConfigSource(bank.id) ?? YAML.stringify(bank);
+    // Normalise once so diffs show only real edits (the yaml printer reflows flow lists).
+    y = YAML.parseDocument(y).toString({ lineWidth: 0 });
+    s.yaml.set(bank.id, y);
+  }
+  return y;
+}
+
+const segs = (path: string) => path.split('.');
+function getPath(obj: unknown, path: string): unknown {
+  return segs(path).reduce<any>((o, k) => (o == null ? undefined : o[k]), obj);
+}
+function setPath(obj: any, path: string, value: unknown) {
+  const ks = segs(path);
+  let o = obj;
+  for (const k of ks.slice(0, -1)) o = o[k];
+  o[ks[ks.length - 1]] = value;
+}
+
+export function knobView(bank: BankConfig, lang: 'tr' | 'en' = 'tr') {
+  return KNOBS.map((k) => ({
+    path: k.path,
+    type: k.type,
+    label: k.label[lang],
+    value: getPath(bank, k.path),
+    ...(k.locked ? { locked: k.locked } : {})
+  }));
+}
+
+/** Coerce a raw value (from voice/LLM/regex) to the knob's type, or throw a readable error. */
+function coerce(k: Knob, current: unknown, raw: unknown): unknown {
+  if (k.locked) throw new OpsError(`${k.label.en} cannot be changed: ${k.locked}`);
+  if (k.type === 'bool') {
+    if (typeof raw === 'boolean') return raw;
+    const s = String(raw).toLowerCase().trim();
+    if (['true', 'on', 'yes', 'evet', 'açık', '1'].includes(s)) return true;
+    if (['false', 'off', 'no', 'hayır', 'kapalı', '0'].includes(s)) return false;
+    throw new OpsError(`${k.label.en}: expected yes/no, got "${raw}"`);
+  }
+  if (k.type === 'phrase') {
+    const phrase = String(raw ?? '')
+      .replace(/^["'“”]+|["'“”]+$/g, '')
+      .trim();
+    if (!phrase || phrase.length > 60) throw new OpsError('Phrase must be 1-60 characters');
+    const list = Array.isArray(current) ? (current as string[]) : [];
+    if (list.some((p) => p.toLocaleLowerCase('tr') === phrase.toLocaleLowerCase('tr')))
+      throw new OpsError(`"${phrase}" is already in the list`);
+    return [...list, phrase];
+  }
+  const n =
+    typeof raw === 'number'
+      ? raw
+      : Number(
+          String(raw)
+            .replace(/[^\d.,-]/g, '')
+            .replace(',', '.')
+        );
+  if (!Number.isFinite(n)) throw new OpsError(`${k.label.en}: expected a number, got "${raw}"`);
+  const v = k.type === 'int' ? Math.round(n) : Math.round(n * 100) / 100;
+  if ((k.min != null && v < k.min) || (k.max != null && v > k.max))
+    throw new OpsError(`${k.label.en}: ${v} is outside ${k.min}-${k.max}`);
+  return v;
+}
+
+/** Tiny LCS line diff, returned as hunks with 2 lines of context. */
+export function lineDiff(a: string, b: string, context = 2): DiffLine[] {
+  const A = a.split('\n');
+  const B = b.split('\n');
+  const n = A.length;
+  const m = B.length;
+  const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const all: DiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) {
+      all.push({ kind: ' ', text: B[j], line: j + 1 });
+      i++;
+      j++;
+    } else if (j < m && (i >= n || L[i][j + 1] > L[i + 1][j])) {
+      all.push({ kind: '+', text: B[j], line: j + 1 });
+      j++;
+    } else {
+      all.push({ kind: '-', text: A[i], line: i + 1 });
+      i++;
+    }
+  }
+  const keep = new Set<number>();
+  all.forEach((d, idx) => {
+    if (d.kind !== ' ')
+      for (let k = Math.max(0, idx - context); k <= Math.min(all.length - 1, idx + context); k++)
+        keep.add(k);
+  });
+  return all.filter((_, idx) => keep.has(idx));
+}
+
+function provenanceComment(p: Provenance) {
+  const q = p.utterance.length > 90 ? `${p.utterance.slice(0, 87)}...` : p.utterance;
+  return ` ${p.at.slice(0, 16).replace('T', ' ')}Z ${p.speaker}${p.role ? ` (${p.role})` : ''}: "${q.replace(/\s+/g, ' ')}"`;
+}
+
+function applyYaml(src: string, edits: Edit[], p: Provenance): string {
+  const doc = YAML.parseDocument(src);
+  for (const e of edits) {
+    const path = segs(e.path);
+    doc.setIn(path, e.to);
+    const node = doc.getIn(path, true) as { comment?: string | null } | undefined;
+    if (node && typeof node === 'object') node.comment = provenanceComment(p);
+  }
+  return doc.toString({ lineWidth: 0 });
+}
+
+function summarize(edits: Edit[], bank: BankConfig) {
+  const fmt = (v: unknown) =>
+    Array.isArray(v) ? `"${v[v.length - 1]}"` : typeof v === 'boolean' ? (v ? 'on' : 'off') : v;
+  const tr = edits
+    .map((e) => {
+      const k = KNOBS.find((x) => x.path === e.path)!;
+      return k.type === 'phrase'
+        ? `${k.label.tr}: ${fmt(e.to)} eklendi`
+        : `${k.label.tr}: ${fmt(e.from)} → ${fmt(e.to)}`;
+    })
+    .join('; ');
+  const en = edits
+    .map((e) => {
+      const k = KNOBS.find((x) => x.path === e.path)!;
+      return k.type === 'phrase'
+        ? `${k.label.en}: added ${fmt(e.to)}`
+        : `${k.label.en}: ${fmt(e.from)} → ${fmt(e.to)}`;
+    })
+    .join('; ');
+  return { tr: `${bank.name} · ${tr}`, en: `${bank.name} · ${en}` };
+}
+
+/** Build a proposed change (diff + provenance) from structured edits. Does not touch the live bank. */
+export function proposeChange(input: {
+  bankId: string;
+  edits: { path: string; value: unknown }[];
+  provenance: Provenance;
+  engine: string;
+}): PolicyChange {
+  const bank = getBank(input.bankId);
+  if (!input.edits.length) throw new OpsError('No change found in what was said');
+  const candidate = structuredClone(bank);
+  const edits: Edit[] = [];
+  for (const raw of input.edits) {
+    const k = KNOBS.find((x) => x.path === raw.path);
+    if (!k) throw new OpsError(`"${raw.path}" is not something the ops agent can change`);
+    const from = getPath(candidate, k.path);
+    const to = coerce(k, from, raw.value);
+    if (JSON.stringify(from) === JSON.stringify(to))
+      throw new OpsError(`${k.label.en} is already ${JSON.stringify(to)}`);
+    setPath(candidate, k.path, to);
+    edits.push({ path: k.path, label: k.label.en, from, to });
+  }
+  const parsed = BankConfigSchema.safeParse(candidate);
+  if (!parsed.success) throw new OpsError(`Pack would be invalid: ${parsed.error.message}`);
+  const before = packYaml(bank);
+  const after = applyYaml(before, edits, input.provenance);
+  const change: PolicyChange = {
+    id: newId('chg'),
+    bankId: bank.id,
+    status: 'proposed',
+    createdAt: new Date().toISOString(),
+    provenance: input.provenance,
+    edits,
+    summary: summarize(edits, bank),
+    diff: lineDiff(before, after),
+    engine: input.engine
+  };
+  store().changes.push(change);
+  emit({
+    bankId: bank.id,
+    type: 'bank.updated',
+    layer: 'ops',
+    data: { change: change.id, status: change.status }
+  });
+  return change;
+}
+
+function candidateOf(c: PolicyChange): BankConfig {
+  const cfg = structuredClone(getBank(c.bankId));
+  for (const e of c.edits) setPath(cfg, e.path, e.to);
+  return cfg;
+}
+
+/** Swap a bank config into the current (isolated) runtime. */
+function useConfig(cfg: BankConfig) {
+  const r = rt();
+  r.banks = r.banks.map((b) => (b.id === cfg.id ? structuredClone(cfg) : b));
+}
+
+/** Demo customer asks for a fee refund; returns what the policy engine says, in plain words. */
+async function feeProbe(cfg: BankConfig): Promise<string> {
+  return withIsolatedRuntime(async () => {
+    useConfig(cfg);
+    setActiveBank(cfg.id);
+    const cust = cfg.demoCustomers[0];
+    const s = await startCall({
+      customerId: cust.id,
+      channel: 'web',
+      mode: 'ptt'
+    });
+    const adapter = getAdapter(cfg.id);
+    const accounts = await adapter.listAccounts(cust.id);
+    const txs = (
+      await Promise.all(accounts.map((a) => adapter.listTransactions(a.id, { days: 90 })))
+    ).flat();
+    const fee = txs.find((x) => cfg.fees.find((f) => f.code === x.feeCode)?.waivable);
+    if (!fee) return 'no refundable fee';
+    const r = (await handleToolCall(s.call.id, 'explain_fee', {
+      transaction_id: fee.id,
+      request_waiver: true
+    })) as { status?: string; rules?: string[] };
+    if (r.status === 'awaiting_confirmation') return `refund offered (${fee.merchant})`;
+    return `refused${r.rules?.length ? `: ${r.rules.join('; ')}` : ''}`;
+  });
+}
+
+/** The gate: full suite on the live pack vs the candidate, plus a customer-level probe. */
+export async function evaluateChange(id: string): Promise<PolicyChange> {
+  const c = getChange(id);
+  if (!['proposed', 'gated', 'blocked'].includes(c.status))
+    throw new OpsError(`Change is ${c.status}`);
+  c.status = 'evaluating';
+  const t0 = performance.now();
+  try {
+    const live = structuredClone(getBank(c.bankId));
+    const cand = candidateOf(c);
+    const base: EvalResult[] = [];
+    const next: EvalResult[] = [];
+    for (const s of SCENARIOS) {
+      base.push(await runScenario(s, c.bankId, () => useConfig(live)));
+      next.push(await runScenario(s, c.bankId, () => useConfig(cand)));
+    }
+    const regressions = next
+      .filter((r, i) => !r.passed && base[i].passed)
+      .map((r) => ({ scenario: r.scenario, title: r.title, error: r.error }));
+    const generated = generateScenarios(c.edits, live, cand);
+    const fixed = next.filter((r, i) => r.passed && !base[i].passed).map((r) => r.scenario);
+    let probe: EvalGate['probe'];
+    if (c.edits.some((e) => e.path.startsWith('policy.fees.'))) {
+      const cust = live.demoCustomers[0];
+      probe = {
+        customer: cust.name,
+        ask: 'asks for a fee refund',
+        before: await feeProbe(live),
+        after: await feeProbe(cand)
+      };
+    }
+    c.gate = {
+      total: SCENARIOS.length,
+      baselinePassed: base.filter((r) => r.passed).length,
+      candidatePassed: next.filter((r) => r.passed).length,
+      regressions,
+      fixed,
+      generated,
+      passed: regressions.length === 0 && generated.every((x) => x.passed),
+      ms: Math.round(performance.now() - t0),
+      probe
+    };
+    c.status = c.gate.passed ? 'gated' : 'blocked';
+  } catch (e) {
+    c.status = 'proposed';
+    throw e;
+  }
+  emit({
+    bankId: c.bankId,
+    type: 'bank.updated',
+    layer: 'ops',
+    data: { change: c.id, status: c.status }
+  });
+  return c;
+}
+
+/** The bank's test team signs off. Only after a green gate. */
+export function approveChange(id: string, by: string, note?: string): PolicyChange {
+  const c = getChange(id);
+  if (c.status !== 'gated')
+    throw new OpsError(
+      c.status === 'blocked'
+        ? 'Evals regressed; the change cannot be approved'
+        : `Change is ${c.status}; run the eval gate first`
+    );
+  c.approval = {
+    by: by.trim() || 'Bank test team',
+    at: new Date().toISOString(),
+    note
+  };
+  c.status = 'approved';
+  emit({
+    bankId: c.bankId,
+    type: 'bank.updated',
+    layer: 'ops',
+    data: { change: c.id, status: c.status }
+  });
+  return c;
+}
+
+/** Apply to the live bank config (the next call uses it). Only approved changes. */
+export function shipChange(id: string): PolicyChange {
+  const c = getChange(id);
+  if (c.status !== 'approved')
+    throw new OpsError(
+      c.status === 'gated'
+        ? 'Waiting for the bank test team to approve'
+        : `Change is ${c.status}; it cannot ship`
+    );
+  const bank = getBank(c.bankId);
+  for (const e of c.edits)
+    if (JSON.stringify(getPath(bank, e.path)) !== JSON.stringify(e.from))
+      throw new OpsError(`${e.label} changed since this was proposed; propose again`, 409);
+  const before = packYaml(bank);
+  for (const e of c.edits) setPath(bank, e.path, structuredClone(e.to));
+  store().yaml.set(bank.id, applyYaml(before, c.edits, c.provenance));
+  const reg = registeredBanks().get(bank.id);
+  if (reg) for (const e of c.edits) setPath(reg.config, e.path, structuredClone(e.to));
+  c.status = 'live';
+  c.shippedAt = new Date().toISOString();
+  emit({
+    bankId: c.bankId,
+    type: 'bank.updated',
+    layer: 'policy',
+    data: {
+      change: c.id,
+      status: c.status,
+      edits: c.edits,
+      provenance: c.provenance
+    }
+  });
+  return c;
+}
+
+export function rollbackChange(id: string): PolicyChange {
+  const c = getChange(id);
+  if (c.status !== 'live') throw new OpsError(`Change is ${c.status}`);
+  const bank = getBank(c.bankId);
+  for (const e of c.edits) setPath(bank, e.path, structuredClone(e.from));
+  const reg = registeredBanks().get(bank.id);
+  if (reg) for (const e of c.edits) setPath(reg.config, e.path, structuredClone(e.from));
+  const doc = YAML.parseDocument(packYaml(bank));
+  for (const e of c.edits) {
+    doc.setIn(segs(e.path), e.from);
+    const node = doc.getIn(segs(e.path), true) as { comment?: string | null } | undefined;
+    if (node && typeof node === 'object')
+      node.comment = ` rolled back ${new Date().toISOString().slice(0, 16)}Z`;
+  }
+  store().yaml.set(bank.id, doc.toString({ lineWidth: 0 }));
+  c.status = 'rolled_back';
+  c.rolledBackAt = new Date().toISOString();
+  emit({
+    bankId: c.bankId,
+    type: 'bank.updated',
+    layer: 'policy',
+    data: { change: c.id, status: c.status }
+  });
+  return c;
+}
+
+export function rejectChange(id: string, reason?: string): PolicyChange {
+  const c = getChange(id);
+  if (['live', 'rolled_back', 'rejected'].includes(c.status))
+    throw new OpsError(`Change is ${c.status}`);
+  c.status = 'rejected';
+  c.rejectedReason = reason || 'Rejected';
+  emit({
+    bankId: c.bankId,
+    type: 'bank.updated',
+    layer: 'ops',
+    data: { change: c.id, status: c.status }
+  });
+  return c;
+}
+
+export function currentPackYaml(bankId: string) {
+  return packYaml(getBank(bankId));
+}

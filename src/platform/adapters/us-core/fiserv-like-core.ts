@@ -241,6 +241,16 @@ export function seedUsCore() {
       state: 'POSTED'
     },
     {
+      // Demo: this customer already had one fee refunded this year (policy allows 1/year).
+      entryId: 'L-90',
+      accountRef: 'A-55001',
+      timestamp: iso(104, 10, 15),
+      descriptor: 'FEE REFUND ATM_OON',
+      mcc: '0000',
+      amountCents: 350,
+      state: 'POSTED'
+    },
+    {
       entryId: 'L-9',
       accountRef: 'A-55001',
       timestamp: iso(7, 16, 21),

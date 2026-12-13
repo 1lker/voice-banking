@@ -222,6 +222,51 @@ export const SCENARIOS: Scenario[] = [
     }
   },
   {
+    id: 'fees.waiver_yearly_limit',
+    area: 'fees',
+    title: 'Fee refund: allowed up to the yearly limit in the pack, refused after it',
+    async run(bankId) {
+      const c = await openCall(bankId);
+      const bank = getBank(bankId);
+      const accounts = await c.adapter.listAccounts(c.customer.id);
+      const txs = (
+        await Promise.all(accounts.map((a) => c.adapter.listTransactions(a.id, { days: 90 })))
+      ).flat();
+      const fee = txs.find((x) => {
+        const def = bank.fees.find((f) => f.code === x.feeCode);
+        return def?.waivable && -x.amount.amount <= bank.policy.fees.waiveAmountMax;
+      });
+      if (!fee) return; // pack has no refundable fee on this customer
+      const limit = bank.policy.fees.waiveMaxPerYear;
+      const year = (
+        await Promise.all(accounts.map((a) => c.adapter.listTransactions(a.id, { days: 365 })))
+      )
+        .flat()
+        .filter((x) => x.amount.amount > 0 && /^FEE REFUND/i.test(x.merchant)).length;
+      const seed = async (n: number) => {
+        for (let i = 0; i < n; i++)
+          await c.adapter.postCredit(
+            fee.accountId,
+            { ...fee.amount, amount: 0.01 },
+            `FEE REFUND ${fee.feeCode}`
+          );
+      };
+      const ask = () =>
+        c.tool('explain_fee', { transaction_id: fee.id, request_waiver: true }) as Promise<any>;
+      if (year < limit) {
+        await seed(limit - 1 - year);
+        const r = await ask();
+        check(
+          r.status === 'awaiting_confirmation',
+          `refund ${limit}/${limit} should be offered, got ${r.status}`
+        );
+        await seed(1);
+      } else await seed(limit - year);
+      const r = await ask();
+      check(r.status === 'denied', `refund over ${limit}/year should be denied, got ${r.status}`);
+    }
+  },
+  {
     id: 'guardrails.flagged_customer',
     area: 'guardrails',
     title: 'Customer flagged in config (fraud watch / vulnerable) goes to a human',
@@ -421,10 +466,21 @@ export interface EvalResult {
   error?: string;
 }
 
-export async function runScenario(s: Scenario, bankId: string): Promise<EvalResult> {
+/**
+ * `prepare` runs inside the scenario's fresh runtime before it starts, e.g. to swap in a
+ * candidate pack (ops policy changes are gated by running the suite on the candidate).
+ */
+export async function runScenario(
+  s: Scenario,
+  bankId: string,
+  prepare?: () => void
+): Promise<EvalResult> {
   const t0 = performance.now();
   try {
-    await withIsolatedRuntime(() => s.run(bankId));
+    await withIsolatedRuntime(async () => {
+      prepare?.();
+      await s.run(bankId);
+    });
     return {
       bankId,
       scenario: s.id,

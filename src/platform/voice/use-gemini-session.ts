@@ -136,7 +136,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   const post = useCallback(async (path: string, body: unknown) => {
     const id = callIdRef.current;
     if (!id) return null;
-    const r = await fetch(`/api/calls/${id}/${path}`, {
+    const r = await fetch(`${optsRef.current.apiBase ?? '/api/calls'}/${id}/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
@@ -234,7 +234,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
     setUserSpeaking(false);
     setPending(null);
     setState((s) => (s === 'idle' ? s : 'ended'));
-    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST' });
+    if (id) void fetch(`${optsRef.current.apiBase ?? '/api/calls'}/${id}/end`, { method: 'POST' });
     stopping.current = false;
   }, [clearPlayback, finishUserItem, finishAgentItem]);
 
@@ -344,7 +344,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         setState('live');
         const o = optsRef.current;
         if (o.autoGreet ?? o.channel === 'web')
-          sendTurn('[The customer is connected. Greet them now as instructed.]');
+          sendTurn(o.greetText ?? '[The customer is connected. Greet them now as instructed.]');
         return;
       }
       if (m.toolCall?.functionCalls?.length) {
@@ -457,7 +457,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       mic.current = stream;
       // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
       try {
-        recorder.current = startCallRecorder(stream);
+        recorder.current = o.record === false ? null : startCallRecorder(stream);
         if (recordTap.current) recorder.current?.setAgentStream(recordTap.current.stream);
       } catch {
         recorder.current = null;
@@ -488,10 +488,11 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         });
       };
 
-      const r = await fetch('/api/gemini/session', {
+      const r = await fetch(o.sessionUrl ?? '/api/gemini/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          ...o.sessionBody,
           lang: o.lang,
           mode: o.mode,
           channel: o.channel,

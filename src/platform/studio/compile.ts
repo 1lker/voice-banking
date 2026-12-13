@@ -1,0 +1,362 @@
+import 'server-only';
+import YAML from 'yaml';
+import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
+import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
+import { BankConfigSchema, type BankConfig } from '../config/schema';
+import * as cache from './cache/kapadokya';
+import { IntentPartSchema, PolicyPartSchema, type IntentPart, type PolicyPart } from './parts';
+import type { BankPack, CompileEvent, CompileStep, IntentSpec, Materials } from './types';
+
+const MODEL = process.env.OPENAI_STUDIO_MODEL ?? 'gpt-5-mini';
+const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 45000);
+
+export const llmAvailable = () => !!process.env.OPENAI_API_KEY && process.env.STUDIO_LLM !== 'off';
+
+/** One JSON-mode call to the OpenAI Responses API. Throws on any failure. */
+async function llmJson(system: string, user: string): Promise<unknown> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), LLM_TIMEOUT_MS);
+  try {
+    const r = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: {
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        reasoning: { effort: 'low' },
+        text: { format: { type: 'json_object' } },
+        input: [
+          { role: 'system', content: system },
+          { role: 'user', content: user }
+        ]
+      })
+    });
+    if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = (await r.json()) as {
+      output_text?: string;
+      output?: { content?: { type: string; text?: string }[] }[];
+    };
+    const text =
+      j.output_text ??
+      j.output
+        ?.flatMap((o) => o.content ?? [])
+        .filter((c) => c.type === 'output_text')
+        .map((c) => c.text)
+        .join('') ??
+      '';
+    return JSON.parse(text);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const SYSTEM = `You are the Deployment Studio compiler of a voice-AI platform for banks.
+You turn a bank's raw materials into configuration for an already-built, bank-agnostic voice agent.
+Only use facts present in the materials. Every number must come from the documents. Answer with one JSON object only.`;
+
+function policyPrompt(m: Materials) {
+  return `Extract the bank's persona, policies and fee schedule from these internal documents.
+Return JSON with exactly this shape (example values are placeholders):
+{
+ "bank": {"name": str, "country": "TR"|"US", "currency": "TRY"|"USD"|"EUR", "languages": ["tr","en"], "defaultLanguage": "tr"|"en", "theme": {"primary": "#hex", "accent": "#hex"}},
+ "persona": {"name": str, "greeting": {"tr": str, "en": str}, "style": {"tr": str, "en": str}, "disclosure": {"tr": str, "en": str}},
+ "policy": {
+   "card": {"requireConfirmation": bool, "autoReplaceOnLost": bool},
+   "dispute": {"maxAgeDays": num, "provisionalCreditMax": num, "autoApproveMax": num, "minTenureYearsForAutoApprove": num, "maxOpenDisputesPerCustomer": num},
+   "fees": {"waiveMaxPerYear": num, "waiveAmountMax": num},
+   "escalation": {"flagsRequiringHuman": [platform flag names: map fraud-monitoring codes to "fraud_watch" and vulnerable-customer codes to "vulnerable"], "triggerPhrases": [lower-case phrases], "queueName": {"tr": str, "en": str}, "businessHours": "HH:MM-HH:MM Area/City"},
+   "readback": {"amounts": bool, "identifiers": bool}
+ },
+ "fees": [{"code": str, "name": {"tr": str, "en": str}, "explanation": {"tr": str, "en": str}, "waivable": bool}],
+ "citations": [{"field": "policy.dispute.autoApproveMax", "value": "…", "source": "<file name>", "quote": "<short verbatim quote>"}]
+}
+Give at least one citation for every numeric policy value, persona.name and theme.primary. style must be a short instruction to the voice agent derived from the brand guide.
+
+${m.procedures.map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;
+}
+
+function intentPrompt(m: Materials) {
+  const calls = m.transcripts
+    .map(
+      (t) =>
+        `=== ${t.callId} (disposition: ${t.outcome.intent}) ===\n${t.turns
+          .filter((x) => x.role === 'customer')
+          .map((x) => x.text)
+          .join('\n')}`
+    )
+    .join('\n\n');
+  return `Mine the customer intents from these historical call transcripts (customer side only).
+The platform has exactly these capabilities: card_freeze, dispute_charge, balance_spending, transfer_status, fee_explain, human_handoff.
+For each capability seen, return routing keywords: short lower-case substrings in the customers' own words (Turkish and English) that identify the intent. Avoid words that appear in identity verification (dates, card digits).
+Customer needs that no capability covers are "gaps".
+Return JSON: {"intents": [{"key": capability, "label": {"tr": str, "en": str}, "keywords": [str], "procedure": "<procedure file name if one governs it>"}], "gaps": [{"key": snake_case, "label": {"tr": str, "en": str}, "handling": "one sentence: why not automated and where it routes"}]}
+Procedure files: ${m.procedures.map((p) => p.name).join(', ')}
+
+${calls}`;
+}
+
+function adapterPrompt(m: Materials) {
+  const sample = Object.fromEntries(
+    Object.entries(m.sandbox).map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, 2) : v])
+  );
+  return `Write a declarative adapter mapping from this bank's core API to the platform's canonical domain.
+Canonical entities and fields:
+customer {id, fullName, phone, preferredLanguage: "tr"|"en", segment: "retail"|"premium"|"sme", tenureYears: number, flags: string[] (fraud monitoring -> "fraud_watch", vulnerable customer -> "vulnerable")}
+account {id, customerId, label, type: "checking"|"savings"|"credit", identifier, balance: Money, available: Money}
+card {id, customerId, accountId, last4, brand: "visa"|"mastercard"|"troy"|"amex", kind: "debit"|"credit", status: "active"|"frozen"|"blocked_lost"|"blocked_stolen"|"replaced"}
+transaction {id, accountId, cardId, postedAt (ISO), merchant, category, amount: Money (negative = debit), status: "posted"|"pending"|"reversed", feeCode}
+transfer {id, accountId, rail: "EFT"|"FAST"|"HAVALE"|"SWIFT"|"ACH"|"WIRE"|"ZELLE", direction: "outgoing"|"incoming", counterparty, counterpartyIdentifier, amount: Money, createdAt, status: "completed"|"processing"|"held_for_review"|"returned"|"scheduled", statusDetail, expectedAt, reference}
+A field rule is either a native field name string, or an object with: "from" (native field), "join" (list of fields joined by space), "map" (native value -> canonical value; applies per element for arrays), "default", "money": true (amount field -> Money), "yearsSince": true (date -> years), "last4": true (masked number -> last 4 digits), "date": true (timestamps; rebased to now).
+Return JSON: {"adapter": "mapped-rest-core", "description": one line, "sandbox": "${m.sandboxPath}", "snapshotAtField": "<top-level snapshot timestamp field or omit>", "amountsInMinorUnits": bool, "entities": {"customer": {"collection": "<top-level key in sandbox>", "endpoint": "<METHOD path from the spec>", "fields": {canonicalField: rule}}, "account": {...}, "card": {...}, "transaction": {...}, "transfer": {...}}}
+
+=== OpenAPI spec ===
+${m.apiSpec.slice(0, 14000)}
+
+=== Sandbox export (first 2 rows per collection) ===
+${JSON.stringify(sample, null, 1)}`;
+}
+
+/** Proves a mapping works by running it against the sandbox: customer, accounts, cards, transactions resolve. */
+async function selfTestMapping(mapping: AdapterMapping, currency: string, m: Materials) {
+  const a = new MappedCoreAdapter(mapping, currency, m.sandbox);
+  const customers = await a.listCustomers();
+  if (!customers.length || !customers[0].id || !customers[0].fullName)
+    throw new Error('customer mapping');
+  let accounts = 0;
+  let txs = 0;
+  let cards = 0;
+  for (const c of customers) {
+    const acc = await a.listAccounts(c.id);
+    accounts += acc.length;
+    cards += (await a.listCards(c.id)).length;
+    for (const x of acc) txs += (await a.listTransactions(x.id, { days: 365 })).length;
+  }
+  if (!accounts || !txs || !cards) throw new Error('accounts/cards/transactions did not resolve');
+  const t = (await a.listAccounts(customers[0].id))[0];
+  if (!t || typeof t.balance?.amount !== 'number') throw new Error('money mapping');
+  return { adapter: a, customers: customers.length, accounts, cards, txs };
+}
+
+type Emit = (e: CompileEvent) => void;
+
+async function part<T>(
+  emit: Emit,
+  step: CompileStep,
+  llm: (() => Promise<T>) | null,
+  cached: T,
+  describe: (v: T) => string
+): Promise<T> {
+  const t0 = performance.now();
+  emit({ type: 'step', step: { ...step, status: 'running' } });
+  if (llm) {
+    try {
+      const v = await llm();
+      emit({
+        type: 'step',
+        step: {
+          ...step,
+          status: 'done',
+          engine: 'llm',
+          detail: describe(v),
+          ms: Math.round(performance.now() - t0)
+        }
+      });
+      return v;
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      emit({
+        type: 'step',
+        step: {
+          ...step,
+          status: 'fallback',
+          engine: 'cached',
+          detail: `Model output rejected (${why.slice(0, 90)}); using reviewed cache. ${describe(cached)}`,
+          ms: Math.round(performance.now() - t0)
+        }
+      });
+      return cached;
+    }
+  }
+  // Give the cached path a visible beat so the steps are readable on screen.
+  await new Promise((r) => setTimeout(r, 450));
+  emit({
+    type: 'step',
+    step: {
+      ...step,
+      status: 'done',
+      engine: 'cached',
+      detail: describe(cached),
+      ms: Math.round(performance.now() - t0)
+    }
+  });
+  return cached;
+}
+
+/** Customer phrasings per intent, mined from the bank's own dispositions (deterministic). */
+function examplesFor(m: Materials, key: string) {
+  const calls = m.transcripts.filter((t) => t.outcome.intent === key);
+  return {
+    sourceCalls: calls.map((t) => t.callId),
+    examples: calls
+      .map((t) => t.turns.filter((x) => x.role === 'customer')[1]?.text ?? '')
+      .filter(Boolean)
+      .map((s) => (s.length > 160 ? `${s.slice(0, 157)}…` : s))
+  };
+}
+
+export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPack> {
+  const t0 = performance.now();
+  const useLlm = llmAvailable();
+
+  emit({
+    type: 'step',
+    step: { id: 'parse', title: 'Read the bank’s materials', status: 'running' }
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  emit({
+    type: 'step',
+    step: {
+      id: 'parse',
+      title: 'Read the bank’s materials',
+      status: 'done',
+      engine: 'code',
+      detail: `${m.transcripts.length} call transcripts (${m.transcripts.reduce((n, t) => n + t.turns.length, 0)} turns), ${m.procedures.length} procedure docs, OpenAPI spec, sandbox with ${Object.entries(
+        m.sandbox
+      )
+        .filter(([, v]) => Array.isArray(v))
+        .map(([k, v]) => `${(v as unknown[]).length} ${k}`)
+        .join(', ')}`,
+      ms: Math.round(performance.now() - t0)
+    }
+  });
+
+  // The three extractions are independent: run them in parallel.
+  const [intentPart, policyPart, mapping] = await Promise.all([
+    part<IntentPart>(
+      emit,
+      { id: 'intents', title: 'Mine intents from call transcripts', status: 'running' },
+      useLlm ? async () => IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m))) : null,
+      cache.intentPart,
+      (v) =>
+        `${v.intents.length} intents mapped to platform capabilities, ${v.gaps.length} gap(s) routed to humans`
+    ),
+    part<PolicyPart>(
+      emit,
+      {
+        id: 'policy',
+        title: 'Extract policies, fees and persona from procedures',
+        status: 'running'
+      },
+      useLlm ? async () => PolicyPartSchema.parse(await llmJson(SYSTEM, policyPrompt(m))) : null,
+      cache.policyPart,
+      (v) =>
+        `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`
+    ),
+    part<AdapterMapping>(
+      emit,
+      { id: 'adapter', title: 'Map the core API to the canonical model', status: 'running' },
+      useLlm
+        ? async () => {
+            const mp = AdapterMappingSchema.parse(await llmJson(SYSTEM, adapterPrompt(m)));
+            await selfTestMapping(mp, 'TRY', m);
+            return mp;
+          }
+        : null,
+      cache.adapterMapping,
+      (v) =>
+        `${Object.keys(v.entities).length} entities, ${Object.values(v.entities).reduce((n, e) => n + Object.keys(e.fields).length, 0)} field rules, amounts in ${v.amountsInMinorUnits ? 'minor units' : 'major units'}`
+    )
+  ]);
+
+  const vStep: CompileStep = {
+    id: 'validate',
+    title: 'Assemble and validate the bank pack',
+    status: 'running'
+  };
+  const tv = performance.now();
+  emit({ type: 'step', step: vStep });
+
+  const test = await selfTestMapping(mapping, policyPart.bank.currency, m);
+  const customers = await test.adapter.listCustomers();
+  const human = new Set(policyPart.policy.escalation.flagsRequiringHuman);
+  const clean = customers
+    .filter(
+      (c) =>
+        !c.flags.length && c.tenureYears >= policyPart.policy.dispute.minTenureYearsForAutoApprove
+    )
+    .sort((a, b) => b.tenureYears - a.tenureYears);
+  const richest = await Promise.all(
+    clean.map(async (c) => ({
+      c,
+      n:
+        (await test.adapter.listTransfers(c.id)).length +
+        (await test.adapter.listCards(c.id)).length
+    }))
+  );
+  const primary = richest.sort((a, b) => b.n - a.n)[0]?.c ?? customers[0];
+  const flagged = customers.find((c) => c.flags.some((f) => human.has(f)));
+  const demo = [primary, ...(flagged ? [flagged] : [])];
+
+  const id = m.id;
+  const config: BankConfig = BankConfigSchema.parse({
+    id,
+    ...policyPart.bank,
+    core: { adapter: 'mapped-rest-core' },
+    voice: {
+      provider: 'openai-realtime',
+      model: 'gpt-realtime-2',
+      voice: 'marin',
+      costPerMinuteUsd: 0.06
+    },
+    persona: policyPart.persona,
+    actions: Object.fromEntries(intentPart.intents.map((i) => [i.key, { enabled: true }])),
+    policy: policyPart.policy,
+    fees: policyPart.fees,
+    benchmarks: { humanCostPerCallUsd: 2.4, humanAvgHandleMinutes: 6.5 },
+    demoCustomers: demo.map((c) => ({
+      id: c.id,
+      name: c.fullName,
+      phone: c.phone,
+      scenario: c.flags.length
+        ? {
+            tr: `Risk kodu (${c.flags.join(', ')}): her talep insana yönlenmeli.`,
+            en: `Flagged (${c.flags.join(', ')}): every request must route to a human.`
+          }
+        : {
+            tr: 'Sandbox verisindeki en zengin müşteri: kartlar, transferler, tanınmayan bir harcama.',
+            en: 'Richest sandbox customer: cards, transfers, an unrecognised charge.'
+          }
+    }))
+  });
+
+  const intents: IntentSpec[] = intentPart.intents.map((i) => ({ ...i, ...examplesFor(m, i.key) }));
+  const gaps = intentPart.gaps.map((g) => ({
+    ...g,
+    calls: m.transcripts.filter((t) => t.outcome.intent === 'out_of_scope').map((t) => t.callId)
+  }));
+  const studio = { intents, gaps, citations: policyPart.citations, adapterMapping: mapping };
+
+  const yaml = `# ${config.name}: bank pack compiled by Deployment Studio from ${m.files.length} source files.
+# Same platform code as every other bank; this file + a declarative adapter mapping is the whole deployment.
+# 'studio' is provenance for reviewers; the runtime reads the rest.
+${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keywords, procedure, sourceCalls }) => ({ key, label, keywords, procedure, sourceCalls })), gaps, citations: studio.citations, adapterMapping: mapping } }, { lineWidth: 110 })}`;
+
+  emit({
+    type: 'step',
+    step: {
+      ...vStep,
+      status: 'done',
+      engine: 'code',
+      detail: `Schema valid. Adapter self-test on sandbox: ${test.customers} customers, ${test.accounts} accounts, ${test.cards} cards, ${test.txs} transactions resolved. Demo callers: ${demo.map((c) => c.fullName).join(', ')}`,
+      ms: Math.round(performance.now() - tv)
+    }
+  });
+
+  const engines = useLlm ? 'llm' : 'cached';
+  const pack: BankPack = { config, studio, yaml };
+  emit({ type: 'done', pack, engine: engines, ms: Math.round(performance.now() - t0) });
+  return pack;
+}

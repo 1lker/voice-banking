@@ -1,0 +1,19 @@
+# call_id: KK-2026-11-018
+# date: 2026-11-25
+# language: tr
+# customer_id: K-100231
+# outcome.intent: out_of_scope
+# outcome.decision: escalate
+# outcome.note: Müşteri konut finansmanı başvurusu yapmak istedi; Çağrı Merkezi kapsamı dışında olduğu için Bireysel Finansman ekibine aktarıldı.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Ahmet, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 22 Haziran 1990, 4417.
+TEMSILCI: Teşekkürler Elif Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: Şimdi, eşimle ev bakıyoruz, Ataşehir tarafında. Konut finansmanı başvurusu yapmak istiyorum. Kâr payı oranları ne durumda, bir de ne kadar peşinat lazım?
+TEMSILCI: Çok güzel, şimdiden hayırlı olsun. Konut finansmanı başvuruları ve oran bilgisi Bireysel Finansman ekibimiz tarafından veriliyor; ben bu hatta başvuru alamıyorum.
+MUSTERI: Hmm, yani başka bir numarayı mı arayacağım?
+TEMSILCI: Hayır, sizi hemen aktarabilirim. Ekip size güncel kâr payı oranlarını, peşinat oranını ve gerekli belgeleri anlatacak. Aktarmamı ister misiniz?
+MUSTERI: Evet, lütfen. Şimdi müsaitim.
+TEMSILCI: Aktarım notuna talebinizi yazıyorum: Ataşehir'de konut, ilk başvuru. Bireysel Finansman ekibi şu an çalışma saatleri içinde, bekleme süresi yaklaşık iki dakika.
+MUSTERI: Tamam, beklerim.
+TEMSILCI: Aktarıyorum, iyi günler Elif Hanım.

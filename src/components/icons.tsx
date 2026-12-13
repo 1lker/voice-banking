@@ -108,7 +108,19 @@ import {
   IconUsers,
   IconVideo,
   IconCrown,
-  IconX
+  IconX,
+  IconWand,
+  IconCopy,
+  IconRefresh,
+  IconPlayerPlay,
+  IconFileDescription,
+  IconApi,
+  IconDatabase,
+  IconHeadset,
+  IconArrowBackUp,
+  IconBolt,
+  IconQuote,
+  IconTerminal2
 } from '@tabler/icons-react';
 
 export type Icon = React.ComponentType<IconProps>;
@@ -264,5 +276,19 @@ export const Icons = {
   slash: IconSlash,
   calendar: IconCalendar,
   galleryVerticalEnd: IconStack2,
-  moreHorizontal: IconDots
+  moreHorizontal: IconDots,
+
+  // Deployment Studio
+  wand: IconWand,
+  copy: IconCopy,
+  refresh: IconRefresh,
+  play: IconPlayerPlay,
+  fileDescription: IconFileDescription,
+  api: IconApi,
+  database: IconDatabase,
+  headset: IconHeadset,
+  undo: IconArrowBackUp,
+  bolt: IconBolt,
+  quote: IconQuote,
+  terminal: IconTerminal2
 };

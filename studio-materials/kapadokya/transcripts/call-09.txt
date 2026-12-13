@@ -1,0 +1,19 @@
+# call_id: KK-2026-11-009
+# date: 2026-11-22
+# language: tr
+# customer_id: K-100698
+# outcome.intent: balance_spending
+# outcome.decision: info
+# outcome.note: Cari hesap kullanılabilir bakiyesi ve kredi kartı kullanılabilir limiti bilgisi verildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Elif, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır, kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 14 Mart 1991, 8815.
+TEMSILCI: Teşekkür ederim Hasan Bey, doğrulama tamam. Nasıl yardımcı olabilirim?
+MUSTERI: Şey, ben yarın kira yatıracağım, hesapta ne kadar var bir öğrenmek istedim. Bir de kartta ne kadar limit kaldı.
+TEMSILCI: Katılım Cari Hesabınızda kullanılabilir bakiye on iki bin doksan iki Türk lirası. Kredi kartınızda kullanılabilir limitiniz on üç bin beş yüz altmış dokuz lira.
+MUSTERI: On iki bin doksan iki... Tamam, kira on beş bin, yetmiyor yani.
+TEMSILCI: Evet, cari hesaptaki bakiye kira tutarının altında kalıyor. Kredi kartından nakit avans kullanırsanız ek ücret doğabilir, bu nedenle önermiyorum. Maaşınızın hesabınıza hangi gün yattığını kontrol etmek ister misiniz?
+MUSTERI: Yok, maaş başka bankaya yatıyor zaten. Ben oradan aktarırım, FAST ücretsiz değil mi?
+TEMSILCI: Evet, FAST ile 50.000 liraya kadar transferler ücretsiz ve anında gerçekleşir.
+MUSTERI: Tamam, öyle yaparım. Sağ olun.
+TEMSILCI: Rica ederim Hasan Bey, iyi günler dilerim.

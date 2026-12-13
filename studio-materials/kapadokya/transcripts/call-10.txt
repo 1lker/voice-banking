@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-010
+# date: 2026-11-18
+# language: tr
+# customer_id: K-100412
+# outcome.intent: transfer_status
+# outcome.decision: info
+# outcome.note: 35.000 TL'lik FAST transferinin 10:33'te tamamlandığı ve alıcı hesaba geçtiği teyit edildi, referans numarası verildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Kaan, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 9 Ağustos 1978, 1184.
+TEMSILCI: Teşekkürler Zeynep Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: Bu sabah kızıma para gönderdim, otuz beş bin lira, FAST ile. Kızım "gelmedi" diyor. Gitti mi, gitmedi mi, bir bakar mısınız?
+TEMSILCI: Hemen bakıyorum... Bugün saat 10:33'te SELIN ARSLAN adına otuz beş bin Türk liralık FAST transferiniz tamamlandı görünüyor. Karşı bankaya iletilmiş ve alıcı hesaba geçmiş.
+MUSTERI: Hmm, ama kızım görmüyor diyor.
+TEMSILCI: FAST işlemleri saniyeler içinde alıcı hesaba geçer. Bazen karşı bankanın uygulamasında hareket listesi geç yenilenebiliyor. Kızınız uygulamayı kapatıp açarsa görmesi muhtemel. İsterseniz referans numarasını da vereyim, bankasına sorabilir.
+MUSTERI: Olur, verin.
+TEMSILCI: Referans numarası F-S-T, 2611180955. Tekrar ediyorum: FST 26 11 18 09 55.
+MUSTERI: Tamam, yazdım. Kızıma iletirim.
+TEMSILCI: Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Hayır, teşekkür ederim.

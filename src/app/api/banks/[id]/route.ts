@@ -1,6 +1,6 @@
 import { readBankConfigSource } from '@/platform/config/loader';
 import { buildInstructions, buildTools } from '@/platform/agent/build';
-import { getAdapter, getBank } from '@/platform/runtime/state';
+import { getAdapter, getBank, registeredBanks } from '@/platform/runtime/state';
 export const dynamic = 'force-dynamic';
 
 /** Config source + the same customer seen raw (native core) and canonical (after adapter). */
@@ -11,7 +11,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const customerId = bank.demoCustomers[0].id;
   const customer = (await adapter.getCustomer(customerId))!;
   return Response.json({
-    yaml: readBankConfigSource(id),
+    yaml: readBankConfigSource(id) ?? registeredBanks().get(id)?.yaml ?? null,
     adapter: { id: adapter.id, description: adapter.description },
     raw: await adapter.rawCustomerRecord(customerId),
     canonical: {

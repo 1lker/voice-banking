@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-012
+# date: 2026-11-23
+# language: tr
+# customer_id: K-100412
+# outcome.intent: transfer_status
+# outcome.decision: info
+# outcome.note: 425.000 TL'lik SWIFT transferinin uyum incelemesinde olduğu, proforma fatura beklendiği açıklandı; belge yükleme yöntemi anlatıldı.
+
+TEMSILCI: Kapadokya Katılım Bankası, Özel Bankacılık hattı, ben Cem, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 9 Ağustos 1978, 1184.
+TEMSILCI: Teşekkür ederim Zeynep Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: 20 Kasım'da İsviçre'ye bir ödeme yaptım, bir tasarım atölyesine. Firma hâlâ para gelmedi diyor. Üç gün oldu.
+TEMSILCI: Bakıyorum... ATELIER BERNASCONI SA adına dört yüz yirmi beş bin Türk liralık SWIFT transferiniz şu an inceleme durumunda. Muhabir banka kontrolü ve uyum incelemesi yapılıyor; bizden proforma fatura veya sözleşme belgesi bekleniyor.
+MUSTERI: Kimse bana bir şey söylemedi ama!
+TEMSILCI: Haklısınız, kayıtlı e-posta adresinize 21 Kasım'da belge talebi gönderilmiş görünüyor, ancak sizin görmemiş olmanız çok olası. Bunun için özür dilerim.
+MUSTERI: Ne yapmam lazım şimdi?
+TEMSILCI: Proforma faturayı mobil uygulamada "Yurt Dışı Transferlerim" bölümünden yükleyebilir ya da müşteri temsilcinize e-postayla iletebilirsiniz. Belge ulaştıktan sonra inceleme genellikle 1 ile 2 iş günü içinde tamamlanıyor.
+MUSTERI: Tamam, bugün yüklerim. Ama gerçekten hızlansın lütfen.
+TEMSILCI: Notunuzu kayda geçtim, belge yüklendiğinde inceleme ekibine öncelik bilgisiyle iletilecek. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Hayır, şimdilik bu kadar.

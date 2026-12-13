@@ -91,6 +91,7 @@ export interface PlatformEvent {
   type:
     | 'bank.switched'
     | 'bank.updated'
+    | 'bank.registered'
     | 'call.started'
     | 'call.ended'
     | 'transcript'

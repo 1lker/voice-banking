@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-008
+# date: 2026-11-21
+# language: tr
+# customer_id: K-100231
+# outcome.intent: balance_spending
+# outcome.decision: info
+# outcome.note: Cari hesap bakiyesi, kredi kartı borcu ve kasım ayı market harcama toplamı bilgisi verildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Ahmet, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğrulama için doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 22 Haziran 1990, 3108.
+TEMSILCI: Teşekkürler Elif Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: Ya, mobil uygulama açılmıyor bugün, bir bakiyemi öğrenmek istedim. Bir de bu ay markete ne kadar harcamışım, merak ettim açıkçası.
+TEMSILCI: Tabii. Katılım Cari Hesabınızda kullanılabilir bakiye elli iki bin üç yüz yirmi dört Türk lirası. Kapadokya Kart'ınızın güncel borcu ise sekiz bin beş yüz yetmiş bir lira.
+MUSTERI: Hı hı. Market?
+TEMSILCI: Kasım başından bugüne kredi kartı ve banka kartınızdan market harcamanız toplam iki bin yedi yüz yirmi beş lira. Bunun büyük kısmı Migros, bir kısmı da Getir ve A101.
+MUSTERI: Hmm, fena değil aslında, ben daha fazla sanıyordum. Peki kartın son ödeme tarihi ne zaman?
+TEMSILCI: Hesap kesim tarihiniz 28 Kasım, son ödeme tarihiniz 8 Aralık.
+MUSTERI: Tamam, süper. Uygulama ne zaman düzelir bu arada?
+TEMSILCI: Şu an planlı bir bakım çalışması var, saat 14:00 itibarıyla normale dönmesi bekleniyor. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Yok, teşekkürler.

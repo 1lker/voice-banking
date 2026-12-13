@@ -1,0 +1,162 @@
+import type { BankConfig } from '../config/schema';
+import type { AdapterMapping } from '../adapters/mapped-core/mapping';
+
+/** Canonical intents the platform can serve; each maps 1:1 to a platform action. */
+export const INTENT_KEYS = [
+  'card_freeze',
+  'dispute_charge',
+  'balance_spending',
+  'transfer_status',
+  'fee_explain',
+  'human_handoff'
+] as const;
+export type IntentKey = (typeof INTENT_KEYS)[number];
+
+export type Decision = 'allow' | 'confirm' | 'deny' | 'escalate' | 'info';
+
+/** One historical human-agent call, as handed over by the bank. */
+export interface Transcript {
+  file: string;
+  callId: string;
+  date: string;
+  language: 'tr' | 'en';
+  customerId: string;
+  outcome: {
+    intent: IntentKey | 'out_of_scope';
+    decision: Decision;
+    amount?: number;
+    ageDays?: number;
+    feeCode?: string;
+    note: string;
+  };
+  turns: { role: 'agent' | 'customer'; text: string }[];
+}
+
+export interface MaterialFile {
+  path: string;
+  kind: 'transcript' | 'procedure' | 'api_spec' | 'sandbox' | 'readme';
+  bytes: number;
+  preview: string;
+}
+
+export interface Materials {
+  id: string;
+  bankName: string;
+  files: MaterialFile[];
+  transcripts: Transcript[];
+  procedures: { name: string; text: string }[];
+  apiSpec: string;
+  sandbox: Record<string, unknown>;
+  sandboxPath: string;
+}
+
+/** Where a compiled value came from, so an FDE can audit every number. */
+export interface Citation {
+  field: string;
+  value: string;
+  source: string;
+  quote: string;
+}
+
+export interface IntentSpec {
+  key: IntentKey;
+  label: { tr: string; en: string };
+  /** Customer phrasings mined from the transcripts. */
+  examples: string[];
+  /** Lower-case keywords used by the shadow-mode intent router. */
+  keywords: string[];
+  sourceCalls: string[];
+  procedure?: string;
+}
+
+export interface IntentGap {
+  key: string;
+  label: { tr: string; en: string };
+  calls: string[];
+  handling: string;
+}
+
+export interface StudioExtras {
+  intents: IntentSpec[];
+  gaps: IntentGap[];
+  citations: Citation[];
+  adapterMapping: AdapterMapping;
+}
+
+export interface BankPack {
+  config: BankConfig;
+  studio: StudioExtras;
+  yaml: string;
+}
+
+export type CompileStepStatus = 'running' | 'done' | 'fallback' | 'error';
+
+export interface CompileStep {
+  id: 'parse' | 'intents' | 'policy' | 'adapter' | 'validate';
+  title: string;
+  status: CompileStepStatus;
+  detail?: string;
+  /** 'llm' when a model produced it, 'cached' when the reviewed cached compile was used. */
+  engine?: 'llm' | 'cached' | 'code';
+  ms?: number;
+}
+
+/** NDJSON lines streamed by POST /api/studio/compile. */
+export type CompileEvent =
+  | { type: 'step'; step: CompileStep }
+  | { type: 'done'; pack: BankPack; engine: string; ms: number }
+  | { type: 'error'; message: string };
+
+export interface ShadowCase {
+  callId: string;
+  language: 'tr' | 'en';
+  customerUtterance: string;
+  humanIntent: string;
+  agentIntent: string;
+  humanDecision: Decision;
+  agentDecision: Decision;
+  agree: boolean;
+  /** When they disagree and the agent followed the written procedure. */
+  humanDeviation: boolean;
+  explanation: string;
+}
+
+export interface IntentReport {
+  key: IntentKey;
+  label: { tr: string; en: string };
+  suite: { passed: number; total: number; failures: { id: string; error?: string }[] };
+  shadow: {
+    calls: number;
+    intentAccuracy: number;
+    agreement: number;
+    /** Agreement once documented human deviations from procedure are excluded. */
+    policyAgreement: number;
+  };
+  recommendation: 'live' | 'shadow';
+  reason: string;
+}
+
+export interface EvalReport {
+  ranAt: string;
+  ms: number;
+  suite: { passed: number; total: number };
+  intents: IntentReport[];
+  shadowCases: ShadowCase[];
+  gaps: IntentGap[];
+}
+
+export type RolloutMode = 'off' | 'shadow' | 'live';
+
+export interface StudioState {
+  materials: Omit<Materials, 'transcripts' | 'procedures' | 'apiSpec' | 'sandbox'> & {
+    transcripts: number;
+    procedures: number;
+  };
+  llmAvailable: boolean;
+  pack: BankPack | null;
+  compileEngine: string | null;
+  report: EvalReport | null;
+  deployed: boolean;
+  rollout: Record<string, RolloutMode>;
+  callLink: string | null;
+}

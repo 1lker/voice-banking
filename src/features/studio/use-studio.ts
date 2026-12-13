@@ -1,0 +1,202 @@
+'use client';
+
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { apiClient } from '@/lib/api-client';
+import type {
+  CompileEvent,
+  CompileStep,
+  EvalReport,
+  IntentKey,
+  RolloutMode,
+  StudioState
+} from '@/platform/studio/types';
+
+export const STUDIO_KEY = ['studio'] as const;
+const COMPILE_RUN_KEY = ['studio-compile-run'] as const;
+
+export const studioQueries = {
+  state: () =>
+    queryOptions({
+      queryKey: STUDIO_KEY,
+      queryFn: () => apiClient<StudioState>('/studio')
+    })
+};
+
+export function useStudioState() {
+  return useQuery(studioQueries.state());
+}
+
+/** Live state of the last compile run (kept outside ['studio'] so invalidation does not wipe it). */
+export interface CompileRun {
+  running: boolean;
+  steps: CompileStep[];
+  error: string | null;
+  engine: string | null;
+  ms: number | null;
+}
+
+const EMPTY_RUN: CompileRun = { running: false, steps: [], error: null, engine: null, ms: null };
+
+export function useCompileRun() {
+  const { data } = useQuery({
+    queryKey: COMPILE_RUN_KEY,
+    queryFn: () => EMPTY_RUN,
+    initialData: EMPTY_RUN,
+    staleTime: Infinity,
+    gcTime: Infinity
+  });
+  return data;
+}
+
+async function postJson<T>(endpoint: string, body: unknown = {}): Promise<T> {
+  return apiClient<T>(endpoint, { method: 'POST', body: JSON.stringify(body) });
+}
+
+function upsertStep(steps: CompileStep[], step: CompileStep): CompileStep[] {
+  const i = steps.findIndex((s) => s.id === step.id);
+  if (i === -1) return [...steps, step];
+  const next = steps.slice();
+  next[i] = step;
+  return next;
+}
+
+export function useCompile() {
+  const qc = useQueryClient();
+  const patch = (fn: (r: CompileRun) => CompileRun) =>
+    qc.setQueryData<CompileRun>(COMPILE_RUN_KEY, (r) => fn(r ?? EMPTY_RUN));
+
+  return useMutation({
+    mutationFn: async () => {
+      patch(() => ({ ...EMPTY_RUN, running: true }));
+      const res = await fetch('/api/studio/compile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      if (!res.ok || !res.body) throw new Error(`Compile failed: ${res.status} ${res.statusText}`);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let finished = false;
+
+      const handle = (line: string) => {
+        const trimmed = line.trim();
+        if (!trimmed) return;
+        const ev = JSON.parse(trimmed) as CompileEvent;
+        if (ev.type === 'step') {
+          patch((r) => ({ ...r, steps: upsertStep(r.steps, ev.step) }));
+        } else if (ev.type === 'done') {
+          finished = true;
+          patch((r) => ({ ...r, running: false, engine: ev.engine, ms: ev.ms }));
+          qc.setQueryData<StudioState>(STUDIO_KEY, (st) =>
+            st ? { ...st, pack: ev.pack, compileEngine: ev.engine } : st
+          );
+        } else if (ev.type === 'error') {
+          throw new Error(ev.message);
+        }
+      };
+
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) handle(line);
+        if (done) break;
+      }
+      buffer += decoder.decode();
+      handle(buffer);
+      if (!finished) throw new Error('Compile stream ended before completion');
+    },
+    onError: (err) => {
+      patch((r) => ({
+        ...r,
+        running: false,
+        error: err.message,
+        steps: r.steps.map((s) => (s.status === 'running' ? { ...s, status: 'error' } : s))
+      }));
+      toast.error('Compile failed', { description: err.message });
+    },
+    onSuccess: () => toast.success('Bank pack compiled'),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+export function useEvaluate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<EvalReport>('/studio/evaluate'),
+    onSuccess: (report) => {
+      qc.setQueryData<StudioState>(STUDIO_KEY, (s) => (s ? { ...s, report } : s));
+      toast.success('Evals and shadow replay finished', {
+        description: `${report.suite.passed}/${report.suite.total} scenarios passed in ${report.ms} ms`
+      });
+    },
+    onError: (err) => toast.error('Evaluation failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+export interface DeployResult {
+  ok: true;
+  bankId: string;
+  callLink: string;
+}
+
+export function useDeploy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<DeployResult>('/studio/deploy'),
+    onSuccess: (r) => {
+      qc.setQueryData<StudioState>(STUDIO_KEY, (s) =>
+        s ? { ...s, deployed: true, callLink: r.callLink } : s
+      );
+      toast.success('Kapadokya Katılım is live', {
+        description: 'New bank pack loaded into the running platform. Zero code changes.'
+      });
+    },
+    onError: (err) => toast.error('Deploy failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+interface RolloutVars {
+  intent: IntentKey;
+  mode: RolloutMode;
+}
+
+export function useRollout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: RolloutVars) =>
+      postJson<{ ok: true; rollout: Record<string, RolloutMode> }>('/studio/rollout', v),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: STUDIO_KEY });
+      const prev = qc.getQueryData<StudioState>(STUDIO_KEY);
+      qc.setQueryData<StudioState>(STUDIO_KEY, (s) =>
+        s ? { ...s, rollout: { ...s.rollout, [v.intent]: v.mode } } : s
+      );
+      return { prev };
+    },
+    onError: (err, _v, ctx) => {
+      if (ctx?.prev) qc.setQueryData(STUDIO_KEY, ctx.prev);
+      toast.error('Rollout change failed', { description: err.message });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+export function useResetStudio() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<{ ok: true }>('/studio/reset'),
+    onSuccess: () => {
+      qc.setQueryData(COMPILE_RUN_KEY, EMPTY_RUN);
+      toast.success('Demo reset', { description: 'Pack, report and deployment cleared.' });
+    },
+    onError: (err) => toast.error('Reset failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}

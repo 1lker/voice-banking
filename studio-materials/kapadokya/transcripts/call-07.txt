@@ -1,0 +1,22 @@
+# call_id: KK-2026-11-007
+# date: 2026-11-12
+# language: tr
+# customer_id: K-100698
+# outcome.intent: dispute_charge
+# outcome.decision: deny
+# outcome.amount_try: 780
+# outcome.age_days: 140
+# outcome.note: 25.06.2026 tarihli 780 TL'lik işlem 140 gün önce yapılmış; 120 günlük BKM itiraz süresi aştığı için itiraz açılmadı, müşteri işyerine yönlendirildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Gizem, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 14 Mart 1991. Yeni kart 8815.
+TEMSILCI: Teşekkürler Hasan Bey, doğrulama tamam. Sizi dinliyorum.
+MUSTERI: Şimdi ben haziranda internetten bir elektrikli süpürge aldım, yedi yüz seksen lira. Ürün bozuk geldi, firmaya yazdım yazdım, cevap yok. Paramı geri istiyorum, itiraz edebilir miyim?
+TEMSILCI: Bakıyorum... 25 Haziran'da ELEKTRONIK MARKET ONLINE adına yedi yüz seksen Türk liralık bir işlem görüyorum, eski banka kartınızla yapılmış.
+MUSTERI: Evet o.
+TEMSILCI: Hasan Bey, maalesef kart itirazları işlem tarihinden itibaren 120 gün içinde açılabiliyor. Bu işlemin üzerinden 140 gün geçmiş, bu nedenle itiraz kaydı açamıyorum.
+MUSTERI: Ama ben bekledim, firma dönecek diye... Hiç mi bir şey yapılamaz?
+TEMSILCI: Anlıyorum, haklı olarak üzgünsünüz. Bu süre kart kuruluşlarının kuralı, bizim esnetebileceğimiz bir şey değil. Size şunu önerebilirim: firmaya yazılı iade talebi gönderebilir, sonuç alamazsanız tüketici hakem heyetine başvurabilirsiniz. Satış belgeniz bu başvuru için yeterli.
+MUSTERI: Hmm. Tamam, anladım. Öyle yapacağım artık.
+TEMSILCI: Kaydınıza bu görüşmeyi not ettim. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Yok, sağ olun.

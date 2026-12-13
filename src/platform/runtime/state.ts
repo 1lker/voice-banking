@@ -26,7 +26,21 @@ interface Runtime {
   stepDelayMs: number;
 }
 
-const g = globalThis as unknown as { __vbRuntime?: Runtime };
+/** A bank deployed at runtime (Deployment Studio), replayed into every fresh runtime. */
+export interface RegisteredBank {
+  /** The compiled pack as evaluated (all compiled actions on). */
+  config: BankConfig;
+  makeAdapter: () => CoreBankingAdapter;
+  yaml: string;
+}
+
+const g = globalThis as unknown as {
+  __vbRuntime?: Runtime;
+  __vbRegistered?: Map<string, RegisteredBank>;
+};
+export function registeredBanks(): Map<string, RegisteredBank> {
+  return (g.__vbRegistered ??= new Map());
+}
 
 function init(): Runtime {
   const banks = loadBankConfigs();
@@ -35,6 +49,10 @@ function init(): Runtime {
     const make = ADAPTERS[b.core.adapter];
     if (!make) throw new Error(`Bank ${b.id} references unknown adapter ${b.core.adapter}`);
     adapters.set(b.id, make());
+  }
+  for (const r of registeredBanks().values()) {
+    banks.push(structuredClone(r.config));
+    adapters.set(r.config.id, r.makeAdapter());
   }
   const bus = new EventEmitter();
   bus.setMaxListeners(200);
@@ -98,4 +116,29 @@ export function emit(e: Omit<PlatformEvent, 'id' | 'at'>): PlatformEvent {
 
 export function newId(prefix: string) {
   return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/**
+ * Deploy a bank pack into the running platform: no restart, no code change.
+ * `live` is the config object the agent reads on every session (rollout flips its actions).
+ */
+export function registerBank(
+  entry: RegisteredBank,
+  live: BankConfig = structuredClone(entry.config)
+) {
+  registeredBanks().set(entry.config.id, entry);
+  const r = rt();
+  r.banks = r.banks.filter((b) => b.id !== live.id).concat(live);
+  r.adapters.set(live.id, entry.makeAdapter());
+  emit({ bankId: live.id, type: 'bank.registered', data: { id: live.id, name: live.name } });
+  return live;
+}
+
+export function unregisterBank(id: string) {
+  registeredBanks().delete(id);
+  const r = rt();
+  r.banks = r.banks.filter((b) => b.id !== id);
+  r.adapters.delete(id);
+  if (r.activeBankId === id) setActiveBank(r.banks[0].id);
+  emit({ bankId: id, type: 'bank.registered', data: { id, removed: true } });
 }

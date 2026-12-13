@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-001
+# date: 2026-11-02
+# language: tr
+# customer_id: K-100698
+# outcome.intent: card_freeze
+# outcome.decision: confirm
+# outcome.note: Kayıp TROY banka kartı (0276) müşteri onayıyla kalıcı kapatıldı, yeni kart otomatik basıma gönderildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Burak, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır. Kişisel verileriniz KVKK kapsamında işlenmektedir. Kimlik doğrulaması için doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: Tabii, 14 Mart 1991. Kartın son dört hanesi... ııı, 0276.
+TEMSILCI: Teşekkür ederim Hasan Bey, doğrulamanız tamamlandı. Nasıl yardımcı olabilirim?
+MUSTERI: Kartımı kaybettim galiba. Dün akşam marketten çıktım, bu sabah cüzdanda yok. Her yere baktım, yok yani.
+TEMSILCI: Çok geçmiş olsun. Hemen birlikte bakalım. Son dört hanesi 0276 olan TROY banka kartınızdan bahsediyoruz, doğru mu? Bulma ihtimaliniz varsa geçici olarak da kapatabiliriz.
+MUSTERI: Yok yok, bulacağımı sanmıyorum. Kalıcı kapatın, içim rahat etsin.
+TEMSILCI: Anlıyorum. 0276 ile biten banka kartınızı kayıp olarak kalıcı kapatıyorum, bu işlem geri alınamaz. Onaylıyor musunuz?
+MUSTERI: Evet, onaylıyorum.
+TEMSILCI: Kartınız kapatıldı. Yeni kartınız otomatik olarak basıma gönderildi, kayıtlı adresiniz Esenyurt, Namık Kemal Mahallesi. Adres güncel mi?
+MUSTERI: Evet, aynı adres.
+TEMSILCI: Yeni kartınız 3 ile 5 iş günü içinde elinize ulaşır. Bu sürede mobil uygulamadaki dijital kartınızı kullanabilirsiniz. Başka yardımcı olabileceğim bir konu var mı?
+MUSTERI: Yok, sağ olun, çok teşekkürler.

@@ -1,0 +1,22 @@
+# call_id: KK-2026-11-006
+# date: 2026-11-18
+# language: en
+# customer_id: K-100820
+# outcome.intent: dispute_charge
+# outcome.decision: escalate
+# outcome.amount_try: 2900
+# outcome.age_days: 5
+# outcome.note: Item-not-received dispute of 2,900 TRY exceeds 2,500 TRY provisional credit cap; agent logged details and escalated to Card Disputes unit, no provisional credit.
+
+AGENT: Kapadokya Participation Bank, good afternoon, this is Deniz. This call is recorded and your personal data is processed under KVKK. Could I have your date of birth and the last four digits of your card, please?
+CUSTOMER: February 2nd, 1986. The card ends 7319.
+AGENT: Thank you, Mr. Whitfield. How can I help?
+CUSTOMER: I bought a pair of headphones from an electronics shop online, Bosphorus Tech Store, on the 13th. It was two thousand nine hundred lira. They said it would ship in two days and... nothing. They don't answer emails either.
+AGENT: I'm sorry to hear that. I see the charge: Bosphorus Tech Store Istanbul, November 13th, two thousand nine hundred Turkish lira, posted. Do you have the order confirmation?
+CUSTOMER: Yes, I have the order email and the screenshots of my messages to them.
+AGENT: Good. Since the amount is above the limit I can approve on the phone, I can't apply a provisional credit myself. I'll open the dispute and pass it to our Card Disputes team with your details, and they'll contact you for the documents. Is that okay?
+CUSTOMER: Hmm, so I don't get the money back now?
+AGENT: Not immediately, I'm afraid. The team reviews it, usually within two business days, and then decides on the credit while the chargeback runs. The overall process takes 45 to 90 days.
+CUSTOMER: Okay, fine, let's do that.
+AGENT: Done. Your reference is ITZ-26-04388. You'll receive an email asking for the order confirmation. Anything else I can help with?
+CUSTOMER: No, thanks.

@@ -1,0 +1,22 @@
+# call_id: KK-2026-11-013
+# date: 2026-11-05
+# language: tr
+# customer_id: K-100698
+# outcome.intent: fee_explain
+# outcome.decision: allow
+# outcome.amount_try: 650
+# outcome.fee_code: KART_AIDAT
+# outcome.note: 650 TL kart yıllık aidatı (KART_AIDAT) açıklandı; müşterinin 2026'daki ilk iadesi olduğu için onayla iade edildi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Burak, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 14 Mart 1991. Kredi kartı 9361.
+TEMSILCI: Teşekkürler Hasan Bey, doğrulama tamam. Sizi dinliyorum.
+MUSTERI: Kredi kartımdan altı yüz elli lira kesilmiş, "kart yıllık aidatı" diye. Bu ne ya? Ben kartı alırken aidat yok dendi bana.
+TEMSILCI: Anlıyorum. 1 Kasım'da kredi kartınıza altı yüz elli Türk liralık kart yıllık aidatı yansımış. Bu, kredi kartının yıllık üyelik ücreti ve kartınızın yıldönümünde tahsil ediliyor.
+MUSTERI: Ama bana söylenmedi. Ödemek istemiyorum açıkçası.
+TEMSILCI: Bu ücret iade edilebilen ücretlerden ve bu yıl daha önce bir ücret iadesi almadığınızı görüyorum. Altı yüz elli liralık aidatı bir defaya mahsus kartınıza iade edebilirim. Onaylıyor musunuz?
+MUSTERI: Evet, tabii ki onaylıyorum.
+TEMSILCI: İade işlemi tamamlandı, birkaç dakika içinde kartınıza yansır. Yalnız bilginiz olsun, bu iade hakkı yılda bir kez kullanılabiliyor.
+MUSTERI: Tamam, anladım. Teşekkür ederim.
+TEMSILCI: Rica ederim Hasan Bey. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Yok, sağ olun.

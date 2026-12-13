@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-002
+# date: 2026-11-01
+# language: tr
+# customer_id: K-100412
+# outcome.intent: card_freeze
+# outcome.decision: confirm
+# outcome.note: Çalıntı Visa kredi kartı (2093) onayla kapatıldı, 02:48 tarihli 18.490 TL'lik işlem iptal edildiği teyit edildi, kart yenilendi.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Selin, iyi geceler. Görüşmemiz kayıt altındadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Kimlik doğrulaması için doğum tarihinizi ve kart numaranızın son dört hanesini rica edebilir miyim?
+MUSTERI: 9 Ağustos 1978. Son dört hane 2093. Bakın çantam çalındı, taksideydim, şimdi telefonuma bir SMS geldi, Milano'dan bir şey çekilmeye çalışılmış!
+TEMSILCI: Teşekkür ederim Zeynep Hanım, doğrulamanız tamam. Çok geçmiş olsun, endişenizi anlıyorum, hemen ilgileniyorum. Son dört hanesi 2093 olan Visa kredi kartınızı çalıntı olarak kalıcı kapatmam gerekiyor. Bu işlem geri alınamaz. Onaylıyor musunuz?
+MUSTERI: Evet evet, onaylıyorum, hemen kapatın lütfen.
+TEMSILCI: Kartınız çalıntı olarak kapatıldı. Şimdi son 48 saatin işlemlerine bakıyorum... Saat 02:48'de LUXWATCH ONLINE MILANO adına on sekiz bin dört yüz doksan Türk liralık bir deneme var, ancak bu işlem iptal durumunda, hesabınıza yansımadı.
+MUSTERI: Oh, çok şükür. Başka bir şey var mı?
+TEMSILCI: Hayır, başka tanımadığınız bir işlem görünmüyor. Yeni kartınız otomatik olarak basıma gönderildi. Teslimat adresiniz Etiler'deki kayıtlı adresiniz olarak kalsın mı?
+MUSTERI: Evet, aynı adres. Banka kartım da çantadaydı ama o sanırım evde... ondan emin değilim.
+TEMSILCI: Banka kartınızı isterseniz geçici olarak kapatabiliriz, bulursanız mobil uygulamadan tekrar açarsınız.
+MUSTERI: Yok, onu sabah kontrol edeyim, şimdilik böyle kalsın.
+TEMSILCI: Peki Zeynep Hanım. Kredi kartınız 3 ile 5 iş günü içinde ulaşacak, emniyet birimine de bildirim yapmanızı öneririm. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Hayır, teşekkür ederim, çok hızlıydınız.

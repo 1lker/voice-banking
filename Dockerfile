@@ -22,6 +22,7 @@ COPY --from=builder --chown=app:app /app/.next/static ./.next/static
 COPY --from=builder --chown=app:app /app/public ./public
 # Per-bank configuration: mount a different folder here to onboard a new bank.
 COPY --from=builder --chown=app:app /app/banks ./banks
+COPY --from=builder --chown=app:app /app/studio-materials ./studio-materials
 USER app
 EXPOSE 8080
 CMD ["node", "server.js"]

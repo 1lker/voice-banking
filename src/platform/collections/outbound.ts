@@ -59,7 +59,8 @@ export async function placeOutbound(input: {
       : bank.languages.includes(c.preferredLanguage)
         ? c.preferredLanguage
         : bank.defaultLanguage;
-  const checks = preDialChecks(bank, c, { at: input.at, lang, jobs: rt().outbound });
+  // Checks are shown on the (English) console, whatever language the call is in.
+  const checks = preDialChecks(bank, c, { at: input.at, lang: 'en', jobs: rt().outbound });
   const now = new Date().toISOString();
   const job: OutboundJob = {
     id: newId('out'),

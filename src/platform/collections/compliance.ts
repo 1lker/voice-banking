@@ -89,18 +89,20 @@ export function preDialChecks(
       id: 'contact.do_not_call',
       passed: !c.doNotCall,
       detail: c.doNotCall
-        ? (c.doNotCallReason ??
-          (tr ? 'Aranmama talebi var' : 'Cease-communication request on file'))
+        ? tr
+          ? `Aranmama talebi var${c.doNotCallReason ? ` (core notu: "${c.doNotCallReason}")` : ''}`
+          : `Do-not-call request on file${c.doNotCallReason ? ` (core note: "${c.doNotCallReason}")` : ''}`
         : tr
-          ? 'Aranmama talebi yok'
-          : 'No do-not-call or cease request',
-      basis: tr
-        ? bank.collections?.regime === 'us-fdcpa-regf'
-          ? 'FDCPA §805(c), iletişimi durdurma talebi'
-          : 'Müşterinin aranmama talebi (banka listesi)'
-        : bank.collections?.regime === 'us-fdcpa-regf'
-          ? 'FDCPA §805(c), cease communication'
-          : "Customer's do-not-call request (bank list)"
+          ? 'Kayıtlı talep yok'
+          : 'No request on file',
+      basis:
+        bank.collections?.regime === 'us-fdcpa-regf'
+          ? tr
+            ? 'FDCPA §805(c), iletişimi durdurma'
+            : 'FDCPA §805(c), cease communication'
+          : tr
+            ? 'Bankanın aranmama listesi'
+            : "Bank's do-not-call list"
     },
     {
       id: 'contact.frequency',

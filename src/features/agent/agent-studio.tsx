@@ -137,7 +137,16 @@ export function AgentStudio() {
                 size='sm'
                 variant={p.id === provider ? 'default' : 'outline'}
                 disabled={busy}
-                onClick={() => setProvider(p.id)}
+                onClick={() => {
+                  setProvider(p.id);
+                  // One picker: the choice is also the bank's default (phone screen, /call).
+                  if (active)
+                    void fetch(`/api/banks/${active.id}/voice`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ provider: p.id })
+                    });
+                }}
               >
                 {p.label}
               </Button>
@@ -169,7 +178,7 @@ export function AgentStudio() {
         >
           <Icons.phoneCall className='size-4' /> Simulate a phone call
         </Button>
-        <VoiceTuningCard bankId={active?.id} disabled={busy} />
+        <VoiceTuningCard key={provider} bankId={active?.id} disabled={busy} provider={provider} />
       </div>
 
       {/* Center: the conversation */}
@@ -182,7 +191,7 @@ export function AgentStudio() {
               {active ? `${active.persona.name} · ${active.name}` : '…'}
             </CardTitle>
             <CardDescription className='truncate'>
-              {provider === 'gemini-live' ? 'Gemini Live' : active?.voice.model} ·{' '}
+              {provider === 'openai-realtime' ? active?.voice.model : providerInfo.label} ·{' '}
               {providerInfo.transport} speech-to-speech · {customer?.name}
             </CardDescription>
           </div>
@@ -218,16 +227,51 @@ export function AgentStudio() {
             <div className='rounded-md bg-red-500/10 p-3 text-sm text-red-600'>{v.error}</div>
           )}
           {v.transcript.length === 0 && !v.error && (
-            <div className='text-muted-foreground flex h-full flex-col items-center justify-center gap-2 text-center text-sm'>
-              <Icons.mic className='size-8 opacity-40' />
-              <p>Start a session, then hold the button (or the space bar) and talk.</p>
-              <p className='text-xs'>
-                Try: “{lang === 'tr' ? 'Kartımı kaybettim' : 'I lost my card'}” · “
-                {lang === 'tr'
-                  ? 'Dün gece tanımadığım bir harcama var'
-                  : "There's a charge I don't recognize"}
-                ” · “{lang === 'tr' ? 'EFT’m neden gitmedi?' : 'Where is my wire?'}”
-              </p>
+            <div className='flex h-full flex-col items-center justify-center gap-5 text-center'>
+              <div className='bg-muted/50 w-full max-w-md rounded-xl border p-4 text-left'>
+                <div className='text-muted-foreground text-xs'>Caller on this session</div>
+                <div className='mt-1 text-sm font-medium'>{customer?.name}</div>
+                <div className='text-muted-foreground mt-1 text-xs'>
+                  {customer?.scenario[lang] ?? customer?.scenario.en}
+                </div>
+                <div className='text-muted-foreground mt-3 text-xs'>
+                  {providerInfo.label} · {lang === 'tr' ? 'Türkçe' : 'English'} · every action goes
+                  through the policy engine on the right
+                </div>
+              </div>
+              <div className='flex max-w-md flex-col items-center gap-2'>
+                <p className='text-muted-foreground text-xs'>
+                  {live
+                    ? 'Hold the button and talk, or tap a line to send it:'
+                    : 'Start the session, then talk or tap a line:'}
+                </p>
+                <div className='flex flex-wrap justify-center gap-2'>
+                  {(lang === 'tr'
+                    ? [
+                        'Kartımı kaybettim',
+                        'Dün gece tanımadığım bir harcama var',
+                        'EFT’m neden gitmedi?',
+                        'Bir temsilciyle görüşmek istiyorum'
+                      ]
+                    : [
+                        'I lost my card',
+                        "There's a charge I don't recognize",
+                        'Where is my wire?',
+                        'Can I talk to a person?'
+                      ]
+                  ).map((line) => (
+                    <Button
+                      key={line}
+                      size='sm'
+                      variant='outline'
+                      disabled={!live}
+                      onClick={() => v.sendText(line)}
+                    >
+                      {line}
+                    </Button>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
           {v.transcript

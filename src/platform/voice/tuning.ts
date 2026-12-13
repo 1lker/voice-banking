@@ -244,3 +244,28 @@ export function buildRealtimeSession(i: {
     }
   };
 }
+
+/** The voice that actually speaks for this pack's default provider (the pack's `voice.voice` is OpenAI's). */
+export function activeVoice(
+  voice: { provider: string; model: string; voice: string; tuning?: VoiceTuning },
+  lang: 'tr' | 'en' = 'tr'
+): { provider: string; model: string; voice: string } {
+  const t = resolveTuning(voice.tuning);
+  if (voice.provider === 'gemini-live')
+    return {
+      provider: 'Gemini Live',
+      model: t.gemini.model ?? 'gemini-4-live',
+      voice: t.gemini.voice ?? 'Kore'
+    };
+  if (voice.provider === 'elevenlabs')
+    return {
+      provider: 'ElevenLabs',
+      model: t.elevenlabs.ttsModel,
+      voice: t.elevenlabs.voiceByLang[lang] ?? 'library voice (auto)'
+    };
+  return {
+    provider: 'OpenAI Realtime',
+    model: voice.model,
+    voice: t.voiceByLang[lang] || voice.voice
+  };
+}

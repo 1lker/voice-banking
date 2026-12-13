@@ -66,8 +66,20 @@ export function VoiceLab() {
   const fetchStats = useCallback(async (c: string, l: string) => {
     const k = `${c}:${l}`;
     setStats((s) => ({ ...s, [k]: 'loading' }));
-    const r = await fetch(`${sampleUrl(c, l)}&format=json`);
-    const j = (await r.json()) as Stats;
+    let j: Stats;
+    try {
+      const r = await fetch(`${sampleUrl(c, l)}&format=json`, {
+        signal: AbortSignal.timeout(45_000)
+      });
+      j = r.ok
+        ? ((await r.json()) as Stats)
+        : { ok: false, error: `Sample failed (HTTP ${r.status})` };
+    } catch (e) {
+      j = {
+        ok: false,
+        error: e instanceof Error && e.name === 'TimeoutError' ? 'Timed out' : 'Sample failed'
+      };
+    }
     setStats((s) => ({ ...s, [k]: j }));
   }, []);
 
@@ -82,6 +94,17 @@ export function VoiceLab() {
 
   useEffect(() => {
     nextPair();
+  }, [lineId, available.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fill the scoreboard for the selected line without a click (samples are cached server-side).
+  useEffect(() => {
+    if (!lineId || !available.length) return;
+    const todo = available.map((c) => c.id).filter((c) => !stats[`${c}:${lineId}`]);
+    let i = 0;
+    const worker = async () => {
+      while (i < todo.length) await fetchStats(todo[i++], lineId);
+    };
+    void Promise.all([worker(), worker(), worker()]);
   }, [lineId, available.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vote = async (winnerIdx: 0 | 1) => {
@@ -156,7 +179,16 @@ export function VoiceLab() {
                         className='w-full'
                       />
                     ) : (
-                      <p className='text-destructive text-xs'>{st.error}</p>
+                      <div className='flex items-center justify-between gap-2'>
+                        <p className='text-destructive text-xs'>{st.error}</p>
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => void fetchStats(c, lineId)}
+                        >
+                          Retry
+                        </Button>
+                      </div>
                     )}
                     <Button size='sm' disabled={revealed} onClick={() => void vote(i as 0 | 1)}>
                       {i === 0 ? 'A' : 'B'} sounds more human
@@ -169,7 +201,11 @@ export function VoiceLab() {
           <Button variant='outline' size='sm' onClick={nextPair}>
             Next pair
           </Button>
-          <p className='text-muted-foreground text-xs'>{data.votes.total} votes so far.</p>
+          <p className='text-muted-foreground text-xs'>
+            {data.votes.total
+              ? `${data.votes.total} votes so far.`
+              : 'No votes yet: play both and pick the more human one.'}
+          </p>
         </CardContent>
       </Card>
 
@@ -206,6 +242,7 @@ export function VoiceLab() {
                   const v = s.map(f).filter((x): x is number => typeof x === 'number');
                   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined;
                 };
+                const measuring = data.lines.some((l) => stats[`${c.id}:${l.id}`] === 'loading');
                 const lat = avg((x) => x.firstAudioMs);
                 const intel = avg((x) => x.intelligibility);
                 return (
@@ -215,7 +252,9 @@ export function VoiceLab() {
                   >
                     <td className='py-2 pr-2'>{c.label}</td>
                     <td className='py-2 pr-2'>{t ? `${t.wins}–${t.losses}` : '—'}</td>
-                    <td className='py-2 pr-2'>{lat ? `${Math.round(lat)} ms` : '—'}</td>
+                    <td className='py-2 pr-2'>
+                      {lat ? `${Math.round(lat)} ms` : measuring ? 'measuring…' : '—'}
+                    </td>
                     <td className='py-2 pr-2'>
                       {intel !== undefined ? `${Math.round(intel * 100)}%` : '—'}
                       {s.length ? (

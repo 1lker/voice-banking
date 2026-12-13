@@ -2,6 +2,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
@@ -52,6 +53,12 @@ const STATUS_STYLE: Record<Status, string> = {
   off: 'bg-muted text-muted-foreground'
 };
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+const RISK_DOT: Record<string, string> = {
+  low: 'bg-muted-foreground/40',
+  medium: 'bg-amber-500',
+  high: 'bg-destructive'
+};
 
 export function CatalogView() {
   const { data: banks } = useBanks();
@@ -180,7 +187,7 @@ export function CatalogView() {
       </Card>
 
       <Card>
-        <CardHeader className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+        <CardHeader className='gap-3'>
           <div>
             <CardTitle className='text-base'>Catalog</CardTitle>
             <CardDescription>
@@ -188,41 +195,46 @@ export function CatalogView() {
               plus intents compiled from the bank’s calls and procedures
             </CardDescription>
           </div>
-          <div className='flex flex-wrap gap-2'>
-            <Input
-              className='w-56'
-              placeholder='Search intents or examples'
-              value={q}
-              onChange={(e) => (setQ(e.target.value), setPage(0))}
-            />
-            <select
-              className='border-input bg-background h-9 rounded-md border px-2 text-sm'
+          {/* One toolbar row, every control the same height (was a 32px input next to 36px selects) */}
+          <div className='flex flex-wrap items-center gap-2'>
+            <div className='relative min-w-56 flex-1'>
+              <Icons.search className='text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2' />
+              <Input
+                className='pl-8'
+                placeholder='Search intents or examples'
+                value={q}
+                onChange={(e) => (setQ(e.target.value), setPage(0))}
+              />
+            </div>
+            <NativeSelect
+              aria-label='Domain'
+              className='min-w-48'
               value={domain}
               onChange={(e) => (setDomain(e.target.value), setPage(0))}
             >
-              <option value=''>All domains</option>
+              <NativeSelectOption value=''>All domains</NativeSelectOption>
               {data?.domains.map((d) => (
-                <option key={d.id} value={d.id}>
+                <NativeSelectOption key={d.id} value={d.id}>
                   {lbl(d.label)} ({d.live}/{d.n} live)
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-            <select
-              className='border-input bg-background h-9 rounded-md border px-2 text-sm'
+            </NativeSelect>
+            <NativeSelect
+              aria-label='Go-live status'
               value={status}
               onChange={(e) => (setStatus(e.target.value), setPage(0))}
             >
-              <option value=''>Any status</option>
-              <option value='live'>Live</option>
-              <option value='shadow'>Shadow</option>
-              <option value='off'>Off</option>
-            </select>
+              <NativeSelectOption value=''>Any status</NativeSelectOption>
+              <NativeSelectOption value='live'>Live</NativeSelectOption>
+              <NativeSelectOption value='shadow'>Shadow</NativeSelectOption>
+              <NativeSelectOption value='off'>Off</NativeSelectOption>
+            </NativeSelect>
           </div>
         </CardHeader>
         <CardContent>
           <table className='w-full text-sm'>
             <thead>
-              <tr className='text-muted-foreground border-b text-left text-xs'>
+              <tr className='text-muted-foreground border-b text-left text-[11px] font-medium tracking-wide uppercase'>
                 <th className='py-2'>Intent</th>
                 <th>Capability</th>
                 <th>Risk</th>
@@ -244,8 +256,13 @@ export function CatalogView() {
                   <td>
                     <Badge variant='outline'>{r.capability}</Badge>
                   </td>
-                  <td className={cn('text-xs', r.risk === 'high' && 'text-destructive')}>
-                    {r.risk}
+                  <td>
+                    <span className='inline-flex items-center gap-1.5 text-xs capitalize'>
+                      <span
+                        className={cn('size-1.5 rounded-full', RISK_DOT[r.risk] ?? RISK_DOT.low)}
+                      />
+                      {r.risk}
+                    </span>
                   </td>
                   <td className='text-muted-foreground text-xs'>{r.source}</td>
                   <td className='text-xs'>

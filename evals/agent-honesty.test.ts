@@ -12,10 +12,13 @@ describe('agent only says what the platform returned', () => {
   it('spoken days carry the bank-local weekday', () => {
     // 2026-12-14 is a Monday.
     expect(spokenWhen('2026-12-14T17:00:00.000Z', 'en', 'America/New_York')).toBe(
-      'Monday, December 14, around 12:00 PM'
+      'Monday, December 14, around 12 PM'
     );
     expect(spokenWhen('2026-12-14T09:00:00.000Z', 'tr', 'Europe/Istanbul')).toBe(
-      '14 Aralık Pazartesi, saat 12:00 civarı'
+      '14 Aralık Pazartesi, saat 12 civarı'
+    );
+    expect(spokenWhen('2026-12-14T10:30:00.000Z', 'tr', 'Europe/Istanbul')).toBe(
+      '14 Aralık Pazartesi, saat 13.30 civarı'
     );
     expect(spokenWhen(undefined, 'en', 'UTC')).toBeUndefined();
   });

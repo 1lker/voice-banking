@@ -3,6 +3,7 @@ import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
 import { evaluatePolicy } from '../policy/engine';
+import { persistCall } from '../audit/persist';
 import { tighter } from '../guards';
 import { runGuards } from '../guards/run';
 import { addTranscript, ensureCall, routeCallUtterance, routingSettled } from './calls';
@@ -272,9 +273,10 @@ export async function handleToolCall(
     );
   }
   if (verdict.decision === 'confirm' && prep.card) {
-    const confirmationId = newId('cnf');
+    // The call id rides in the confirmation id, so a fresh instance can find and restore it.
+    const confirmationId = `${newId('cnf')}.${callId}`;
     const card = { id: confirmationId, ...prep.card };
-    rt().pending.set(confirmationId, {
+    const pending = {
       confirmationId,
       callId,
       action: name,
@@ -282,7 +284,10 @@ export async function handleToolCall(
       facts: prep.facts,
       card,
       toolCallId
-    });
+    };
+    rt().pending.set(confirmationId, pending);
+    (call.pendingConfirmations ??= []).push(pending);
+    persistCall(call);
     emit({ ...base, type: 'confirmation.requested', layer: 'policy', data: { card } });
     return finish(rec, started, {
       status: 'awaiting_confirmation',
@@ -328,10 +333,19 @@ export async function resolveConfirmation(
   approved: boolean,
   via: 'screen' | 'voice'
 ) {
+  if (!rt().pending.has(confirmationId)) {
+    // Not on this instance (redeploy mid-call): restoring the call restores its open confirmations.
+    const callId = confirmationId.split('.')[1];
+    if (callId) await ensureCall(callId);
+  }
   const p = rt().pending.get(confirmationId);
   if (!p) return { error: 'confirmation not found or already used' };
   rt().pending.delete(confirmationId);
   const call = rt().calls.get(p.callId)!;
+  call.pendingConfirmations = call.pendingConfirmations?.filter(
+    (x) => x.confirmationId !== confirmationId
+  );
+  persistCall(call);
   emit({
     bankId: call.bankId,
     callId: call.id,

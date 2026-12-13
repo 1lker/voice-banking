@@ -93,6 +93,7 @@ function preambles(lang: 'tr' | 'en') {
 function numbers(i: SpeakingInput) {
   if (i.lang === 'tr')
     return `# Saying numbers aloud (Turkish)
+- Times the way people say them: "saat 13" is "saat on üç", "13.30" is "on üç otuz"; never "sıfır sıfır".
 - Amounts in Turkish words, never digits, letters or symbols: 1.899,50 TL is "bin sekiz yüz doksan dokuz lira elli kuruş"; 2.500 TL is "iki bin beş yüz lira". Say "lira", never "TL" or "TRY" as letters. ${
       i.currency === 'USD' ? '$49.99 is "kırk dokuz dolar doksan dokuz sent".' : ''
     }

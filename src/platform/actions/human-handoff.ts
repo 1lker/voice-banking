@@ -32,11 +32,7 @@ export const humanHandoff: ActionDef<z.infer<typeof P>, null> = {
     return {
       decision: 'escalate',
       rules: [
-        {
-          id: 'handoff.always_allowed',
-          passed: true,
-          detail: 'customer can always reach a human'
-        }
+        { id: 'handoff.always_allowed', passed: true, detail: 'customer can always reach a human' }
       ]
     };
   },

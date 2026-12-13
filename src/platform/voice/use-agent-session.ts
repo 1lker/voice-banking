@@ -10,11 +10,7 @@ import {
 
 export type VoiceProvider = 'openai-realtime' | 'gemini-live' | 'elevenlabs';
 
-export const VOICE_PROVIDERS: {
-  id: VoiceProvider;
-  label: string;
-  transport: string;
-}[] = [
+export const VOICE_PROVIDERS: { id: VoiceProvider; label: string; transport: string }[] = [
   { id: 'openai-realtime', label: 'OpenAI Realtime', transport: 'WebRTC' },
   { id: 'gemini-live', label: 'Gemini Live', transport: 'WebSocket' },
   { id: 'elevenlabs', label: 'ElevenLabs', transport: 'WebRTC' }

@@ -173,8 +173,6 @@ export interface ConfirmationCard {
 export interface PendingAction {
   /** When the read-back was issued: only a customer turn after this can confirm. */
   requestedAt?: string;
-  /** Confirm proposals refused because the transcriber heard nothing from the customer. */
-  silentRetries?: number;
   confirmationId: string;
   callId: string;
   action: string;

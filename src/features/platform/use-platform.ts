@@ -25,6 +25,7 @@ export interface BankSummary {
     tuning?: import('@/platform/voice/tuning').VoiceTuning;
   };
   actions: string[];
+  actionsTotal?: number;
   demoCustomers: {
     id: string;
     name: string;

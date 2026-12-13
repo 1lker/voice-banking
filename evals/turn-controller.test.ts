@@ -7,7 +7,14 @@ import { sayDigits } from '@/platform/actions/format';
 import { heardConfirmation } from '@/platform/agent/turn';
 import { addTranscript, startCall } from '@/platform/runtime/calls';
 import { confirmGate, handleToolCall } from '@/platform/runtime/orchestrator';
-import { getAdapter, getBank, setActiveBank, withIsolatedRuntime } from '@/platform/runtime/state';
+import {
+  getAdapter,
+  getBank,
+  resetSandbox,
+  setActiveBank,
+  withIsolatedRuntime
+} from '@/platform/runtime/state';
+import { amountsSaid } from '@/platform/actions/transfer-status';
 
 beforeAll(() => {
   confirmGate.waitMs = 150;
@@ -250,6 +257,76 @@ describe('transfer lookup: code decides whether the transfer is identified', () 
       const r = await c.tool('get_transfer_status', {});
       expect(r.match).toBe('single');
       expect(r.transfers[0].counterparty).toBe('Bayview Property Mgmt');
+    }));
+});
+
+describe('a card identifier is not consent', () => {
+  it('"9031 ile biten" after the read-back does not release the change; "evet" does', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('bogazici');
+      const r = await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+      const last4 = r.card.lines[0].value.slice(-4);
+      c.agent(r.say);
+      c.user(`${last4} ile biten`);
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('awaiting_confirmation');
+      expect(x.not_done).toBe(true);
+      expect(await cardStatus(c, last4)).toBe('active');
+      // asked twice more: still nothing without a yes
+      expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe(
+        'awaiting_confirmation'
+      );
+      c.agent(x.say);
+      c.user('evet');
+      c.user('teşekkürler');
+      expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe('done');
+      expect(await cardStatus(c, last4)).toBe('blocked_lost');
+    }));
+});
+
+describe('sandbox reset', () => {
+  it('restores the seeded ledger and drops open read-backs, without a restart', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('bogazici');
+      const r = await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+      const last4 = r.card.lines[0].value.slice(-4);
+      c.agent(r.say);
+      c.user('evet');
+      await c.tool('confirm_pending_action', { approved: true });
+      expect(await cardStatus(c, last4)).toBe('blocked_lost');
+      const before = (await c.adapter.listCards(c.customer.id)).length;
+      const again = await c.tool('card_freeze', { reason: 'temporary_freeze', card_kind: 'debit' });
+      expect(again.status).toBe('awaiting_confirmation');
+
+      const out = resetSandbox(['bogazici']);
+      expect(out.reset).toEqual(['bogazici']);
+      const fresh = await getAdapter('bogazici').listCards(c.customer.id);
+      expect(fresh.find((x) => x.last4 === last4)?.status).toBe('active');
+      expect(fresh.length).toBeLessThan(before); // the replacement card is gone
+      expect(c.call.phase).toBe('open');
+      expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe(
+        'nothing_pending'
+      );
+    }));
+});
+
+describe('transfer lookup: the amount the customer said identifies the transfer', () => {
+  it('amountsSaid reads spoken amounts', () => {
+    expect(amountsSaid(["15 bin liralık EFT'im nerede"])).toContain(15000);
+    expect(amountsSaid(['15.000 lira gönderdim'])).toContain(15000);
+    expect(amountsSaid(['I sent 2,400 dollars'])).toContain(2400);
+  });
+  it('one transfer of that amount: single match, no "which one?"', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('bogazici');
+      const all = await c.tool('get_transfer_status', {});
+      expect(all.match).toBe('multiple');
+      const amounts = (await c.adapter.listTransfers(c.customer.id)).map((x) => x.amount.amount);
+      const unique = amounts.find((a) => amounts.filter((b) => b === a).length === 1)!;
+      c.user(`${unique} liralık transferim nerede`);
+      const one = await c.tool('get_transfer_status', {});
+      expect(one.match).toBe('single');
+      expect(one.ask).toBeUndefined();
     }));
 });
 

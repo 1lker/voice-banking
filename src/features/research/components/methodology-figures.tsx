@@ -299,7 +299,7 @@ export function SuiteMatrix({ live }: { live: LiveFacts }) {
           <tbody>
             {scenarios.map((s) => (
               <tr key={s.scenario}>
-                <td className='text-muted-foreground max-w-[380px] truncate py-[3px] pr-4'>
+                <td className='text-muted-foreground min-w-[260px] py-[3px] pr-4 leading-snug'>
                   <span className='mr-2 inline-block w-20 font-mono text-[10px] opacity-60'>
                     {s.area}
                   </span>
@@ -408,9 +408,9 @@ export function ShadowFigure({
           {shadow.intents.map((i) => (
             <div
               key={i.key}
-              className='grid grid-cols-[170px_1fr_190px] items-center gap-3 text-xs'
+              className='grid grid-cols-[200px_1fr_190px] items-center gap-3 text-xs'
             >
-              <span className='truncate'>{i.label}</span>
+              <span className='leading-snug'>{i.label}</span>
               <div className='relative h-5'>
                 <div className='bg-muted absolute inset-0 rounded-[4px]' />
                 <div

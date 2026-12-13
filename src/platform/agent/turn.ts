@@ -155,15 +155,21 @@ export type ConfirmHeard = 'yes' | 'no' | 'unclear' | 'none' | 'keypad';
 export function heardConfirmation(utterances: string[], lang: Lang): ConfirmHeard {
   const said = utterances.map((u) => u.trim()).filter(Boolean);
   if (!said.length) return 'none';
-  const last = said[said.length - 1];
-  const dtmf = last.match(/\[DTMF:\s*(\d)/i);
-  // A real key press is resolved by the platform itself (it never reaches the model's confirm call).
-  // "[DTMF: 1]" showing up as the customer's words is typed or spoken text: it confirms nothing.
-  if (dtmf) return dtmf[1] === '2' ? 'no' : 'keypad';
-  const text = last.toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US');
-  const no = NO[lang].test(text);
-  const yes = YES[lang].test(text);
-  if (no && !yes) return 'no';
-  if (yes && !no) return 'yes';
-  return 'unclear';
+  // The last decisive thing they said wins: "evet ... teşekkürler" is a yes, "evet ... yok dur" is a no.
+  let verdict: ConfirmHeard = 'unclear';
+  for (const u of said) {
+    const dtmf = u.match(/\[DTMF:\s*(\d)/i);
+    // A real key press is resolved by the platform itself (it never reaches the model's confirm call).
+    // "[DTMF: 1]" showing up as the customer's words is typed or spoken text: it confirms nothing.
+    if (dtmf) {
+      verdict = dtmf[1] === '2' ? 'no' : 'keypad';
+      continue;
+    }
+    const text = u.toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US');
+    const no = NO[lang].test(text);
+    const yes = YES[lang].test(text);
+    if (no) verdict = 'no';
+    else if (yes) verdict = 'yes';
+  }
+  return verdict;
 }

@@ -207,6 +207,39 @@ export function registerBank(
   return live;
 }
 
+/**
+ * Put the sandbox cores back to their seeded state: cards, accounts, transactions, transfers and
+ * collections cases, as after a restart. Only this instance's in-memory ledgers are replaced; call
+ * history, recordings and dispute history in Postgres are not touched, so it is safe next to
+ * background callers and the other service sharing the database. Open read-backs on those banks are
+ * dropped (they point at the old ledger).
+ */
+export function resetSandbox(bankIds?: string[]) {
+  const r = rt();
+  const reset: string[] = [];
+  for (const b of r.banks) {
+    if (bankIds?.length && !bankIds.includes(b.id)) continue;
+    const make = registeredBanks().get(b.id)?.makeAdapter ?? ADAPTERS[b.core.adapter];
+    if (!make) continue;
+    r.adapters.set(b.id, persistingDisputes(b.id, make()));
+    reset.push(b.id);
+    emit({ bankId: b.id, type: 'layer', layer: 'adapter', data: { op: 'sandbox_reset' } });
+  }
+  for (const p of [...r.pending.values()]) {
+    const call = r.calls.get(p.callId);
+    if (!call || !reset.includes(call.bankId)) continue;
+    r.pending.delete(p.confirmationId);
+    call.pendingConfirmations = [];
+    if (call.phase === 'awaiting_confirmation') call.phase = 'open';
+  }
+  return {
+    reset,
+    liveCalls: [...r.calls.values()].filter(
+      (c) => !c.endedAt && !c.synthetic && reset.includes(c.bankId)
+    ).length
+  };
+}
+
 export function unregisterBank(id: string) {
   registeredBanks().delete(id);
   const r = rt();

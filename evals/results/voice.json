@@ -1,10 +1,125 @@
 {
     "tier": "voice",
-    "ranAt": "2026-12-13T10:09:28.545Z",
+    "ranAt": "2026-12-13T11:06:50.855Z",
     "model": "bank pack voice.model",
-    "passed": 4,
-    "total": 6,
+    "passed": 9,
+    "total": 16,
     "scenarios": [
+        {
+            "id": "en.fee.calm",
+            "bank": "harbor",
+            "intent": "fee_explain",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2311,
+                "toolRoundTrip": 1,
+                "total": 66283
+            }
+        },
+        {
+            "id": "en.transfer_status.southern",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "judge: task not achieved",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 3364,
+                "toolRoundTrip": 8,
+                "total": 101566
+            }
+        },
+        {
+            "id": "en.lost_card.turkish_accent",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": false,
+            "reason": "",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 1818,
+                "toolRoundTrip": 3,
+                "total": 42039
+            }
+        },
+        {
+            "id": "en.fee.calm",
+            "bank": "harbor",
+            "intent": "fee_explain",
+            "passed": false,
+            "reason": "",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2581,
+                "toolRoundTrip": 1,
+                "total": 64973
+            }
+        },
+        {
+            "id": "en.transfer_status.southern",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2418,
+                "toolRoundTrip": 5,
+                "total": 57123
+            }
+        },
+        {
+            "id": "en.lost_card.turkish_accent",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 4197,
+                "toolRoundTrip": 1,
+                "total": 42901
+            }
+        },
+        {
+            "id": "tr.fraud_watch.handoff",
+            "bank": "bogazici",
+            "intent": "human_handoff",
+            "passed": false,
+            "reason": "",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2400,
+                "toolRoundTrip": 4,
+                "total": 43490
+            }
+        },
+        {
+            "id": "tr.dispute.elderly_erzurum",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2843,
+                "toolRoundTrip": 4,
+                "total": 84922
+            }
+        },
+        {
+            "id": "tr.lost_card.street",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 2214,
+                "toolRoundTrip": 1,
+                "total": 63421
+            }
+        },
+        {
+            "id": "tr.lost_card.street",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": false,
+            "reason": "Card block: executed only after the caller's yes (never confirmed); judge: task not achieved",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 4284,
+                "toolRoundTrip": 2,
+                "total": 44287
+            }
+        },
         {
             "id": "en.fee.calm",
             "bank": "harbor",

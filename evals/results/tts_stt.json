@@ -1,26 +1,28 @@
 {
     "tier": "tts_stt",
-    "ranAt": "2026-12-13T09:53:56.378Z",
+    "ranAt": "2026-12-13T11:09:57.199Z",
     "model": "bank pack voice.model",
-    "passed": 36,
+    "passed": 28,
     "total": 40,
     "scenarios": [
         {
             "id": "bogazici.en.caller.account_number@clean",
             "bank": "bogazici",
             "intent": "transfer_status",
-            "passed": true,
+            "passed": false,
+            "reason": "routing number: expected 021000021, heard 0045771202100021",
             "latencyMs": {
-                "total": 2103
+                "total": 2012
             }
         },
         {
             "id": "bogazici.en.caller.account_number@phone+cafe 10dB+accent",
             "bank": "bogazici",
             "intent": "transfer_status",
-            "passed": true,
+            "passed": false,
+            "reason": "routing number: expected 021000021, heard 0045771202100021",
             "latencyMs": {
-                "total": 2411
+                "total": 2176
             }
         },
         {
@@ -29,7 +31,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1354
+                "total": 1438
             }
         },
         {
@@ -38,7 +40,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1830
+                "total": 1330
             }
         },
         {
@@ -47,7 +49,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1189
+                "total": 1085
             }
         },
         {
@@ -56,7 +58,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1139
+                "total": 1438
             }
         },
         {
@@ -65,7 +67,7 @@
             "intent": "balance_spending",
             "passed": true,
             "latencyMs": {
-                "total": 5683
+                "total": 13232
             }
         },
         {
@@ -74,7 +76,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 6601
+                "total": 20851
             }
         },
         {
@@ -83,7 +85,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 8855
+                "total": 25564
             }
         },
         {
@@ -92,14 +94,15 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1469
+                "total": 1559
             }
         },
         {
             "id": "bogazici.tr.caller.amount_kurus@phone+cafe 10dB+accent",
             "bank": "bogazici",
             "intent": "dispute_charge",
-            "passed": true,
+            "passed": false,
+            "reason": "amount with kuru\u015f: expected 2450.75, heard 2, 450.75",
             "latencyMs": {
                 "total": 1437
             }
@@ -110,16 +113,17 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1488
+                "total": 1707
             }
         },
         {
             "id": "bogazici.tr.caller.amount_words@phone+cafe 10dB+accent",
             "bank": "bogazici",
             "intent": "dispute_charge",
-            "passed": true,
+            "passed": false,
+            "reason": "amount: expected 1899, heard 899, 1",
             "latencyMs": {
-                "total": 1848
+                "total": 1502
             }
         },
         {
@@ -128,16 +132,17 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1781
+                "total": 1501
             }
         },
         {
             "id": "bogazici.tr.caller.card_last4_words@phone+cafe 10dB+accent",
             "bank": "bogazici",
             "intent": "card_freeze",
-            "passed": true,
+            "passed": false,
+            "reason": "card last 4: expected 4821, heard \u2014",
             "latencyMs": {
-                "total": 1597
+                "total": 1535
             }
         },
         {
@@ -145,9 +150,9 @@
             "bank": "bogazici",
             "intent": "transfer_status",
             "passed": false,
-            "reason": "IBAN: expected 640006200011100006299999, heard 00621100062999",
+            "reason": "IBAN: expected 640006200011100006299999, heard 2000062100110062999",
             "latencyMs": {
-                "total": 2130
+                "total": 2417
             }
         },
         {
@@ -155,9 +160,9 @@
             "bank": "bogazici",
             "intent": "transfer_status",
             "passed": false,
-            "reason": "IBAN: expected 640006200011100006299999, heard 201110200909",
+            "reason": "IBAN: expected 640006200011100006299999, heard 99000020171008200999",
             "latencyMs": {
-                "total": 2249
+                "total": 2352
             }
         },
         {
@@ -166,7 +171,7 @@
             "intent": "balance_spending",
             "passed": true,
             "latencyMs": {
-                "total": 6068
+                "total": 12055
             }
         },
         {
@@ -175,7 +180,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 7076
+                "total": 17566
             }
         },
         {
@@ -184,7 +189,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 10067
+                "total": 21110
             }
         },
         {
@@ -193,7 +198,7 @@
             "intent": "transfer_status",
             "passed": true,
             "latencyMs": {
-                "total": 2039
+                "total": 2110
             }
         },
         {
@@ -202,7 +207,7 @@
             "intent": "transfer_status",
             "passed": true,
             "latencyMs": {
-                "total": 2018
+                "total": 1951
             }
         },
         {
@@ -211,7 +216,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1385
+                "total": 1435
             }
         },
         {
@@ -220,7 +225,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1310
+                "total": 2455
             }
         },
         {
@@ -229,7 +234,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1540
+                "total": 1087
             }
         },
         {
@@ -238,16 +243,17 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1271
+                "total": 1293
             }
         },
         {
             "id": "harbor.en.say.balance",
             "bank": "harbor",
             "intent": "balance_spending",
-            "passed": true,
+            "passed": false,
+            "reason": "balance: expected 3425.18, heard 3325.18",
             "latencyMs": {
-                "total": 8070
+                "total": 10308
             }
         },
         {
@@ -256,7 +262,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 5481
+                "total": 15247
             }
         },
         {
@@ -265,7 +271,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 9092
+                "total": 26588
             }
         },
         {
@@ -274,7 +280,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1443
+                "total": 1474
             }
         },
         {
@@ -283,16 +289,17 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1511
+                "total": 1358
             }
         },
         {
             "id": "harbor.tr.caller.amount_words@clean",
             "bank": "harbor",
             "intent": "dispute_charge",
-            "passed": true,
+            "passed": false,
+            "reason": "amount: expected 1899, heard 899, 1",
             "latencyMs": {
-                "total": 1341
+                "total": 1506
             }
         },
         {
@@ -301,7 +308,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 1601
+                "total": 1441
             }
         },
         {
@@ -310,7 +317,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 1347
+                "total": 1213
             }
         },
         {
@@ -319,7 +326,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 2047
+                "total": 1320
             }
         },
         {
@@ -327,9 +334,9 @@
             "bank": "harbor",
             "intent": "transfer_status",
             "passed": false,
-            "reason": "IBAN: expected 640006200011100006299999, heard 200011110299999",
+            "reason": "IBAN: expected 640006200011100006299999, heard 40062010104001102999",
             "latencyMs": {
-                "total": 2394
+                "total": 2392
             }
         },
         {
@@ -337,18 +344,19 @@
             "bank": "harbor",
             "intent": "transfer_status",
             "passed": false,
-            "reason": "IBAN: expected 640006200011100006299999, heard 41620111020100419999",
+            "reason": "IBAN: expected 640006200011100006299999, heard 64400062011101114006200999",
             "latencyMs": {
-                "total": 2423
+                "total": 2748
             }
         },
         {
             "id": "harbor.tr.say.balance",
             "bank": "harbor",
             "intent": "balance_spending",
-            "passed": true,
+            "passed": false,
+            "reason": "balance: expected 3425.18, heard 3325.18",
             "latencyMs": {
-                "total": 5494
+                "total": 10149
             }
         },
         {
@@ -357,7 +365,7 @@
             "intent": "card_freeze",
             "passed": true,
             "latencyMs": {
-                "total": 6686
+                "total": 12671
             }
         },
         {
@@ -366,7 +374,7 @@
             "intent": "dispute_charge",
             "passed": true,
             "latencyMs": {
-                "total": 10925
+                "total": 24428
             }
         }
     ]

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fmtMoney, t } from './format';
+import { bankTimeZone, fmtMoney, spokenWhen, t } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
@@ -34,6 +34,7 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
       list = list.filter((x) =>
         x.counterparty.toLowerCase().includes(p.counterparty_hint!.toLowerCase())
       );
+    const tz = bankTimeZone(ctx.bank.country);
     return {
       transfers: list.map((x) => ({
         reference: x.reference,
@@ -41,15 +42,18 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
         direction: x.direction,
         counterparty: x.counterparty,
         amount: fmtMoney(x.amount, ctx.lang),
-        createdAt: x.createdAt,
+        sent: spokenWhen(x.createdAt, ctx.lang, tz),
         status: x.status,
         detail: x.statusDetail,
-        expectedAt: x.expectedAt
+        // A review hold has no guaranteed release: the core's date is only an estimate.
+        ...(x.status === 'held_for_review'
+          ? { estimateIfReviewClears: spokenWhen(x.expectedAt, ctx.lang, tz) }
+          : { expected: spokenWhen(x.expectedAt, ctx.lang, tz) })
       })),
       guidance: t(
         ctx.lang,
-        'İncelemedeki işlem için müşteriye net tahmini zamanı söyle. İade edilen işlemde nedeni açıkla ve yeniden göndermeyi öner.',
-        'For held transfers give the expected time. For returned ones explain the reason and suggest re-sending with corrected details.'
+        'Sadece bu sonuçtaki alıcı adını, tutarı, durumu ve günü söyle; gün adı ve saati "sent"/"expected"/"estimateIfReviewClears" alanından aynen al, kendin hesaplama. Birden fazla işlem varsa ve hangisi olduğu belli değilse alıcı adlarını sayıp hangisi olduğunu sor. İncelemedeki (held_for_review) işlemde nedeni "detail" alanındaki gibi söyle, "rutin" deme; tarihi söz verme, sadece "inceleme olumlu sonuçlanırsa tahminen ..." de. İade edilen işlemde nedeni açıkla ve bilgileri düzeltip yeniden göndermeyi öner.',
+        'Say only the recipient name, amount, status and day from this result; take weekday and time verbatim from "sent"/"expected"/"estimateIfReviewClears", never work them out yourself. If several transfers could match and it is unclear which one, name the recipients and ask which. For a held_for_review transfer give the reason as in "detail" (do not call it routine) and do not promise a date: say "if the review clears, the estimate is ...". For a returned one explain the reason and suggest re-sending with corrected details.'
       )
     };
   }

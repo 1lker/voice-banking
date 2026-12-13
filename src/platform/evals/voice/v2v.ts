@@ -70,7 +70,7 @@ async function judge(sc: V2VScenario, turns: V2VTurn[], tools: ToolStep[]): Prom
     )
     .join('\n');
   const trace = tools
-    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 400)}`)
+    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 3000)}`)
     .join('\n');
   const j = await judgeJson<Record<string, unknown>>(
     JUDGE_SYSTEM,

@@ -230,6 +230,22 @@ export const GUIDE_TR: Record<string, GuideTr> = {
     ],
     demo: 'Model önerir, kod karar verir. Sağ paneli izleyin: modelin istediği her aksiyon bir şey değişmeden önce bankanın kurallarıyla kontrol edilir.'
   },
+  '/kiosk': {
+    plain: 'Şubede self-servis ekran: dijital vezne.',
+    purpose:
+      'Aynı agent, şube ekranında dijital vezne olarak: konuşun, detayı ekranda okuyun, dokunarak onaylayın.',
+    use: [
+      'Simüle kimlik adımında bir sandbox müşterisi seçin.',
+      'Konuşun ya da hazır bir isteğe dokunun; değişiklikleri ekrandaki düğmeyle onaylayın.',
+      'Talk to a teller düğmesine dokunun: devir Operations console’a düşer.'
+    ],
+    watch:
+      'Kimlik adımı simüledir (kimlik doğrulama kapsam dışı); uzaktan görüntülü vezne yapılmadı.',
+    data: [
+      ['Oturum', 'telefon görüşmesiyle aynı sesli agent, banka paketi ve araçlar; ekranda onay']
+    ],
+    demo: 'Yeni ürün değil, yeni kanal: telefon hattını çalıştıran banka paketi şube kioskunu da çalıştırır, devir aynı insan kuyruğuna gider.'
+  },
   '/call': {
     plain: 'Müşterinin gördüğü: normal bir telefon görüşmesi.',
     purpose:

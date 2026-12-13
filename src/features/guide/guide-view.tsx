@@ -188,6 +188,20 @@ export const GROUPS: Group[] = [
         ]
       },
       {
+        title: 'Branch kiosk',
+        url: '/kiosk',
+        icon: 'headset',
+        purpose:
+          'The same agent as a digital teller on a branch screen: speak, read the details, approve by touch.',
+        use: [
+          'Pick a sandbox customer at the simulated ID step.',
+          'Speak or tap a common request; approve changes with the on-screen button.',
+          'Tap Talk to a teller: the handoff lands in the Operations console.'
+        ],
+        watch:
+          'The ID step is simulated (auth is out of scope); a remote video teller is not built.'
+      },
+      {
         title: 'Voice lab',
         url: '/dashboard/voice-lab',
         icon: 'adjustments',

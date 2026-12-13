@@ -242,6 +242,17 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     ],
     demo: 'This is what the customer experiences: a phone call, with the bank’s persona, in Turkish or English.'
   },
+  '/kiosk': {
+    plain: 'A self-service screen in a branch: the digital teller.',
+    data: [
+      {
+        what: 'The session',
+        kind: 'model',
+        from: 'same voice agent, bank pack and tools as the phone call, hands-free, with on-screen confirm'
+      }
+    ],
+    demo: 'A new channel, not a new product: the bank pack that runs the phone line also runs a branch kiosk, and a handoff goes to the same human queue.'
+  },
   '?film=1': {
     plain: 'A 16-second intro film of the product.',
     data: [

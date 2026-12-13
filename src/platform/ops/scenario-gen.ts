@@ -11,7 +11,7 @@ import { lineHash, ruleLineFor } from '../agent/rule-lines';
 import { evaluatePolicy } from '../policy/engine';
 
 /**
- * Test scenarios written FROM the rule the ops lead stated. Freya: "scenarios
+ * Test scenarios written FROM the rule the ops lead stated. Field note: "scenarios
  * and test sign-off" is what delays a bank's go-live most, so every spoken
  * rule arrives with its own boundary tests (just inside / just outside the new
  * limit), run against the policy engine on the candidate pack AND on the live

@@ -152,7 +152,7 @@ export function PlatformHome() {
   const p100 = (x: number) => `${Math.round(x * 100)}%`;
   return (
     <div className='flex flex-col gap-6'>
-      {/* Hero: always dark, monochrome like the Freya mark. Colour is reserved for live state. */}
+      {/* Hero: always dark, monochrome like the brand mark. Colour is reserved for live state. */}
       <section className='relative overflow-hidden rounded-xl bg-zinc-950 text-white ring-1 ring-white/10 dark:ring-white/15'>
         <div
           aria-hidden

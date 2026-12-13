@@ -10,7 +10,7 @@ import type { CSSProperties } from 'react';
 import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
-  title: { default: 'Freya Voice Banking', template: '%s · Freya' },
+  title: { default: 'ElevenLabs Voice Banking', template: '%s · ElevenLabs' },
   description: 'Real-time voice agents for banks',
   robots: {
     index: false,

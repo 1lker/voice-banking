@@ -3,13 +3,13 @@ import type { BankConfig } from '../config/schema';
 import { rt } from './state';
 
 /**
- * Per-bank subdomains: one service, many banks. With TENANT_BASE_DOMAIN=secoa.ai,
- * a request to harbor.secoa.ai is served the bank pack whose `subdomain` is
+ * Per-bank subdomains: one service, many banks. With TENANT_BASE_DOMAIN=example.com,
+ * a request to harbor.example.com is served the bank pack whose `subdomain` is
  * "harbor" (default: the bank id). Any other host (the plain Cloud Run URL,
  * localhost) resolves to null and keeps the global active bank.
  */
 export function tenantBaseDomain(): string | null {
-  // PUBLIC_BASE_DOMAIN is what the Cloud Run deploy workflow already sets (bank.secoa.ai).
+  // PUBLIC_BASE_DOMAIN (e.g. bank.example.com) is the fallback.
   const d = (process.env.TENANT_BASE_DOMAIN || process.env.PUBLIC_BASE_DOMAIN)
     ?.trim()
     .toLowerCase()

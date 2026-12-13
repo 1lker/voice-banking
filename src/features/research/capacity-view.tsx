@@ -597,8 +597,8 @@ function Ladder({ t }: { t: Tr }) {
       name: t('Chained', 'Zincir'),
       runs: t('STT + small LLM + TTS', 'STT + küçük LLM + TTS'),
       caller: t(
-        'Same answers, a slightly plainer voice. Freya’s own STT and TTS already sit on this rung.',
-        'Aynı cevaplar, biraz daha sade bir ses. Freya’nın kendi STT ve TTS’i zaten bu basamakta.'
+        'Same answers, a slightly plainer voice. ElevenLabs’ own STT and TTS already sit on this rung.',
+        'Aynı cevaplar, biraz daha sade bir ses. ElevenLabs’in kendi STT ve TTS’i zaten bu basamakta.'
       )
     },
     {
@@ -1093,8 +1093,8 @@ export function CapacityView() {
         kicker={t('Where does this page stop?', 'Bu sayfa nerede duruyor?')}
         title={t('What we do not know', 'Bilmediklerimiz')}
         takeaway={t(
-          'This is a design. We have not run a load test, and we give no "calls per GPU" figure until it is measured on Freya’s own models.',
-          'Bu bir tasarım. Yük testi yapmadık; Freya’nın kendi modellerinde ölçülene kadar "GPU başına arama" sayısı vermiyoruz.'
+          'This is a design. We have not run a load test, and we give no "calls per GPU" figure until it is measured on ElevenLabs’ own models.',
+          'Bu bir tasarım. Yük testi yapmadık; ElevenLabs’in kendi modellerinde ölçülene kadar "GPU başına arama" sayısı vermiyoruz.'
         )}
       >
         <ul className='max-w-3xl space-y-2 text-[15px] leading-relaxed'>
@@ -1104,8 +1104,8 @@ export function CapacityView() {
               'Prototipte yük testi ve kapasite ölçümü yapılmadı. Prototip on-prem GPU değil, barındırılan model API’leri kullanıyor.'
             ),
             t(
-              'Concurrent streams per GPU must be measured per model, under the latency target, on Freya’s own STT, TTS and LLM.',
-              'GPU başına eşzamanlı akış, Freya’nın kendi STT, TTS ve LLM’inde, gecikme hedefi altında, model model ölçülmelidir.'
+              'Concurrent streams per GPU must be measured per model, under the latency target, on ElevenLabs’ own STT, TTS and LLM.',
+              'GPU başına eşzamanlı akış, ElevenLabs’in kendi STT, TTS ve LLM’inde, gecikme hedefi altında, model model ölçülmelidir.'
             ),
             t(
               'No hourly or daily data is published for Turkish banks. Day and hour patterns here are from a US bank and general call-centre sources.',

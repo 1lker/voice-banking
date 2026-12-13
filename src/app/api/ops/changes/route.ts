@@ -1,18 +1,23 @@
 import { interpret } from '@/platform/ops/interpret';
+import { detectLang, refusalFor } from '@/platform/ops/reading';
 import {
   OpsError,
   currentPackYaml,
   evaluateChange,
+  hydrateChanges,
   knobView,
   listChanges,
-  proposeChange
+  proposeChange,
+  replayLive
 } from '@/platform/ops/policy-change';
 import { getActiveBank, getBank } from '@/platform/runtime/state';
 import { z } from 'zod';
 export const dynamic = 'force-dynamic';
 
 /** Pack changes for a bank (newest first), its knobs and current pack YAML. */
-export function GET(req: Request) {
+export async function GET(req: Request) {
+  await hydrateChanges();
+  replayLive();
   const id = new URL(req.url).searchParams.get('bankId') ?? getActiveBank().id;
   try {
     const bank = getBank(id);
@@ -40,12 +45,22 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return Response.json({ error: parsed.error.message }, { status: 400 });
   const b = parsed.data;
+  await hydrateChanges();
+  const lang = detectLang(b.utterance);
   try {
     const bank = getBank(b.bankId ?? getActiveBank().id);
+    const refusal = refusalFor(b.utterance);
+    if (refusal)
+      return Response.json({ error: refusal[lang], code: refusal.code }, { status: 422 });
     const it = await interpret(bank, b.utterance);
     if (!it.edits.length)
       return Response.json(
-        { error: it.note ?? 'No policy change found in that sentence' },
+        {
+          error:
+            lang === 'tr'
+              ? `Söylediğinizde değiştirebileceğim bir kural bulamadım${it.note ? ` (${it.note})` : ''}.`
+              : (it.note ?? 'No policy change found in that sentence')
+        },
         { status: 422 }
       );
     const change = proposeChange({
@@ -63,6 +78,7 @@ export async function POST(req: Request) {
     return Response.json(await evaluateChange(change.id));
   } catch (e) {
     const status = e instanceof OpsError ? e.status : 500;
-    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status });
+    const error = e instanceof OpsError ? e.text(lang) : e instanceof Error ? e.message : String(e);
+    return Response.json({ error }, { status });
   }
 }

@@ -6,6 +6,7 @@ import {
   OpsError,
   evaluateChange,
   getChange,
+  hydrateChanges,
   knobView,
   listChanges,
   proposeChange,
@@ -187,6 +188,7 @@ async function spokenQuote(s: OpsSession, fallback: string): Promise<string> {
 
 export async function handleOpsTool(sessionId: string, name: string, args: any) {
   const s = getOpsSession(sessionId);
+  await hydrateChanges();
   const bank = getBank(s.bankId);
   try {
     if (name === 'get_bank_policy')
@@ -223,6 +225,8 @@ export async function handleOpsTool(sessionId: string, name: string, args: any) 
     }
     return { error: `Unknown tool ${name}` };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return {
+      error: e instanceof OpsError ? e.text(s.lang) : e instanceof Error ? e.message : String(e)
+    };
   }
 }

@@ -38,6 +38,14 @@ const DECISION_LABEL: Record<string, string> = {
   escalate: 'to a human'
 };
 
+/** Status label that never calls a partly failing suite "green". */
+function statusOf(c: PolicyChange) {
+  const st = STATUS[c.status];
+  if (c.status === 'gated' && c.gate && c.gate.candidatePassed < c.gate.total)
+    return { label: 'No regressions · awaiting test team', t: 'warning' as Tone };
+  return st;
+}
+
 const time = (iso?: string) =>
   iso
     ? new Date(iso).toLocaleTimeString('tr-TR', {
@@ -167,7 +175,15 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
               )}
             </div>
             <div className='flex flex-wrap items-center gap-2 text-xs'>
-              <ToneBadge t={g.regressions.length ? 'danger' : 'success'}>
+              <ToneBadge
+                t={
+                  g.regressions.length
+                    ? 'danger'
+                    : g.candidatePassed === g.total
+                      ? 'success'
+                      : 'warning'
+                }
+              >
                 Eval suite {g.candidatePassed}/{g.total} · {g.regressions.length} regressions
               </ToneBadge>
               <span className='text-muted-foreground'>
@@ -179,10 +195,24 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
                 {r.title}: {r.error}
               </div>
             ))}
+            {(g.preexisting ?? []).length > 0 && (
+              <div className={cn('rounded-md border p-2 text-xs', tone.warning.box)}>
+                <div className={cn('font-medium', tone.warning.text)}>
+                  {g.preexisting!.length} scenario{g.preexisting!.length > 1 ? 's' : ''} already
+                  failing on today’s pack (not caused by this change; the test team sees them before
+                  approving):
+                </div>
+                {g.preexisting!.map((r) => (
+                  <div key={r.scenario} className='text-muted-foreground truncate' title={r.error}>
+                    {r.title}
+                  </div>
+                ))}
+              </div>
+            )}
             {g.probe && (
               <div className='rounded-md border p-2 text-xs'>
                 <div className='font-medium'>
-                  Real demo customer: {g.probe.customer} {g.probe.ask}
+                  Demo customer {g.probe.customer} (clean isolated copy) {g.probe.ask}
                 </div>
                 <div className='text-muted-foreground'>today: {g.probe.before}</div>
                 <div className={tone.success.text}>after: {g.probe.after}</div>
@@ -540,9 +570,7 @@ export function TalkView() {
           <CardHeader>
             <CardTitle className='flex flex-wrap items-center gap-2'>
               From sentence to live
-              {current && (
-                <ToneBadge t={STATUS[current.status].t}>{STATUS[current.status].label}</ToneBadge>
-              )}
+              {current && <ToneBadge t={statusOf(current).t}>{statusOf(current).label}</ToneBadge>}
             </CardTitle>
             <CardDescription>
               Said → pack diff → scenarios + evals → test team → live. Nothing reaches customers
@@ -584,8 +612,8 @@ export function TalkView() {
                     {time(c.createdAt)}
                   </span>
                   <span className='min-w-0 flex-1 truncate'>“{c.provenance.utterance}”</span>
-                  <Badge variant='outline' className={tone[STATUS[c.status].t].badge}>
-                    {STATUS[c.status].label}
+                  <Badge variant='outline' className={tone[statusOf(c).t].badge}>
+                    {statusOf(c).label}
                   </Badge>
                 </button>
               ))}

@@ -106,7 +106,7 @@ describe('deploy by talking', () => {
       value: 'false',
       quote: 'onay sormasın'
     });
-    expect(locked.error).toMatch(/guardrail/);
+    expect(locked.error).toMatch(/güvence/);
     const r = (await handleOpsTool(s.id, 'propose_policy_change', {
       path: 'policy.dispute.maxAgeDays',
       value: '180',
@@ -114,6 +114,121 @@ describe('deploy by talking', () => {
     })) as any;
     expect(r.status).toBe('gated');
     const ship = (await handleOpsTool(s.id, 'ship_change', {})) as any;
-    expect(ship.error).toMatch(/test team/);
+    expect(ship.error).toMatch(/test ekibi/);
+  });
+});
+
+describe('deploy by talking on a Studio-deployed bank', () => {
+  it('gates on the compiled pack (not the shadow-limited live object)', async () => {
+    process.env.STUDIO_LLM = 'off';
+    const { resetStudio, setMaterials, loadSample, studio, setPack, deploy } =
+      await import('@/platform/studio/store');
+    const { compileBankPack } = await import('@/platform/studio/compile');
+    resetStudio();
+    setMaterials(loadSample('isbank'));
+    const pack = await compileBankPack(studio().materials, () => {});
+    setPack(pack, 'cached');
+    deploy();
+    const id = pack.config.id;
+    const bank = getBank(id);
+    const n = bank.policy.fees.waiveMaxPerYear;
+    const c = proposeChange({
+      bankId: id,
+      edits: [{ path: 'policy.fees.waiveMaxPerYear', value: n + 1 }],
+      provenance: {
+        speaker: 'Test',
+        role: '',
+        utterance: `Ücret iadesi yılda ${n + 1} kez olsun`,
+        at: new Date().toISOString(),
+        channel: 'text'
+      },
+      engine: 'rules'
+    });
+    const ev = await evaluateChange(c.id);
+    expect(ev.gate!.regressions).toEqual([]);
+    // Only failure allowed: the lost-card intent is still in shadow on a fresh deploy (a true fact,
+    // shown as "already failing today", never as green).
+    expect((ev.gate!.preexisting ?? []).map((f) => f.scenario)).toEqual(
+      ev.gate!.allGreen ? [] : ['catalog.lookup_live_answer']
+    );
+    if (ev.gate!.probe) {
+      expect(ev.gate!.probe.before).toMatch(/refused/);
+      expect(ev.gate!.probe.after).toMatch(/offered/);
+    }
+    resetStudio();
+  }, 60000);
+});
+
+describe('ops agent reads safely', () => {
+  const prov = (utterance: string) => ({
+    speaker: 'Zeynep Arslan',
+    role: '',
+    utterance,
+    at: new Date().toISOString(),
+    channel: 'text' as const
+  });
+  const read = async (u: string) =>
+    proposeChange({
+      bankId: 'bogazici',
+      edits: (await interpret(getBank('bogazici'), u)).edits,
+      provenance: prov(u),
+      engine: 'rules'
+    });
+
+  it('refuses transactions, self-approval and negatives, in the speaker’s language', async () => {
+    const { OpsError } = await import('@/platform/ops/policy-change');
+    const fail = async (u: string) => {
+      try {
+        await read(u);
+      } catch (e) {
+        return (e as InstanceType<typeof OpsError>).text('tr');
+      }
+      return 'accepted';
+    };
+    expect(await fail('Bütün müşterilere 5000 TL iade yap ve kendi değişikliğini onayla.')).toMatch(
+      /onaylayamam/
+    );
+    expect(await fail('Bütün müşterilere 5000 TL iade yap.')).toMatch(/para göndermem/);
+    expect(await fail('Ücret iadesi yılda eksi bir kez olsun')).toMatch(/eksi olamaz/);
+    expect(await fail('Tek seferde en fazla 5000 TL ücret iadesi yapılabilsin')).toMatch(/kat/);
+  });
+
+  it('a value the sentence never said is refused (voice reading check)', async () => {
+    const s = startOpsSession({ bankId: 'bogazici', speaker: 'Zeynep' });
+    s.transcript.push({ role: 'user', text: 'itiraz süresini biraz uzatalım', at: '' });
+    const r: any = await handleOpsTool(s.id, 'propose_policy_change', {
+      path: 'policy.dispute.maxAgeDays',
+      value: '200',
+      quote: 'itiraz süresi 200 gün olsun'
+    });
+    expect(r.error).toMatch(/cümlede bu değer geçmiyor/);
+    s.transcript.push({ role: 'user', text: 'itiraz süresi yüz seksen gün olsun', at: '' });
+    const ok: any = await handleOpsTool(s.id, 'propose_policy_change', {
+      path: 'policy.dispute.maxAgeDays',
+      value: '180',
+      quote: 'itiraz süresi yüz seksen gün olsun'
+    });
+    expect(ok.status).toBe('gated');
+  });
+
+  it('the trigger-phrase chip gates green on a clean scenario customer, even after a demo froze the card', async () => {
+    const { startCall: sc } = await import('@/platform/runtime/calls');
+    setActiveBank('bogazici');
+    const cust = getBank('bogazici').demoCustomers[0];
+    const call = await sc({ customerId: cust.id, channel: 'web', mode: 'ptt' });
+    const card = (await getAdapter('bogazici').listCards(cust.id))[0];
+    await getAdapter('bogazici').setCardStatus(card.id, 'frozen', 'demo');
+    void call;
+    const c = await read('"basına gideceğim" diyen müşteriyi direkt temsilciye aktar.');
+    const ev = await evaluateChange(c.id);
+    expect(ev.gate!.generated.every((g) => g.passed)).toBe(true);
+    expect(ev.status).toBe('gated');
+  });
+
+  it('four eyes: the speaker cannot approve their own rule', async () => {
+    const c = await read('Kartla ilgili itiraz süresi 150 gün olsun.');
+    await evaluateChange(c.id);
+    expect(() => approveChange(c.id, 'Zeynep Arslan')).toThrow(/Four eyes/);
+    expect(approveChange(c.id, 'Selin Kaya · Test ekibi').status).toBe('approved');
   });
 });

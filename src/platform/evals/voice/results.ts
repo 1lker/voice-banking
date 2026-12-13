@@ -1,6 +1,7 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadRecording, saveRecording } from '../../audit/recordings';
 import pinnedFixture from './fixtures/pinned.json';
 import type { EvalIntent, RoundTripCase, V2VRun, VoiceIntentSummary, VoiceJob } from './types';
 
@@ -32,12 +33,83 @@ export function voiceStore(): Store {
   return (g.__vbVoiceEvals ??= load());
 }
 
-export function recording(id: string): Buffer | null {
+/** Recording bytes: this process, then GCS (survives redeploys), then a pinned fixture in public/. */
+export async function recording(id: string): Promise<Buffer | null> {
   const s = voiceStore();
   const mem = s.recordings.get(id);
   if (mem) return mem;
+  const run = s.v2v.find((r) => r.id === id);
+  if (run && !run.pinned) {
+    const stored = await loadRecording(`voice-evals-${run.bankId}`, id, 'audio/wav');
+    if (stored) return stored.bytes;
+  }
   const file = path.join(PINNED_AUDIO, `${id.replace(/[^\w-]/g, '')}.wav`);
   return fs.existsSync(file) ? fs.readFileSync(file) : null;
+}
+
+/* ------------- persistence: results JSON + WAVs in GCS when GCS_BUCKET is set ------------- */
+
+const STATE_OBJECT = 'voice-evals/state.json';
+const gcs = globalThis as unknown as {
+  __vbVoiceGcs?: Promise<any>;
+  __vbVoiceHydrated?: Promise<void>;
+};
+
+function bucket(): Promise<any> | null {
+  if (!process.env.GCS_BUCKET) return null;
+  gcs.__vbVoiceGcs ??= import('@google-cloud/storage').then(({ Storage }) =>
+    new Storage().bucket(process.env.GCS_BUCKET!)
+  );
+  return gcs.__vbVoiceGcs;
+}
+
+/** Load results saved by an earlier process (once). Never throws. */
+export function hydrateVoiceResults(): Promise<void> {
+  gcs.__vbVoiceHydrated ??= (async () => {
+    const b = bucket();
+    if (!b) return;
+    try {
+      const f = (await b).file(STATE_OBJECT);
+      const [exists] = await f.exists();
+      if (!exists) return;
+      const [data] = await f.download();
+      const saved = JSON.parse(data.toString()) as { roundtrip?: RoundTripCase[]; v2v?: V2VRun[] };
+      const s = voiceStore();
+      for (const c of saved.roundtrip ?? []) if (!s.roundtrip.has(c.id)) s.roundtrip.set(c.id, c);
+      const have = new Set(s.v2v.map((r) => r.id));
+      s.v2v.push(...(saved.v2v ?? []).filter((r) => !have.has(r.id)));
+    } catch (e) {
+      console.warn('[voice-evals] GCS hydrate failed', e instanceof Error ? e.message : e);
+    }
+  })();
+  return gcs.__vbVoiceHydrated;
+}
+
+/** Save results (and a new recording) so they survive a redeploy. Never throws. */
+export async function persistVoiceResults(newRecording?: {
+  bankId: string;
+  id: string;
+  wav: Buffer;
+}) {
+  const b = bucket();
+  if (!b) return;
+  try {
+    if (newRecording)
+      await saveRecording(
+        `voice-evals-${newRecording.bankId}`,
+        newRecording.id,
+        newRecording.wav,
+        'audio/wav'
+      );
+    const s = voiceStore();
+    const body = JSON.stringify({
+      roundtrip: [...s.roundtrip.values()],
+      v2v: s.v2v.filter((r) => !r.pinned)
+    });
+    await (await b).file(STATE_OBJECT).save(body, { contentType: 'application/json' });
+  } catch (e) {
+    console.warn('[voice-evals] GCS persist failed', e instanceof Error ? e.message : e);
+  }
 }
 
 /** Latest result per scenario wins. */

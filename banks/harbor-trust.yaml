@@ -16,7 +16,7 @@ core:
   adapter: us-rest-core          # src/platform/adapters/us-core
 
 voice:
-  provider: openai-realtime     # TEMP (2026-12-13 17:20): ElevenLabs account out of credits; switch back to elevenlabs once the new key is live
+  provider: elevenlabs          # default voice everywhere (ilker 2026-12-13); ?provider=openai|gemini on /call
   model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: cedar
   costPerMinuteUsd: 0.06
@@ -39,7 +39,7 @@ voice:
     preambles: true              # short "let me check" line before tool calls
     naturalness: natural         # clean | light | natural: fillers ("şey", "hmm"), breaths, backchannels
     gemini: { model: gemini-4-live, voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
-    elevenlabs: { gender: male, llm: gemini-3.8-flash, ttsModel: eleven_v4_turbo, turnEagerness: normal }
+    elevenlabs: { gender: male, voiceByLang: { tr: Q5n6GDIjpN0pLOlycRFT, en: UgBBYS2sOqTuMpoF3BR0 }, llm: gemini-3.8-flash, ttsModel: eleven_v4_turbo, turnEagerness: normal }
 
 persona:
   name: Riley

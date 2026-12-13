@@ -37,6 +37,8 @@ export interface Transcript {
   turns: { role: 'agent' | 'customer'; text: string }[];
   /** 'call' = historical recording; 'bank_scenario' = labelled synthetic call from the bank's test team. */
   source?: 'call' | 'bank_scenario';
+  /** IVR path and failure reason that came with the call. */
+  ivr?: IvrContext;
 }
 
 /** One CRM call-reason (disposition) code with its monthly volume. */
@@ -207,6 +209,7 @@ export interface ShadowCase {
   humanDeviation: boolean;
   explanation: string;
   source?: 'call' | 'bank_scenario';
+  ivr?: IvrContext;
 }
 
 export interface IntentReport {
@@ -307,6 +310,7 @@ export interface StudioState {
   callLink: string | null;
   receipt: DeploymentReceipt | null;
   signoffs: Record<string, Signoff>;
+  scenarios: Scenario[];
   samples: { id: string; name: string; logo?: string; note: string }[];
 }
 
@@ -317,4 +321,44 @@ export interface Signoff {
   status: 'approved' | 'changes_requested';
   comment: string;
   at: string;
+}
+
+/** What the IVR knew when it handed the call to the agent tier. */
+export interface IvrContext {
+  /** Keys pressed, e.g. "1>2>1". */
+  path: string;
+  /** Menu prompts along the path. */
+  labels: string[];
+  reasonCode: string;
+  /** Why self-service could not finish the call. */
+  failure: string;
+}
+
+export type ScenarioReview = 'pending' | 'approved' | 'edited' | 'rejected';
+
+/**
+ * One test scenario in the bank co-evaluation loop: generated from the sources
+ * or provided by the bank's test team, reviewed by the bank, then run.
+ */
+export interface Scenario {
+  id: string;
+  origin: 'bank' | 'generated';
+  intent: IntentKey | 'out_of_scope';
+  customerId: string;
+  customerName?: string;
+  language: 'tr' | 'en';
+  says: string;
+  amount?: number;
+  ageDays?: number;
+  feeCode?: string;
+  priorWaivers?: number;
+  expected: Decision;
+  /** The compiled rule the expectation tests, when there is one. */
+  rule?: string;
+  /** Generator rationale or the bank's note. */
+  why: string;
+  /** Where it came from: CRM codes, policy fields, documents. */
+  sources: string[];
+  ivr?: IvrContext;
+  review: { status: ScenarioReview; reviewer?: string; comment?: string; at?: string };
 }

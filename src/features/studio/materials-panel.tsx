@@ -44,6 +44,9 @@ const INVENTORY: Kind[] = [
   'sandbox'
 ];
 
+/** Kinds the bank publishes itself (linked to their URLs); the rest come from the bank's systems. */
+const PUBLIC_KINDS = new Set<string>(['procedure', 'kb']);
+
 const WITHHELD_NOTE = 'Withheld by the bank (KVKK); shadow mode reads live calls in place';
 const ASK_PREVIEW = 8;
 
@@ -179,6 +182,11 @@ function SourceTile({ item, onOpen }: { item: SourceInventoryItem; onOpen: () =>
             </span>
           </span>
         )}
+        {!empty && !withheld && (
+          <span className='text-muted-foreground block text-[10px] tracking-wide uppercase'>
+            {PUBLIC_KINDS.has(item.kind) ? 'Public document' : 'From the bank'}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -251,6 +259,16 @@ function Perimeter({
   );
 }
 
+/** Honest provenance note for the demo bundles, kept small. */
+function DemoFootnote() {
+  return (
+    <p className='text-muted-foreground text-[11px]'>
+      Public documents link to the bank&apos;s own pages. Sources marked &quot;From the bank&quot;
+      were prepared for this demo in the bank&apos;s formats.
+    </p>
+  );
+}
+
 function AskBankCard({ items }: { items: string[] }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, ASK_PREVIEW);
@@ -261,8 +279,8 @@ function AskBankCard({ items }: { items: string[] }) {
         Ask the bank: not in the documents
       </div>
       <p className='text-muted-foreground mt-0.5 text-xs'>
-        Limits and rules the sources do not state. The agent hands these to a human until the bank
-        answers.
+        Limits and rules the sources do not state, written to the bank in its own language. The
+        agent hands these to a human until the bank answers.
       </p>
       {items.length === 0 ? (
         <div className='text-muted-foreground mt-3 text-sm'>Nothing flagged.</div>
@@ -365,6 +383,7 @@ export function MaterialsPanel({
           >
             <Icons.eye className='size-3.5' /> Browse all {files.length} files
           </Button>
+          <DemoFootnote />
         </div>
         <AskBankCard items={askBank} />
       </CardContent>

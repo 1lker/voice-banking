@@ -122,7 +122,7 @@ export function CatalogEvalCard({ report, total }: { report: EvalReport; total?:
     <Card>
       <CardHeader>
         <SectionTitle
-          n={3}
+          n={4}
           title='Routing at catalog scale'
           description={
             <>

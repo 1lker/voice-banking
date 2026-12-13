@@ -23,6 +23,7 @@ import { CatalogEvalCard } from './catalog-panel';
 import { EvalPanel } from './eval-panel';
 import { MaterialsPanel } from './materials-panel';
 import { ReceiptPanel } from './receipt-panel';
+import { ScenariosPanel } from './scenarios-panel';
 import { DeployBanner, RolloutPanel } from './rollout-panel';
 import {
   useCompile,
@@ -36,6 +37,11 @@ import {
 const STEPS = [
   { id: 'studio-materials', title: 'Sources', sub: 'What the bank can share' },
   { id: 'studio-compile', title: 'Compile', sub: 'Bank pack + adapter' },
+  {
+    id: 'studio-scenarios',
+    title: 'Scenarios',
+    sub: 'Reviewed by bank QA'
+  },
   { id: 'studio-evaluate', title: 'Evaluate', sub: 'Evals + shadow mode' },
   {
     id: 'studio-deploy',
@@ -52,15 +58,21 @@ function scrollTo(id: string) {
 }
 
 function Stepper({ state, busyIndex }: { state: StudioState | undefined; busyIndex: number }) {
-  const done = [!!state, !!state?.pack, !!state?.report, !!state?.deployed];
+  const scenarios = state?.scenarios ?? [];
+  const scenariosDone =
+    scenarios.some((s) => s.origin === 'generated') &&
+    !scenarios.some((s) => s.review.status === 'pending');
+  const done = [!!state, !!state?.pack, scenariosDone, !!state?.report, !!state?.deployed];
+  // Scenarios are optional on the way to evals: evals only need a compiled pack.
+  const needs = [-1, 0, 1, 1, 3];
   const current = done.findIndex((d) => !d);
   return (
-    <ol className='bg-card grid grid-cols-2 gap-2 rounded-xl border p-2 md:grid-cols-4'>
+    <ol className='bg-card grid grid-cols-2 gap-2 rounded-xl border p-2 md:grid-cols-5'>
       {STEPS.map((s, i) => {
         const isDone = done[i];
         const isBusy = busyIndex === i;
         const isCurrent = !isDone && i === current;
-        const reachable = i === 0 || done[i - 1];
+        const reachable = needs[i] === -1 || done[needs[i]];
         return (
           <li key={s.id}>
             <button
@@ -141,6 +153,7 @@ function LockedHint({ n, title, text }: { n: number; title: string; text: string
 const HASH_TO_SECTION: Record<string, string> = {
   sources: 'studio-materials',
   compile: 'studio-compile',
+  scenarios: 'studio-scenarios',
   evals: 'studio-evaluate',
   shadow: 'studio-evaluate',
   live: 'studio-deploy'
@@ -168,7 +181,7 @@ export function StudioView() {
   const deploy = useDeploy();
 
   const compiling = compile.isPending || run.running;
-  const busyIndex = compiling ? 1 : evaluate.isPending ? 2 : deploy.isPending ? 3 : -1;
+  const busyIndex = compiling ? 1 : evaluate.isPending ? 3 : deploy.isPending ? 4 : -1;
 
   return (
     <div className='flex flex-col gap-4'>
@@ -221,6 +234,18 @@ export function StudioView() {
             )}
           </section>
 
+          <section id='studio-scenarios' className='scroll-mt-20'>
+            {state.pack ? (
+              <ScenariosPanel state={state} />
+            ) : (
+              <LockedHint
+                n={3}
+                title='Scenarios & bank QA'
+                text='Once the pack is compiled, generate test scenarios from the sources for the bank’s test team to review.'
+              />
+            )}
+          </section>
+
           <section id='studio-evaluate' className='flex scroll-mt-20 flex-col gap-4'>
             {state.pack && state.report ? (
               <EvalPanel
@@ -245,7 +270,7 @@ export function StudioView() {
               </Card>
             ) : (
               <LockedHint
-                n={3}
+                n={4}
                 title='Evaluate'
                 text='Run evals and shadow mode once the bank pack is compiled.'
               />
@@ -269,7 +294,7 @@ export function StudioView() {
               </>
             ) : (
               <LockedHint
-                n={4}
+                n={5}
                 title='Deploy & roll out'
                 text='Deploy once the evaluation report is in, then the bank test team signs off each intent for live.'
               />

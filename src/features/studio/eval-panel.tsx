@@ -72,7 +72,7 @@ export function EvalPanel({
     <Card>
       <CardHeader>
         <SectionTitle
-          n={3}
+          n={4}
           title='Evaluate: eval suite + shadow mode'
           description={
             <>

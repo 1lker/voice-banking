@@ -105,14 +105,17 @@ function SignoffPill({ signoff }: { signoff: Signoff | undefined }) {
 }
 
 /** The bank's test team reviews one intent: approve for live, or request changes. */
-function SignoffControl({
+export function SignoffControl({
   intent,
   label,
-  signoff
+  signoff,
+  cta
 }: {
   intent: IntentKey;
   label: string;
   signoff: Signoff | undefined;
+  /** Trigger label when the intent has no review yet. */
+  cta?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reviewer, setReviewer] = useState(signoff?.reviewer ?? 'Bank QA');
@@ -133,8 +136,10 @@ function SignoffControl({
     <div className='flex items-center gap-2'>
       <SignoffPill signoff={signoff} />
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger render={<Button variant='ghost' size='xs' />}>
-          {signoff ? 'Update' : 'Review'}
+        <PopoverTrigger
+          render={<Button variant={cta && !signoff ? 'outline' : 'ghost'} size='xs' />}
+        >
+          {signoff ? 'Update' : (cta ?? 'Review')}
         </PopoverTrigger>
         <PopoverContent align='start' className='w-80'>
           <PopoverHeader>
@@ -225,7 +230,7 @@ export function RolloutPanel({ state }: { state: StudioState }) {
     <Card>
       <CardHeader>
         <SectionTitle
-          n={4}
+          n={5}
           title='Roll out, intent by intent'
           description={
             <>

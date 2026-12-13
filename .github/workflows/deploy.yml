@@ -73,7 +73,7 @@ jobs:
           region: ${{ env.REGION }}
           image: ${{ env.IMAGE }}:${{ github.sha }}
           flags: >-
-            --allow-unauthenticated
+            --no-invoker-iam-check
             --port=8080
             --cpu=1
             --memory=512Mi

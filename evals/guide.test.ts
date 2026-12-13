@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { navGroups } from '@/config/nav-config';
 import { GROUPS } from '@/features/guide/guide-view';
 import { PAGE_EXTRAS } from '@/features/guide/extras';
+import { GROUPS_TR, GUIDE_TR } from '@/features/guide/guide-tr';
 
 // The Page guide must cover every page in the sidebar, so it stays current
 // when a page is added.
@@ -20,5 +21,18 @@ describe('page guide', () => {
     expect(x?.plain.length).toBeGreaterThan(10);
     expect(x?.data.length).toBeGreaterThan(0);
     expect(x?.demo.length).toBeGreaterThan(20);
+  });
+  // The EN/TR toggle: every guide entry has a Turkish version of the same shape.
+  const pages = GROUPS.flatMap((g) => g.pages);
+  it.each(pages.map((p) => p.url))('%s has a Turkish version', (url) => {
+    const p = pages.find((x) => x.url === url)!;
+    const tr = GUIDE_TR[url];
+    expect(tr).toBeDefined();
+    expect(tr.use.length).toBe(p.use.length);
+    expect(Boolean(tr.watch)).toBe(Boolean(p.watch));
+    expect(tr.data.length).toBe(PAGE_EXTRAS[url]?.data.length);
+  });
+  it('every guide section has a Turkish title', () => {
+    for (const g of GROUPS) expect(GROUPS_TR[g.label]).toBeDefined();
   });
 });

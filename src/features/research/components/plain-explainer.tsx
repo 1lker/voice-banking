@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { FlywheelView } from '@/platform/studio/flywheel-types';
 import { humanTotal } from '@/platform/studio/flywheel-types';
+import { useT } from '../lang';
 
 /**
  * The whole product in one minute, in plain words, for the top of every
@@ -16,26 +17,52 @@ async function fetchFlywheel(): Promise<FlywheelView> {
   return r.json();
 }
 
-const PIPE = [
-  { t: 'Bank documents', d: 'test scenarios, procedures, fee tables, API spec' },
-  { t: 'Compiler', d: 'reads them and writes the settings' },
-  { t: 'Bank pack', d: 'one settings file for this bank' },
-  { t: 'Tests + replay', d: 'every scenario, decided without acting' },
-  { t: 'Live', d: 'one call reason at a time' }
+type Tr = (en: string, tr: string) => string;
+const pipe = (t: Tr) => [
+  {
+    t: t('Bank documents', 'Banka dokümanları'),
+    d: t(
+      'test scenarios, procedures, fee tables, API spec',
+      'test senaryoları, prosedürler, ücret tabloları, API şeması'
+    )
+  },
+  {
+    t: t('Compiler', 'Compiler'),
+    d: t('reads them and writes the settings', 'okur ve ayarları yazar')
+  },
+  { t: 'Bank pack', d: t('one settings file for this bank', 'bu bankaya ait tek ayar dosyası') },
+  {
+    t: t('Tests + replay', 'Testler + replay'),
+    d: t('every scenario, decided without acting', 'her senaryo, aksiyon almadan karar verilerek')
+  },
+  { t: t('Live', 'Canlı'), d: t('one call reason at a time', 'her seferinde bir arama nedeni') }
 ];
 
-const LAYERS = [
+const layers = (t: Tr) => [
   {
     t: 'Core',
-    who: 'same at every bank',
-    eg: 'block a card, open a dispute, never act without the customer’s yes'
+    who: t('same at every bank', 'her bankada aynı'),
+    eg: t(
+      'block a card, open a dispute, never act without the customer’s yes',
+      'kart bloke etmek, itiraz açmak, müşterinin onayı olmadan asla işlem yapmamak'
+    )
   },
   {
     t: 'Market pack',
-    who: 'shared by banks in one country (TR or US)',
-    eg: 'EFT / FAST, KVKK, fee types, how things are said'
+    who: t(
+      'shared by banks in one country (TR or US)',
+      'bir ülkedeki bankaların ortak paketi (TR ya da US)'
+    ),
+    eg: t(
+      'EFT / FAST, KVKK, fee types, how things are said',
+      'EFT / FAST, KVKK, ücret türleri, nasıl ifade edildiği'
+    )
   },
-  { t: 'Bank pack', who: 'only this bank', eg: 'its limits, its fees, its persona' }
+  {
+    t: 'Bank pack',
+    who: t('only this bank', 'yalnızca bu banka'),
+    eg: t('its limits, its fees, its persona', 'kendi limitleri, ücretleri, persona’sı')
+  }
 ];
 
 function Arrow() {
@@ -59,16 +86,21 @@ export function PlainExplainer() {
   const live = fw?.deployments.filter((d) => d.status === 'live') ?? [];
   const last = live.at(-1);
   const pack = fw?.marketPack;
+  const t = useT();
+  const PIPE = pipe(t);
+  const LAYERS = layers(t);
 
   return (
     <section className='space-y-6' aria-label='In one minute'>
       <div className='text-muted-foreground text-xs font-medium tracking-[0.2em] uppercase'>
-        In one minute
+        {t('In one minute', 'Bir dakikada')}
       </div>
 
       {/* 1. How one bank goes live */}
       <div className='bg-card space-y-3 rounded-xl border p-5'>
-        <p className='text-[15px] font-semibold'>How a bank goes live</p>
+        <p className='text-[15px] font-semibold'>
+          {t('How a bank goes live', 'Bir banka nasıl canlıya alınır')}
+        </p>
         <ol className='flex flex-col gap-2 md:flex-row md:items-stretch'>
           {PIPE.map((s, i) => (
             <li key={s.t} className='flex flex-1 gap-2 md:contents'>
@@ -82,29 +114,41 @@ export function PlainExplainer() {
           ))}
         </ol>
         <p className='text-sm leading-relaxed'>
-          The voice agent runs on the bank pack. <strong>The AI suggests; code decides.</strong>{' '}
-          Nothing touches money or a card unless the bank’s rules allow it and the customer says
-          yes.
+          {t('The voice agent runs on the bank pack.', 'Sesli agent bank pack üzerinde çalışır.')}{' '}
+          <strong>
+            {t('The AI suggests; code decides.', 'Yapay zekâ önerir; kod karar verir.')}
+          </strong>{' '}
+          {t(
+            'Nothing touches money or a card unless the bank’s rules allow it and the customer says yes.',
+            'Bankanın kuralları izin vermedikçe ve müşteri evet demedikçe paraya ya da karta hiçbir şey dokunmaz.'
+          )}
         </p>
       </div>
 
       {/* 2. Why the next bank is faster */}
       <div className='bg-card space-y-4 rounded-xl border p-5'>
-        <p className='text-[15px] font-semibold'>Why every bank makes the next one faster</p>
+        <p className='text-[15px] font-semibold'>
+          {t(
+            'Why every bank makes the next one faster',
+            'Neden her banka bir sonrakini hızlandırır'
+          )}
+        </p>
         <div className='grid gap-4 lg:grid-cols-3'>
           <div className='space-y-1.5'>
             <div className='text-muted-foreground text-[10px] tracking-wide uppercase'>
-              1 · We collect
+              {t('1 · We collect', '1 · Topluyoruz')}
             </div>
-            <p className='text-sm font-medium'>Approved decisions</p>
+            <p className='text-sm font-medium'>{t('Approved decisions', 'Onaylanmış kararlar')}</p>
             <p className='text-muted-foreground text-xs leading-relaxed'>
-              The bank’s test team approves scenarios and rules. Each approval is saved with who
-              approved it, at which bank, and when.
+              {t(
+                'The bank’s test team approves scenarios and rules. Each approval is saved with who approved it, at which bank, and when.',
+                'Bankanın test ekibi senaryoları ve kuralları onaylar. Her onay kimin, hangi bankada ve ne zaman onayladığıyla birlikte kaydedilir.'
+              )}
             </p>
           </div>
           <div className='space-y-1.5'>
             <div className='text-muted-foreground text-[10px] tracking-wide uppercase'>
-              2 · We sort them into three layers
+              {t('2 · We sort them into three layers', '2 · Üç katmana ayırıyoruz')}
             </div>
             <div className='space-y-1'>
               {LAYERS.map((l, i) => (
@@ -124,22 +168,31 @@ export function PlainExplainer() {
           </div>
           <div className='space-y-1.5'>
             <div className='text-muted-foreground text-[10px] tracking-wide uppercase'>
-              3 · The next bank reuses them
+              {t('3 · The next bank reuses them', '3 · Sonraki banka yeniden kullanır')}
             </div>
-            <p className='text-sm font-medium'>Matches arrive pre-approved</p>
+            <p className='text-sm font-medium'>
+              {t('Matches arrive pre-approved', 'Eşleşenler önceden onaylı gelir')}
+            </p>
             <p className='text-muted-foreground text-xs leading-relaxed'>
-              The next bank’s documents are compiled and compared with what is already approved.
-              Matches come pre-approved, so its test team only reviews the differences. Each bank
-              adds to the market pack, so the one after needs even fewer.
+              {t(
+                'The next bank’s documents are compiled and compared with what is already approved. Matches come pre-approved, so its test team only reviews the differences. Each bank adds to the market pack, so the one after needs even fewer.',
+                'Sonraki bankanın dokümanları derlenir ve zaten onaylanmış olanlarla karşılaştırılır. Eşleşenler önceden onaylı gelir; test ekibi yalnızca farkları inceler. Her banka market pack’e ekleme yapar, böylece bir sonrakine daha da az iş kalır.'
+              )}
             </p>
           </div>
         </div>
         <p className='text-muted-foreground border-t pt-3 text-xs leading-relaxed'>
           {!fw
-            ? 'Loading the deployment ledger…'
+            ? t('Loading the deployment ledger…', 'Kurulum kayıtları yükleniyor…')
             : last
-              ? `Measured on this server: ${live.length} ${live.length === 1 ? 'bank has' : 'banks have'} gone live through the Studio. The latest, ${last.bankName}, got ${last.human.scenariosInherited} scenarios pre-approved and needed ${humanTotal(last.human)} human decisions. The ${pack?.market ?? 'market'} pack holds ${pack?.templates.length ?? 0} approved scenarios.`
-              : 'No bank has gone live through the Studio on this server yet, so there is nothing to reuse yet. Deploy one in the Studio and the numbers appear here.'}
+              ? t(
+                  `Measured on this server: ${live.length} ${live.length === 1 ? 'bank has' : 'banks have'} gone live through the Studio. The latest, ${last.bankName}, got ${last.human.scenariosInherited} scenarios pre-approved and needed ${humanTotal(last.human)} human decisions. The ${pack?.market ?? 'market'} pack holds ${pack?.templates.length ?? 0} approved scenarios.`,
+                  `Bu sunucuda ölçülen: Studio üzerinden ${live.length} banka canlıya alındı. Sonuncusu ${last.bankName}: ${last.human.scenariosInherited} senaryo önceden onaylı geldi, ${humanTotal(last.human)} insan kararı gerekti. ${pack?.market ?? 'Market'} pack’inde ${pack?.templates.length ?? 0} onaylı senaryo var.`
+                )
+              : t(
+                  'No bank has gone live through the Studio on this server yet, so there is nothing to reuse yet. Deploy one in the Studio and the numbers appear here.',
+                  'Bu sunucuda henüz Studio üzerinden canlıya alınan banka yok, yani yeniden kullanılacak bir şey de yok. Studio’dan bir banka deploy edin, sayılar burada görünür.'
+                )}
         </p>
       </div>
     </section>

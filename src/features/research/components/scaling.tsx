@@ -183,7 +183,7 @@ export function RouterDiagram({ live }: { live: LiveFacts }) {
         <div className='font-semibold'>Fast intent router</div>
         <div className='text-muted-foreground'>
           {cat
-            ? `TF-IDF over ${cat.intents.toLocaleString('en-US')} intents in ${cat.domains} domains; top-1 ${(cat.routing.top1 * 100).toFixed(0)}%, top-3 ${(cat.routing.top3 * 100).toFixed(0)}% on held-out phrasings, ${cat.routing.avgQueryMs < 1 ? `${Math.round(cat.routing.avgQueryMs * 1000)} µs` : `${cat.routing.avgQueryMs.toFixed(1)} ms`} per query`
+            ? `TF-IDF over ${cat.intents.toLocaleString('en-US')} intents in ${cat.domains} domains; top-1 ${(cat.routing.top1 * 100).toFixed(0)}%, top-3 ${(cat.routing.top3 * 100).toFixed(0)}% on held-out synthetic phrasings (generated test sentences, not real calls), ${cat.routing.avgQueryMs < 1 ? `${Math.round(cat.routing.avgQueryMs * 1000)} µs` : `${cat.routing.avgQueryMs.toFixed(1)} ms`} per query`
             : 'in-process index over the bank’s catalog'}
           . A fine-tuned classifier can take this slot behind the same interface.
         </div>

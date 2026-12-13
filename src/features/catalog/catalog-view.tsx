@@ -199,7 +199,8 @@ export function CatalogView() {
                 </div>
               )}
               {hits.hits.map((h, i) => (
-                <div
+                <button
+                  type='button'
                   key={h.id}
                   onClick={() => setOpenId(h.id)}
                   className={cn(
@@ -214,7 +215,7 @@ export function CatalogView() {
                   <span className={cn('rounded px-2 py-0.5 text-xs', STATUS_STYLE[h.status])}>
                     {h.status}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -373,6 +374,12 @@ export function CatalogView() {
         lang={lang}
         version={ver}
         onClose={() => setOpenId(null)}
+        onTry={(text) => {
+          setOpenId(null);
+          setProbe(text);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onStatus={(id, st) => void setIntent(id, st).then(() => setVer((v) => v + 1))}
       />
     </div>
   );

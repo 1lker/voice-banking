@@ -86,13 +86,17 @@ export function IntentDetail({
   intentId,
   lang,
   onClose,
-  version
+  version,
+  onTry,
+  onStatus
 }: {
   bankId?: string;
   intentId: string | null;
   lang: 'tr' | 'en';
   onClose: () => void;
   version?: number;
+  onTry?: (text: string) => void;
+  onStatus?: (id: string, s: Status) => void;
 }) {
   const [d, setD] = useState<Detail | null>(null);
   useEffect(() => {
@@ -117,7 +121,27 @@ export function IntentDetail({
         {it && d && (
           <div className='flex flex-col gap-5 px-4 pb-6'>
             <div className='flex flex-wrap items-center gap-2 text-xs'>
-              <Pill s={it.status} />
+              {onStatus ? (
+                <div className='inline-flex overflow-hidden rounded-md border'>
+                  {(['live', 'shadow', 'off'] as Status[]).map((st) => (
+                    <button
+                      key={st}
+                      type='button'
+                      onClick={() => onStatus(it.id, st)}
+                      className={cn(
+                        'px-2.5 py-1 text-xs capitalize',
+                        it.status === st
+                          ? STATUS_STYLE[st] + ' font-semibold'
+                          : 'text-muted-foreground hover:bg-muted'
+                      )}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Pill s={it.status} />
+              )}
               <Badge variant='outline'>{lbl(it.domainLabel) || it.domain}</Badge>
               <Badge variant='outline'>{it.capability}</Badge>
               <span className={cn('capitalize', it.risk === 'high' && 'text-destructive')}>
@@ -128,8 +152,15 @@ export function IntentDetail({
             <Section title='What the customer says'>
               <ul className='flex flex-col gap-1'>
                 {it.examples.map((e) => (
-                  <li key={e} className='rounded-md border px-3 py-1.5 italic'>
-                    “{e}”
+                  <li key={e}>
+                    <button
+                      type='button'
+                      title='Try this phrasing in the router'
+                      onClick={() => onTry?.(e)}
+                      className='hover:bg-muted/50 w-full rounded-md border px-3 py-1.5 text-left italic'
+                    >
+                      “{e}”
+                    </button>
                   </li>
                 ))}
               </ul>

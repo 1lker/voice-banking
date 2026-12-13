@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { rt } from '../runtime/state';
-import { buildIndex, query, routingAccuracy, type RouterIndex } from './router';
+import { buildIndex, query, type RouterIndex } from './router';
 import { allIntents, IntentCatalogSchema, type Intent, type IntentCatalog } from './schema';
 import { seedCatalog } from './seed';
 
@@ -13,7 +13,6 @@ interface Entry {
   catalog: IntentCatalog;
   index: RouterIndex;
   byId: Map<string, Intent & { domain: string }>;
-  accuracy?: ReturnType<typeof routingAccuracy>;
 }
 const g = globalThis as unknown as {
   __vbCatalogs?: Map<string, Entry>;
@@ -95,10 +94,4 @@ export function routeUtterance(target: string | IntentCatalog, text: string, k =
   const hits = query(e.index, text, k);
   const ms = +(performance.now() - t0).toFixed(2);
   return { ms, hits: hits.map((h) => ({ ...h, intent: e.byId.get(h.intentId)! })) };
-}
-
-/** Held-out routing accuracy, computed once per catalog build (it runs ~1000 queries, so never per request). */
-export function getRoutingAccuracy(bankId: string) {
-  const e = getCatalogEntry(bankId);
-  return (e.accuracy ??= routingAccuracy(e.catalog));
 }

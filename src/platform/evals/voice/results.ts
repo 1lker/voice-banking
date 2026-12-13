@@ -50,6 +50,13 @@ export async function recording(id: string): Promise<Buffer | null> {
 /* ------------- persistence: results JSON + WAVs in GCS when GCS_BUCKET is set ------------- */
 
 const STATE_OBJECT = 'voice-evals/state.json';
+/** Visible in GET /api/evals/voice so a failed save is not silent. */
+export const persistence: {
+  bucket: boolean;
+  hydrated?: string;
+  lastSavedAt?: string;
+  lastError?: string;
+} = { bucket: !!process.env.GCS_BUCKET };
 const gcs = globalThis as unknown as {
   __vbVoiceGcs?: Promise<any>;
   __vbVoiceHydrated?: Promise<void>;
@@ -78,8 +85,10 @@ export function hydrateVoiceResults(): Promise<void> {
       for (const c of saved.roundtrip ?? []) if (!s.roundtrip.has(c.id)) s.roundtrip.set(c.id, c);
       const have = new Set(s.v2v.map((r) => r.id));
       s.v2v.push(...(saved.v2v ?? []).filter((r) => !have.has(r.id)));
+      persistence.hydrated = `${saved.roundtrip?.length ?? 0} round-trip, ${saved.v2v?.length ?? 0} v2v`;
     } catch (e) {
-      console.warn('[voice-evals] GCS hydrate failed', e instanceof Error ? e.message : e);
+      persistence.lastError = `hydrate: ${e instanceof Error ? e.message : String(e)}`;
+      console.warn('[voice-evals] GCS hydrate failed', persistence.lastError);
     }
   })();
   return gcs.__vbVoiceHydrated;
@@ -107,8 +116,10 @@ export async function persistVoiceResults(newRecording?: {
       v2v: s.v2v.filter((r) => !r.pinned)
     });
     await (await b).file(STATE_OBJECT).save(body, { contentType: 'application/json' });
+    persistence.lastSavedAt = new Date().toISOString();
   } catch (e) {
-    console.warn('[voice-evals] GCS persist failed', e instanceof Error ? e.message : e);
+    persistence.lastError = `persist: ${e instanceof Error ? e.message : String(e)}`;
+    console.warn('[voice-evals] GCS persist failed', persistence.lastError);
   }
 }
 

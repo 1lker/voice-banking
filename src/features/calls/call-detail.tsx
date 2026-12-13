@@ -131,6 +131,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+/** Calls stored before the demo banks were renamed still carry the old ids. */
+const RETIRED_BANKS: Record<string, string> = {
+  bogazici: 'Boğaziçi Bank',
+  harbor: 'Harbor Trust Bank'
+};
+
 export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
   const [detail, setDetail] = useState<Detail>(initial);
   const [audioKey, setAudioKey] = useState(0);
@@ -173,7 +179,10 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
 
   const timeline = useMemo(() => buildTimeline(call, events), [call, events]);
   const cost = callCost(call);
-  const bankName = banks?.banks.find((b) => b.id === call.bankId)?.name ?? call.bankId;
+  const bankName =
+    banks?.banks.find((b) => b.id === call.bankId)?.name ??
+    RETIRED_BANKS[call.bankId] ??
+    call.bankId;
   const latencies = timeline.filter((r) => r.kind === 'latency').map((r) => r.ms);
   const avgLatency = latencies.length
     ? Math.round(latencies.reduce((s, x) => s + x, 0) / latencies.length)

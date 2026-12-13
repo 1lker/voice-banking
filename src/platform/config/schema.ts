@@ -10,6 +10,11 @@ const i18n = z.object({ tr: z.string().optional(), en: z.string().optional() });
 export const BankConfigSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** Host label this pack is served on: <subdomain>.<TENANT_BASE_DOMAIN>. Defaults to the bank id. */
+  subdomain: z
+    .string()
+    .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/, 'lowercase DNS label')
+    .optional(),
   country: z.enum(['TR', 'US']),
   currency: z.enum(['TRY', 'USD', 'EUR']),
   languages: z.array(z.enum(['tr', 'en'])).min(1),

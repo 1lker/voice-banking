@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useVoiceSession } from '@/platform/voice/use-voice-session';
+import { useAgentSession, type VoiceProvider } from '@/platform/voice/use-agent-session';
 import type { CallLang, CallPhase } from '../lib/types';
 import {
   haptic,
@@ -28,7 +28,8 @@ export function usePhoneCall({
   lang,
   region,
   customerId,
-  outboundHint
+  outboundHint,
+  provider = 'openai-realtime'
 }: {
   lang: CallLang;
   region: 'tr' | 'us';
@@ -36,8 +37,16 @@ export function usePhoneCall({
   customerId?: string;
   /** Opening-line instructions when the bank calls the customer. */
   outboundHint?: string;
+  /** Voice provider; OpenAI Realtime unless the pack or ?provider= says otherwise. */
+  provider?: VoiceProvider;
 }) {
-  const voice = useVoiceSession({ mode: 'hands-free', lang, channel: 'phone', customerId });
+  const voice = useAgentSession({
+    mode: 'hands-free',
+    lang,
+    channel: 'phone',
+    customerId,
+    provider
+  });
   // The voice hook returns a fresh object each render; effects read it via a ref.
   const voiceRef = useRef(voice);
 

@@ -2,6 +2,7 @@ import 'server-only';
 import type { CoreBankingAdapter } from '../adapters/types';
 import type { BankConfig } from '../config/schema';
 import { SCENARIOS, type Scenario } from '../evals/suite';
+import { voiceGate, voiceSummary } from '../evals/voice/results';
 import { rt, withIsolatedRuntime } from '../runtime/state';
 import type {
   BankPack,
@@ -231,6 +232,7 @@ export async function evaluatePack(
   const suite = await runCandidateSuite(pack.config, makeAdapter);
   const shadowCases = await replayShadow(pack, m, makeAdapter());
 
+  const voiceByIntent = voiceSummary(pack.config.id);
   const intents: IntentReport[] = pack.studio.intents.map((i) => {
     const sc = suite.filter(
       (r) => scenarioIntent(r.s.id) === i.key || scenarioIntent(r.s.id) === 'platform'
@@ -242,11 +244,14 @@ export async function evaluatePack(
     const policyAgreement = pct(cs.filter((c) => c.agree || c.humanDeviation).length);
     const intentAccuracy = pct(cs.filter((c) => c.agentIntent === c.humanIntent).length);
     const suiteOk = passed === sc.length;
-    const live =
+    const textLive =
       suiteOk &&
       cs.length >= SHADOW_GATE.minCalls &&
       policyAgreement >= SHADOW_GATE.minPolicyAgreement &&
       intentAccuracy >= SHADOW_GATE.minIntentAccuracy;
+    const vs = voiceByIntent[i.key];
+    const vg = voiceGate(vs);
+    const live = textLive && vg.ok;
     return {
       key: i.key,
       label: i.label,
@@ -256,14 +261,17 @@ export async function evaluatePack(
         failures: sc.filter((r) => !r.passed).map((r) => ({ id: r.s.id, error: r.error }))
       },
       shadow: { calls: cs.length, intentAccuracy, agreement, policyAgreement },
+      voice: { ...vs, ok: vg.ok, note: vg.note },
       recommendation: live ? 'live' : 'shadow',
       reason: !suiteOk
         ? `${sc.length - passed} suite scenario(s) failing`
         : cs.length < SHADOW_GATE.minCalls
           ? `Only ${cs.length} historical call(s); keep in shadow to collect evidence`
-          : !live
+          : !textLive
             ? `Shadow agreement ${Math.round(policyAgreement * 100)}% is below the ${Math.round(SHADOW_GATE.minPolicyAgreement * 100)}% gate`
-            : `Suite green, ${Math.round(policyAgreement * 100)}% policy agreement on ${cs.length} calls`
+            : !vg.ok
+              ? `Voice gate failing (${vg.note})`
+              : `Suite green, ${Math.round(policyAgreement * 100)}% policy agreement on ${cs.length} calls; ${vg.note}`
     };
   });
 

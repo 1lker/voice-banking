@@ -32,7 +32,6 @@ const TOC = [
 export function MethodologyView() {
   const { data: live } = useQuery(researchQueries.live());
   const { data: code } = useQuery(researchQueries.codebase());
-  const { data: voiceApi } = useQuery(researchQueries.voice());
   const s = live?.shadow;
   const suitePassed = live?.suite.runs.filter((r) => r.passed).length ?? 0;
   const ready = s?.intents.filter((i) => i.recommendation === 'live').length;
@@ -107,14 +106,10 @@ export function MethodologyView() {
           n={2}
           title='Tiers and their latest results'
           caption='The bottom tier runs live on page load. Upper tiers show their latest committed run, or “pending” when none exists yet.'
-          source='/api/research/live, evals/results/*.json, /api/evals/voice'
+          source='/api/research/live → suite, voice eval store, traffic'
         >
           {live ? (
-            <EvalPyramid
-              live={live}
-              snapshots={code?.snapshots ?? []}
-              voiceApi={voiceApi ?? null}
-            />
+            <EvalPyramid live={live} snapshots={code?.snapshots ?? []} />
           ) : (
             <Skeleton h={340} />
           )}

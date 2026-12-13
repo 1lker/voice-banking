@@ -140,23 +140,10 @@ function snap(snaps: EvalSnapshot[], tier: string) {
   return s ? { passed: s.passed, total: s.total, ranAt: s.ranAt } : null;
 }
 
-/** Counts pass/fail in the voice-eval API payload without depending on its exact types. */
-function fromVoiceApi(v: unknown, key: 'roundtrip' | 'v2v') {
-  const arr = (v as Record<string, unknown> | null)?.[key];
-  if (!Array.isArray(arr) || !arr.length) return null;
-  const passed = arr.filter((x) => (x as { passed?: boolean })?.passed).length;
-  return { passed, total: arr.length };
-}
+const orNull = (x: { passed: number; total: number; lastRunAt: string | null }) =>
+  x.total ? { passed: x.passed, total: x.total, ranAt: x.lastRunAt ?? undefined } : null;
 
-export function EvalPyramid({
-  live,
-  snapshots,
-  voiceApi
-}: {
-  live: LiveFacts;
-  snapshots: EvalSnapshot[];
-  voiceApi: unknown;
-}) {
+export function EvalPyramid({ live, snapshots }: { live: LiveFacts; snapshots: EvalSnapshot[] }) {
   const suitePassed = live.suite.runs.filter((r) => r.passed).length;
   const tiers: Tier[] = [
     {
@@ -172,15 +159,17 @@ export function EvalPyramid({
       id: 'voice',
       title: 'Voice-to-voice',
       what: 'A synthetic caller speaks to the real realtime model over audio; checks tools, confirmations and latency',
-      status: snap(snapshots, 'voice') ?? fromVoiceApi(voiceApi, 'v2v'),
-      runner: 'voice eval layer'
+      status: orNull(live.voice.v2v) ?? snap(snapshots, 'voice'),
+      runner: live.voice.firstAudio
+        ? `simulated callers, LLM judge · first audio p50 ${ms(live.voice.firstAudio.p50)}`
+        : 'simulated callers, LLM judge · run from Quality & evals'
     },
     {
       id: 'tts',
       title: 'TTS → STT round trip',
       what: 'Agent speech is synthesized and transcribed back: are amounts, card digits and names intelligible?',
-      status: snap(snapshots, 'tts_stt') ?? fromVoiceApi(voiceApi, 'roundtrip'),
-      runner: 'voice eval layer'
+      status: orNull(live.voice.roundtrip) ?? snap(snapshots, 'tts_stt'),
+      runner: 'amounts, card digits, dates through speech · run from Quality & evals'
     },
     {
       id: 'text',

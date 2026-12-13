@@ -109,6 +109,19 @@ export interface LiveFacts {
   /** In-process micro-benchmark of the server tool path (validate → prepare → policy → execute) on the simulated core. */
   toolPath: { read: Dist };
   shadow: ShadowFact | null;
+  /** Voice eval layers (TTS→STT round trip, voice-to-voice), from the voice eval store on this server. */
+  voice: {
+    roundtrip: { passed: number; total: number; lastRunAt: string | null };
+    v2v: { passed: number; total: number; lastRunAt: string | null; pinned: number };
+    /** Agent turns in voice-to-voice runs: caller audio committed → agent first audio (server-side, no VAD wait). */
+    firstAudio: Dist | null;
+    toolMs: Dist | null;
+  };
+  /** Blind A/B votes from the Voice lab on this server. */
+  voiceLab: {
+    total: number;
+    candidates: { id: string; label: string; wins: number; losses: number }[];
+  };
   gate: { minCalls: number; minPolicyAgreement: number; minIntentAccuracy: number };
   pipeline: {
     compiled: boolean;

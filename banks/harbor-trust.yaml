@@ -2,6 +2,7 @@
 # Same platform code as Boğaziçi; only this file and the adapter differ.
 id: harbor
 name: Harbor Trust Bank
+subdomain: harbor
 country: US
 currency: USD
 languages: [en, tr]
@@ -35,7 +36,7 @@ voice:
       model: gpt-live-transcribe  # low latency, supports keywords
       keywords: [Harbor Trust, Riley, Zelle, ACH, routing number]
     preambles: true              # short "let me check" line before tool calls
-    gemini: { voice: Puck, silenceMs: 600 }
+    gemini: { voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
 
 persona:
   name: Riley

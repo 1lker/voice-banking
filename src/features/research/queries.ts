@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { fetchCodebaseFacts, fetchLiveFacts, fetchVoiceEvals } from './api/service';
+import { fetchCodebaseFacts, fetchLiveFacts } from './api/service';
 
 export const researchQueries = {
   live: () =>
@@ -13,12 +13,5 @@ export const researchQueries = {
       queryKey: ['research', 'codebase'],
       queryFn: fetchCodebaseFacts,
       staleTime: Infinity
-    }),
-  voice: () =>
-    queryOptions({
-      queryKey: ['research', 'voice'],
-      queryFn: fetchVoiceEvals,
-      refetchInterval: 60_000,
-      retry: false
     })
 };

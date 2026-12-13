@@ -1,0 +1,295 @@
+import 'server-only';
+import WebSocket from 'ws';
+import { b64ToPcm, concat, durationMs, monoWav } from '../evals/voice/audio';
+import { transcribe } from '../evals/voice/openai';
+import { RealtimeSession } from '../evals/voice/realtime';
+import { GEMINI_DEFAULT_MODEL } from './gemini-setup';
+
+/**
+ * Voice lab: the same banking lines spoken by each candidate voice, through the
+ * same speech-to-speech models the agent uses, so people can compare them blind.
+ * Measures time to first audio and an intelligibility round trip (an independent
+ * transcriber must hear the amounts and digits back).
+ */
+
+export type LabProvider = 'openai' | 'gemini';
+
+export interface LabCandidate {
+  id: string;
+  provider: LabProvider;
+  model: string;
+  voice: string;
+  label: string;
+}
+
+export const LAB_CANDIDATES: LabCandidate[] = [
+  {
+    id: 'oa-marin',
+    provider: 'openai',
+    model: 'gpt-realtime-2.1',
+    voice: 'marin',
+    label: 'OpenAI 2.1 · marin'
+  },
+  {
+    id: 'oa-cedar',
+    provider: 'openai',
+    model: 'gpt-realtime-2.1',
+    voice: 'cedar',
+    label: 'OpenAI 2.1 · cedar'
+  },
+  {
+    id: 'gm-sulafat',
+    provider: 'gemini',
+    model: GEMINI_DEFAULT_MODEL,
+    voice: 'Sulafat',
+    label: 'Gemini 3.8 Live · Sulafat'
+  },
+  {
+    id: 'gm-achird',
+    provider: 'gemini',
+    model: GEMINI_DEFAULT_MODEL,
+    voice: 'Achird',
+    label: 'Gemini 3.8 Live · Achird'
+  },
+  {
+    id: 'gm-kore',
+    provider: 'gemini',
+    model: GEMINI_DEFAULT_MODEL,
+    voice: 'Kore',
+    label: 'Gemini 3.8 Live · Kore'
+  },
+  {
+    id: 'gm-aoede',
+    provider: 'gemini',
+    model: GEMINI_DEFAULT_MODEL,
+    voice: 'Aoede',
+    label: 'Gemini 3.8 Live · Aoede'
+  }
+];
+
+export interface LabLine {
+  id: string;
+  lang: 'tr' | 'en';
+  text: string;
+  /** Words an independent transcriber must hear for the line to count as intelligible. */
+  mustHear: string[];
+}
+
+export const LAB_LINES: LabLine[] = [
+  {
+    id: 'tr-empathy',
+    lang: 'tr',
+    text: 'Ah, çok sıkıcı bir durum, geçmiş olsun. Hemen kartınızı kontrol ediyorum.',
+    mustHear: ['geçmiş olsun', 'kart']
+  },
+  {
+    id: 'tr-readback',
+    lang: 'tr',
+    text: 'Dün akşam Trendyol’dan bin sekiz yüz doksan dokuz lira tutarında bir harcama görüyorum. Bu harcamaya itiraz etmek istiyorsunuz, doğru mu?',
+    mustHear: ['trendyol', 'bin sekiz yüz doksan dokuz', 'itiraz']
+  },
+  {
+    id: 'tr-card',
+    lang: 'tr',
+    text: 'Sonu dört, iki, bir, yedi ile biten kartınızı şimdi dondurdum. Yeni kartınız üç iş günü içinde adresinize gelecek.',
+    mustHear: ['dört', 'iki', 'bir', 'yedi', 'dondurdum']
+  },
+  {
+    id: 'en-empathy',
+    lang: 'en',
+    text: "Oh no, I'm sorry to hear that. Let me pull up your card real quick.",
+    mustHear: ['sorry', 'card']
+  },
+  {
+    id: 'en-readback',
+    lang: 'en',
+    text: "I see a charge from Amazon last night for forty-nine dollars and ninety-nine cents. You'd like to dispute that one, right?",
+    mustHear: ['amazon', 'forty', 'nine', 'dispute']
+  }
+];
+
+export interface LabSample {
+  candidateId: string;
+  lineId: string;
+  ok: boolean;
+  error?: string;
+  wav?: Buffer;
+  firstAudioMs?: number;
+  durationMs?: number;
+  heard?: string;
+  intelligibility?: number;
+}
+
+const PERSONA = (lang: 'tr' | 'en') =>
+  lang === 'tr'
+    ? 'Sen Boğaziçi Bank müşteri temsilcisi Deniz’sin, telefonda konuşuyorsun. Sıcak, sakin, samimi ve doğal konuş; resmi yazı dili kullanma. Rakamları ve tutarları net ve yavaşça söyle.'
+    : 'You are Riley, a Harbor Trust Bank agent on a phone call. Warm, calm, friendly and natural; plain spoken. Say amounts and digits clearly and a little slower.';
+
+const SAY = (line: LabLine) =>
+  line.lang === 'tr'
+    ? `Şu cümleyi telefondaki müşteriye kendi doğal sesinle, kelimesi kelimesine söyle; hiçbir şey ekleme: «${line.text}»`
+    : `Say this to the caller on the phone in your natural voice, word for word, adding nothing: "${line.text}"`;
+
+async function speakOpenAI(c: LabCandidate, line: LabLine) {
+  const s = new RealtimeSession(c.model);
+  try {
+    await s.ready;
+    s.configure({ instructions: PERSONA(line.lang), voice: c.voice, language: line.lang });
+    s.addText('user', SAY(line));
+    const out = await s.respond();
+    return { audio: out.audio, firstAudioMs: out.firstAudioMs };
+  } finally {
+    s.close();
+  }
+}
+
+const GEMINI_WS =
+  'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+
+function speakGemini(c: LabCandidate, line: LabLine) {
+  const key = process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY;
+  if (!key) return Promise.reject(new Error('GOOGLE_AI_API_KEY is not set'));
+  return new Promise<{ audio: Int16Array; firstAudioMs?: number }>((resolve, reject) => {
+    const ws = new WebSocket(`${GEMINI_WS}?key=${encodeURIComponent(key)}`);
+    const chunks: Int16Array[] = [];
+    let sentAt = 0;
+    let firstAudioMs: number | undefined;
+    const timer = setTimeout(() => finish(new Error('gemini timed out')), 45000);
+    const finish = (err?: Error) => {
+      clearTimeout(timer);
+      try {
+        ws.close();
+      } catch {}
+      if (err && !chunks.length) reject(err);
+      else resolve({ audio: concat(chunks), firstAudioMs });
+    };
+    ws.on('open', () =>
+      ws.send(
+        JSON.stringify({
+          setup: {
+            model: `models/${c.model}`,
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: c.voice } } }
+            },
+            systemInstruction: {
+              parts: [
+                {
+                  text: `${PERSONA(line.lang)}\n\n${line.lang === 'tr' ? 'RESPOND IN TURKISH.' : 'RESPOND IN ENGLISH.'}`
+                }
+              ]
+            }
+          }
+        })
+      )
+    );
+    ws.on('message', (raw) => {
+      let m: any;
+      try {
+        m = JSON.parse(raw.toString());
+      } catch {
+        return;
+      }
+      if (m.setupComplete) {
+        sentAt = Date.now();
+        ws.send(
+          JSON.stringify({
+            clientContent: {
+              turns: [{ role: 'user', parts: [{ text: SAY(line) }] }],
+              turnComplete: true
+            }
+          })
+        );
+        return;
+      }
+      const sc = m.serverContent;
+      if (!sc) return;
+      for (const p of sc.modelTurn?.parts ?? []) {
+        const d = p.inlineData?.data;
+        if (d && String(p.inlineData?.mimeType ?? 'audio/pcm').startsWith('audio/')) {
+          firstAudioMs ??= Date.now() - sentAt;
+          chunks.push(b64ToPcm(d));
+        }
+      }
+      if (sc.turnComplete) finish();
+    });
+    ws.on('close', (code, reason) => {
+      if (code !== 1000 && !chunks.length)
+        finish(new Error(`gemini closed ${code} ${reason.toString().slice(0, 200)}`));
+      else finish();
+    });
+    ws.on('error', (e) => finish(e instanceof Error ? e : new Error(String(e))));
+  });
+}
+
+const norm = (s: string) =>
+  s
+    .toLocaleLowerCase('tr')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+    .replace(/\s+/g, ' ');
+
+export async function generateSample(candidateId: string, lineId: string): Promise<LabSample> {
+  const c = LAB_CANDIDATES.find((x) => x.id === candidateId);
+  const line = LAB_LINES.find((x) => x.id === lineId);
+  if (!c || !line) return { candidateId, lineId, ok: false, error: 'unknown candidate or line' };
+  try {
+    const out = c.provider === 'openai' ? await speakOpenAI(c, line) : await speakGemini(c, line);
+    if (!out.audio.length) throw new Error('no audio returned');
+    let heard: string | undefined;
+    let intelligibility: number | undefined;
+    try {
+      heard = await transcribe(out.audio, line.lang);
+      const h = norm(heard);
+      intelligibility =
+        line.mustHear.filter((w) => h.includes(norm(w).trim())).length / line.mustHear.length;
+    } catch {}
+    return {
+      candidateId,
+      lineId,
+      ok: true,
+      wav: monoWav(out.audio),
+      firstAudioMs: out.firstAudioMs,
+      durationMs: durationMs(out.audio),
+      heard,
+      intelligibility
+    };
+  } catch (e) {
+    return { candidateId, lineId, ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** In-memory cache so a page of 30 players doesn't regenerate on every play. */
+const g = globalThis as unknown as { __vbLab?: Map<string, Promise<LabSample>> };
+export function getSample(candidateId: string, lineId: string, fresh = false) {
+  const cache = (g.__vbLab ??= new Map());
+  const k = `${candidateId}:${lineId}`;
+  if (fresh || !cache.has(k)) {
+    const p = generateSample(candidateId, lineId);
+    cache.set(k, p);
+    // Do not cache failures.
+    void p.then((s) => {
+      if (!s.ok) cache.delete(k);
+    });
+  }
+  return cache.get(k)!;
+}
+
+export interface LabVote {
+  lineId: string;
+  winner: string;
+  loser: string;
+  at: string;
+}
+const votes = () => ((globalThis as unknown as { __vbLabVotes?: LabVote[] }).__vbLabVotes ??= []);
+export function addVote(v: Omit<LabVote, 'at'>) {
+  votes().push({ ...v, at: new Date().toISOString() });
+}
+export function voteSummary() {
+  const tally: Record<string, { wins: number; losses: number }> = {};
+  for (const v of votes()) {
+    (tally[v.winner] ??= { wins: 0, losses: 0 }).wins++;
+    (tally[v.loser] ??= { wins: 0, losses: 0 }).losses++;
+  }
+  return { total: votes().length, tally };
+}

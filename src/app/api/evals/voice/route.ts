@@ -1,0 +1,29 @@
+import { scenarioCatalog, startVoiceJob, voiceState } from '@/platform/evals/voice/store';
+export const dynamic = 'force-dynamic';
+
+/** Voice eval layers (round-trip + voice-to-voice): latest results, per-intent summary, running job. */
+export function GET() {
+  return Response.json({ ...voiceState(), scenarios: scenarioCatalog() });
+}
+
+/** Start a background job: { layer: 'roundtrip' | 'v2v', bankIds?, sample?, scenarioIds? }. Poll GET for progress. */
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json().catch(() => ({}))) as {
+      layer?: string;
+      bankIds?: string[];
+      sample?: number;
+      scenarioIds?: string[];
+    };
+    const layer = body.layer === 'v2v' ? 'v2v' : 'roundtrip';
+    const job = startVoiceJob({
+      layer,
+      bankIds: body.bankIds,
+      sample: body.sample ? Math.max(1, Math.min(12, Number(body.sample))) : undefined,
+      scenarioIds: body.scenarioIds
+    });
+    return Response.json({ job });
+  } catch (e) {
+    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 400 });
+  }
+}

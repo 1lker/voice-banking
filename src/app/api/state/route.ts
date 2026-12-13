@@ -1,10 +1,12 @@
 import { metrics, summarize } from '@/platform/runtime/calls';
 import { getAdapter, rt } from '@/platform/runtime/state';
+import { bankIdFromRequest } from '@/platform/runtime/tenant';
 export const dynamic = 'force-dynamic';
 
 /** Snapshot for dashboards: metrics, recent calls, exceptions, disputes, pending confirmations. */
 export async function GET(req: Request) {
-  const bankId = new URL(req.url).searchParams.get('bankId') ?? rt().activeBankId;
+  const bankId =
+    new URL(req.url).searchParams.get('bankId') ?? bankIdFromRequest(req) ?? rt().activeBankId;
   const r = rt();
   const calls = [...r.calls.values()]
     .filter((c) => c.bankId === bankId)

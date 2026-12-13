@@ -1,5 +1,6 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
+import { resolveRequestBankId } from '@/platform/runtime/tenant';
 import {
   GEMINI_DEFAULT_MODEL,
   GEMINI_DEFAULT_VOICE,
@@ -29,7 +30,11 @@ export async function POST(req: Request) {
     );
 
   const model = process.env.GEMINI_LIVE_MODEL || GEMINI_DEFAULT_MODEL;
+  // Request-scoped bank: body.bankId, then the tenant subdomain, then the global active bank.
+  const target = resolveRequestBankId(req, body.bankId);
+  if ('error' in target) return Response.json({ error: target.error }, { status: 400 });
   const { call, bank, instructions, tools } = await startCall({
+    bankId: target.bankId,
     customerId: body.customerId,
     lang: body.lang,
     channel: body.channel ?? 'web',
@@ -41,7 +46,11 @@ export async function POST(req: Request) {
   const tuning = resolveTuning(bank.voice.tuning);
   const setup = buildGeminiSetup({
     model,
-    instructions,
+    // Google's guidance for reliable non-English replies from Live audio models.
+    instructions:
+      call.lang === 'tr'
+        ? `${instructions}\n\nRESPOND IN TURKISH. YOU MUST RESPOND UNMISTAKABLY IN TURKISH unless the customer clearly switches to English.`
+        : `${instructions}\n\nRESPOND IN ENGLISH unless the customer clearly switches to Turkish.`,
     tools,
     voice: process.env.GEMINI_LIVE_VOICE || tuning.gemini.voice || GEMINI_DEFAULT_VOICE,
     mode: call.mode,

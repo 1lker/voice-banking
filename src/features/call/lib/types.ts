@@ -21,4 +21,6 @@ export interface CallBank {
   accent: string;
   defaultLanguage: CallLang;
   customerId?: string;
+  /** Voice provider from the bank pack (voice.provider). */
+  voiceProvider?: string;
 }

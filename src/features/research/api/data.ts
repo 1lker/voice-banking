@@ -4,6 +4,7 @@ import path from 'node:path';
 import { ACTIONS } from '@/platform/actions/registry';
 import { buildInstructions, buildTools } from '@/platform/agent/build';
 import { SCENARIOS } from '@/platform/evals/suite';
+import { voiceStore } from '@/platform/evals/voice/results';
 import { startCall } from '@/platform/runtime/calls';
 import { handleToolCall } from '@/platform/runtime/orchestrator';
 import {
@@ -18,6 +19,7 @@ import { compileBankPack } from '@/platform/studio/compile';
 import { SHADOW_GATE, evaluatePack } from '@/platform/studio/evaluate';
 import { adapterFactory, studio, studioState } from '@/platform/studio/store';
 import type { BankPack, EvalReport } from '@/platform/studio/types';
+import { LAB_CANDIDATES, voteSummary } from '@/platform/voice/lab';
 import { resolveTuning } from '@/platform/voice/tuning';
 import type {
   BankFact,
@@ -213,6 +215,40 @@ async function shadowFacts(): Promise<ShadowFact | null> {
   };
 }
 
+function voiceFacts(): LiveFacts['voice'] {
+  const s = voiceStore();
+  const rt = [...s.roundtrip.values()].filter((c) => !c.inconclusive);
+  const latest = new Map<string, (typeof s.v2v)[number]>();
+  for (const r of s.v2v) {
+    const k = `${r.bankId}:${r.scenarioId}`;
+    if (!latest.get(k) || latest.get(k)!.startedAt < r.startedAt) latest.set(k, r);
+  }
+  const runs = [...latest.values()];
+  const turns = runs.flatMap((r) => r.turns.filter((t) => t.speaker === 'agent'));
+  const fa = turns.map((t) => t.latencyMs).filter((x): x is number => typeof x === 'number');
+  const tm = turns.map((t) => t.toolMs).filter((x): x is number => typeof x === 'number');
+  const maxAt = (xs: (string | undefined)[]) =>
+    xs
+      .filter((x): x is string => !!x)
+      .sort()
+      .at(-1) ?? null;
+  return {
+    roundtrip: {
+      passed: rt.filter((c) => c.passed).length,
+      total: rt.length,
+      lastRunAt: maxAt(rt.map((c) => c.ranAt))
+    },
+    v2v: {
+      passed: runs.filter((r) => r.passed).length,
+      total: runs.length,
+      lastRunAt: maxAt(runs.map((r) => r.startedAt)),
+      pinned: runs.filter((r) => r.pinned).length
+    },
+    firstAudio: fa.length ? dist(fa) : null,
+    toolMs: tm.length ? dist(tm) : null
+  };
+}
+
 function trafficFacts(): LiveFacts['traffic'] {
   const all = [...rt().calls.values()];
   const real = all.filter((c) => !c.seeded);
@@ -250,6 +286,19 @@ async function computeLiveFacts(): Promise<LiveFacts> {
     suite,
     toolPath,
     shadow,
+    voice: voiceFacts(),
+    voiceLab: (() => {
+      const v = voteSummary();
+      return {
+        total: v.total,
+        candidates: LAB_CANDIDATES.map((c) => ({
+          id: c.id,
+          label: c.label,
+          wins: v.tally[c.id]?.wins ?? 0,
+          losses: v.tally[c.id]?.losses ?? 0
+        }))
+      };
+    })(),
     gate: SHADOW_GATE,
     pipeline: {
       compiled: !!st.pack,

@@ -41,14 +41,19 @@ export function voiceFirstAudio(snaps: EvalSnapshot[]) {
   return m === null ? null : { ms: m, n: xs.length, ranAt: v!.ranAt, model: v!.model };
 }
 
-export function buildTurns(
-  bank: BankFact,
-  toolPath: Dist,
-  traffic: LiveFacts['traffic'],
-  snaps: EvalSnapshot[]
-) {
+export function buildTurns(bank: BankFact, live: LiveFacts, snaps: EvalSnapshot[]) {
+  const toolPath: Dist = live.toolPath.read;
+  const traffic = live.traffic;
   const t = bank.turn;
-  const fa = voiceFirstAudio(snaps);
+  const lv = live.voice.firstAudio;
+  const fa = lv
+    ? {
+        ms: lv.p50,
+        n: lv.n,
+        ranAt: live.voice.v2v.lastRunAt,
+        model: undefined as string | undefined
+      }
+    : voiceFirstAudio(snaps);
   const endpoint: Seg =
     t.type === 'server_vad'
       ? {
@@ -88,13 +93,13 @@ export function buildTurns(
     kind: 'budget',
     note: 'WebRTC media leg'
   };
-  const live = traffic.toolLatency;
-  const server: Seg = live
+  const real = traffic.toolLatency;
+  const server: Seg = real
     ? {
         label: 'Policy + actions',
-        ms: live.p95,
+        ms: real.p95,
         kind: 'measured',
-        note: `p95 of ${live.n} real tool calls on this server`
+        note: `p95 of ${real.n} real tool calls on this server`
       }
     : {
         label: 'Policy + actions',
@@ -205,7 +210,7 @@ function Row({
 export function LatencyBudget({ live, snapshots }: { live: LiveFacts; snapshots: EvalSnapshot[] }) {
   const [bankId, setBankId] = useState(live.activeBankId);
   const bank = live.banks.find((b) => b.id === bankId) ?? live.banks[0];
-  const turns = buildTurns(bank, live.toolPath.read, live.traffic, snapshots);
+  const turns = buildTurns(bank, live, snapshots);
   const sum = (s: Seg[]) => s.reduce((a, x) => a + x.ms, 0);
   const scale = Math.max(sum(turns.tool), BUDGET.feelsLikeWaitingMs) * 1.05;
   const perceived = sum(turns.tool.slice(0, 3)) + turns.tool[6].ms;

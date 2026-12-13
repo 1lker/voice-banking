@@ -1,15 +1,17 @@
-import { hydrateVoiceResults } from '@/platform/evals/voice/results';
+import { hydrateVoiceResults, persistence } from '@/platform/evals/voice/results';
 import { scenarioCatalog, startVoiceJob, voiceState } from '@/platform/evals/voice/store';
 export const dynamic = 'force-dynamic';
 
 /** Voice eval layers (round-trip + voice-to-voice): latest results, per-intent summary, running job. */
 export async function GET() {
   await hydrateVoiceResults();
-  return Response.json({ ...voiceState(), scenarios: scenarioCatalog() });
+  return Response.json({ ...voiceState(), scenarios: scenarioCatalog(), persistence });
 }
 
 /** Start a background job: { layer: 'roundtrip' | 'v2v', bankIds?, sample?, scenarioIds? }. Poll GET for progress. */
 export async function POST(req: Request) {
+  // Load earlier results first, so the job's save never overwrites them.
+  await hydrateVoiceResults();
   try {
     const body = (await req.json().catch(() => ({}))) as {
       layer?: string;

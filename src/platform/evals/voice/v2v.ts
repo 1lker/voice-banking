@@ -2,7 +2,7 @@ import 'server-only';
 import { newId, withIsolatedRuntime } from '../../runtime/state';
 import { concat, durationMs, mixNoise, phoneLine, silence, stereoWav } from './audio';
 import { openAgent, toolStatus, type AgentProvider, type AgentTurn, type ToolStep } from './agent';
-import { judgeJson } from './openai';
+import { judgeJson, tts } from './openai';
 import { RealtimeSession } from './realtime';
 import type { V2VScenario } from './scenarios';
 import type { JudgeVerdict, V2VRun, V2VTurn } from './types';
@@ -153,20 +153,35 @@ export async function runV2V(
         wallMs: Date.now() - g0
       });
       // Open the caller only now, so its socket never idles through a slow greeting.
-      caller = new RealtimeSession();
-      await caller.ready;
-      caller.configure({
-        instructions: callerInstructions(sc, agent.bank.name),
-        voice: sc.persona.voice,
-        tools: [HANG_UP],
-        language: sc.lang
-      });
+      if (!sc.script) {
+        caller = new RealtimeSession();
+        await caller.ready;
+        caller.configure({
+          instructions: callerInstructions(sc, agent.bank.name),
+          voice: sc.persona.voice,
+          tools: [HANG_UP],
+          language: sc.lang
+        });
+      }
       let lastAgentAudio = greet.audio;
 
       for (let i = 0; i < MAX_CALLER_TURNS; i++) {
         // Caller hears the agent through the line and replies.
-        await caller.commitAudio(line(lastAgentAudio));
-        const c = await caller.respond();
+        let c: { audio: Int16Array; transcript: string; calls: { name: string }[] };
+        if (sc.script) {
+          // Scripted caller: next line in the persona's voice; hangs up after the last one.
+          const text = sc.script[i];
+          c = text
+            ? {
+                audio: await tts(text, sc.persona.voice, sc.persona.speech),
+                transcript: text,
+                calls: []
+              }
+            : { audio: new Int16Array(0), transcript: '', calls: [{ name: 'hang_up' }] };
+        } else {
+          await caller!.commitAudio(line(lastAgentAudio));
+          c = await caller!.respond();
+        }
         const hungUp = c.calls.some((x) => x.name === 'hang_up');
         if (c.audio.length) {
           const heardByAgent = line(mixNoise(c.audio, sc.persona.noise, sc.persona.snrDb, i + 1));

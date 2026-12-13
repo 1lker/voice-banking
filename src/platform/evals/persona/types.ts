@@ -40,7 +40,7 @@ export interface PersonaRun {
 
 export interface PersonaJob {
   id: string;
-  status: 'running' | 'done' | 'error';
+  status: 'queued' | 'running' | 'done' | 'error';
   provider: string;
   personaIds: string[];
   repeats: number;

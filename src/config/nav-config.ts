@@ -1,5 +1,9 @@
 import { NavGroup } from '@/types';
 
+/**
+ * The product is a deployment compiler: bank materials in, a tested bank pack
+ * out, gated by evals and shadow mode, then live per intent and operated.
+ */
 export const navGroups: NavGroup[] = [
   {
     label: '',
@@ -14,7 +18,30 @@ export const navGroups: NavGroup[] = [
     ]
   },
   {
-    label: 'Customer channels',
+    label: 'Deploy a bank',
+    items: [
+      { title: '1 · Sources', url: '/dashboard/studio/sources', icon: 'sources', items: [] },
+      { title: '2 · Compile', url: '/dashboard/studio/compile', icon: 'cpu', items: [] },
+      {
+        title: '3 · Bank pack',
+        url: '/dashboard/banks',
+        icon: 'bank',
+        shortcut: ['b', 'b'],
+        items: []
+      },
+      {
+        title: '4 · Evals',
+        url: '/dashboard/evals',
+        icon: 'shield',
+        shortcut: ['e', 'e'],
+        items: []
+      },
+      { title: '5 · Shadow', url: '/dashboard/studio/shadow', icon: 'eye', items: [] },
+      { title: '6 · Live rollout', url: '/dashboard/live', icon: 'rocket', items: [] }
+    ]
+  },
+  {
+    label: 'Live bank',
     items: [
       {
         title: 'Voice agent',
@@ -23,18 +50,7 @@ export const navGroups: NavGroup[] = [
         shortcut: ['v', 'v'],
         items: []
       },
-      {
-        title: 'Phone call (simulated)',
-        url: '/call',
-        icon: 'phoneCall',
-        shortcut: ['c', 'c'],
-        items: []
-      }
-    ]
-  },
-  {
-    label: 'Bank operations',
-    items: [
+      { title: 'Phone call', url: '/call', icon: 'phoneCall', shortcut: ['c', 'c'], items: [] },
       {
         title: 'Operations console',
         url: '/dashboard/console',
@@ -52,27 +68,13 @@ export const navGroups: NavGroup[] = [
     ]
   },
   {
-    label: 'Platform',
+    label: 'Under the hood',
     items: [
-      {
-        title: 'Banks & deployment',
-        url: '/dashboard/banks',
-        icon: 'bank',
-        shortcut: ['b', 'b'],
-        items: []
-      },
       {
         title: 'Architecture',
         url: '/dashboard/architecture',
         icon: 'layers',
         shortcut: ['a', 'a'],
-        items: []
-      },
-      {
-        title: 'Quality & evals',
-        url: '/dashboard/evals',
-        icon: 'shield',
-        shortcut: ['e', 'e'],
         items: []
       }
     ]

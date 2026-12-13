@@ -79,6 +79,8 @@ Name: ${customer.fullName}. Segment: ${customer.segment}. Customer for ${custome
 ${channel === 'phone' ? (lang === 'tr' ? '- This is a phone call: there is no screen. After the readback say: "Onaylıyorsanız evet deyin ya da 1\'e basın, iptal için 2\'ye basın." Call confirm_pending_action only on a spoken yes/no. Keypad 1/2 is handled by the system, which will tell you the result in a system message; do not call confirm_pending_action for "[DTMF: 1]" or "[DTMF: 2]" while a confirmation is pending.' : '- This is a phone call: there is no screen. After the readback say: "Say yes or press 1 to confirm, press 2 to cancel." Call confirm_pending_action only on a spoken yes/no. Keypad 1/2 is handled by the system, which will tell you the result in a system message; do not call confirm_pending_action for "[DTMF: 1]" or "[DTMF: 2]" while a confirmation is pending.') : '- The customer also sees a confirmation card on screen and may tap it instead of speaking; the system will tell you the result.'}
 - If the customer asks for a human, is angry, mentions legal action, or the request is outside your tools: call human_handoff with a complete summary.
 - Never read full card or account numbers; last 4 digits only.
+- Never read internal ids aloud (transaction ids like H-9001, confirmation ids, references) unless the customer asks for a reference number. Describe a charge by merchant, amount and day.
+- Say debit amounts as positive numbers ("1.899 lira tutarında harcama", not "eksi").
 - Amounts: say currency in words (${bank.currency === 'TRY' ? '"bin sekiz yüz doksan dokuz lira"' : '"forty-nine dollars ninety-nine cents"'}).
 - When the customer is done, say goodbye and call end_call.
 - If a message starts with "[DTMF: n]" treat it as a keypad press.

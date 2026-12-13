@@ -9,6 +9,23 @@ import { useBanks, useSnapshot } from '@/features/platform/use-platform';
 import Link from 'next/link';
 
 type Status = 'live' | 'mock' | 'vision';
+const PIPELINE = [
+  {
+    name: 'Sources',
+    what: 'Recordings, SOPs, fee schedule, core API spec',
+    href: '/dashboard/studio/sources'
+  },
+  {
+    name: 'Compile',
+    what: 'Intents, policies, persona, adapter mapping',
+    href: '/dashboard/studio/compile'
+  },
+  { name: 'Bank pack', what: 'One YAML + one adapter, reviewed', href: '/dashboard/banks' },
+  { name: 'Evals', what: 'Same scenarios, every bank, must pass', href: '/dashboard/evals' },
+  { name: 'Shadow', what: 'Agent vs human agents on real calls', href: '/dashboard/studio/shadow' },
+  { name: 'Live', what: 'Per-intent go-live, instant rollback', href: '/dashboard/live' },
+  { name: 'Operate', what: 'Calls, exceptions, disputes, cost', href: '/dashboard/console' }
+];
 const MODULES: {
   area: string;
   items: { name: string; what: string; status: Status; href?: string }[];
@@ -124,10 +141,11 @@ export function PlatformHome() {
               Agents do the work. People handle the exceptions.
             </h2>
             <p className='mt-3 max-w-xl text-white/75'>
-              We start where AI already beats the status quo: the call center. Every call the agent
-              resolves is work a bank no longer staffs for, and every action runs through the bank’s
-              own rules in code. The same platform deploys to any bank as a config file and an
-              adapter.
+              A bank’s raw materials go in: call recordings, procedures, fee schedules, API specs. A
+              tested bank pack comes out: persona, policies, intents and a core adapter. It goes
+              live one intent at a time, only after evals and shadow mode pass. Deployments take
+              days, not months, and every bank we add makes the next one faster. Agents do the work;
+              people handle the exceptions.
             </p>
             <div className='mt-6 flex flex-wrap gap-3'>
               <Button
@@ -163,6 +181,34 @@ export function PlatformHome() {
               {active ? `Serving ${active.name} · ${active.adapter}` : ''}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className='text-base'>The deployment pipeline</CardTitle>
+          <CardDescription>
+            Click any step. The two shipped banks have been through all of it; the Deployment Studio
+            runs it for a new one.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className='grid gap-2 md:grid-cols-7'>
+          {PIPELINE.map((p, i) => (
+            <Link
+              key={p.name}
+              href={p.href}
+              className='group relative rounded-lg border p-3 transition hover:border-[#2EC4B6] hover:bg-[#2EC4B6]/5'
+            >
+              <div className='text-muted-foreground text-[10px] font-semibold uppercase'>
+                Step {i + 1}
+              </div>
+              <div className='mt-0.5 text-sm font-semibold'>{p.name}</div>
+              <div className='text-muted-foreground mt-1 text-xs'>{p.what}</div>
+              {i < PIPELINE.length - 1 && (
+                <Icons.chevronRight className='text-muted-foreground absolute top-1/2 -right-2.5 z-10 hidden size-4 -translate-y-1/2 md:block' />
+              )}
+            </Link>
+          ))}
         </CardContent>
       </Card>
 

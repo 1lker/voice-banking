@@ -57,7 +57,12 @@ export function useBanks() {
     void load();
   }, [load]);
   useEvents((e) => {
-    if (e.type === 'bank.switched') void load();
+    if (
+      e.type === 'bank.switched' ||
+      e.type === 'bank.updated' ||
+      e.type === ('bank.registered' as string)
+    )
+      void load();
   });
   const switchBank = useCallback(
     async (id: string) => {

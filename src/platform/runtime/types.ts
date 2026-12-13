@@ -90,6 +90,7 @@ export interface PlatformEvent {
   callId?: string;
   type:
     | 'bank.switched'
+    | 'bank.updated'
     | 'call.started'
     | 'call.ended'
     | 'transcript'

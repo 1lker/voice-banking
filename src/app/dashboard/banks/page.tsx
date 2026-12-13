@@ -6,8 +6,8 @@ export const metadata = { title: 'Banks & deployment' };
 export default function Page() {
   return (
     <PageContainer
-      pageTitle='Banks & deployment'
-      pageDescription='One platform, many banks. A bank is a config file plus a core adapter.'
+      pageTitle='3 · Bank pack'
+      pageDescription='The compiled output: one config file plus a core adapter per bank. Switch banks with one click; the code never changes.'
     >
       <BanksView />
     </PageContainer>

@@ -1,4 +1,8 @@
 import {
+  IconEye,
+  IconRocket,
+  IconCpu,
+  IconDatabaseImport,
   IconMicrophone,
   IconBuildingBank,
   IconGavel,
@@ -110,6 +114,10 @@ import {
 export type Icon = React.ComponentType<IconProps>;
 
 export const Icons = {
+  eye: IconEye,
+  rocket: IconRocket,
+  cpu: IconCpu,
+  sources: IconDatabaseImport,
   mic: IconMicrophone,
   bank: IconBuildingBank,
   layers: IconStack2,

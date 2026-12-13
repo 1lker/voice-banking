@@ -117,6 +117,15 @@ export interface LiveFacts {
     firstAudio: Dist | null;
     toolMs: Dist | null;
   };
+  /** Text conversation eval (real realtime model, scripted customer turns), run once after each server start. */
+  textEval: {
+    passed: number;
+    total: number;
+    ranAt: string;
+    model: string;
+  } | null;
+  /** True while that run is in progress. */
+  textEvalRunning: boolean;
   /** Blind A/B votes from the Voice lab on this server. */
   voiceLab: {
     total: number;

@@ -175,8 +175,12 @@ export function EvalPyramid({ live, snapshots }: { live: LiveFacts; snapshots: E
       id: 'text',
       title: 'Conversation (text)',
       what: 'Scripted TR/EN customer turns against the real model, same prompt and tools; asserts tool order and no premature “done”',
-      status: snap(snapshots, 'text'),
-      runner: 'bun run eval:conversation'
+      status: live.textEval ?? snap(snapshots, 'text'),
+      runner: live.textEvalRunning
+        ? 'running now against the real model…'
+        : live.textEval
+          ? `${live.textEval.model}, run on this server after it started`
+          : 'bun run eval:conversation'
     },
     {
       id: 'suite',
@@ -232,7 +236,11 @@ export function EvalPyramid({ live, snapshots }: { live: LiveFacts; snapshots: E
                   ? t.id === 'prod'
                     ? `${t.status.total} logged decisions`
                     : `${t.status.passed}/${t.status.total} pass`
-                  : 'no run recorded yet'}
+                  : t.id === 'prod'
+                    ? 'no real calls on this server yet'
+                    : t.id === 'text' && live.textEvalRunning
+                      ? 'running now…'
+                      : 'no run on this server yet'}
               </text>
             </g>
           );

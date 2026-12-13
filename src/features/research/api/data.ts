@@ -2,6 +2,7 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import type { ConversationSnapshot } from '@/platform/evals/conversation';
 import { ACTIONS } from '@/platform/actions/registry';
 import { GUARDS, guardConfig, type TextIn } from '@/platform/guards';
 import { buildInstructions, buildTools } from '@/platform/agent/build';
@@ -491,6 +492,7 @@ export async function getLiveFacts(): Promise<LiveFacts> {
     })),
     ...h,
     voice: voiceFacts(),
+    ...textEvalFacts(),
     voiceLab: {
       total: v.total,
       candidates: LAB_CANDIDATES.map((c) => ({
@@ -513,7 +515,37 @@ export async function getLiveFacts(): Promise<LiveFacts> {
 
 /** Called once at server start so the first viewer does not wait for the suite. */
 export function warmLiveFacts() {
-  void refreshHeavy(heavyKey()).catch(() => {});
+  void refreshHeavy(heavyKey())
+    .catch(() => {})
+    .finally(() => void startTextEval());
+}
+
+// The text conversation eval calls the real model (network-bound, cents per
+// run), so it runs once per server start, after the heavy facts, never per
+// request. Without OPENAI_API_KEY the page falls back to the committed snapshot.
+let textEval: { snap: ConversationSnapshot | null; running: boolean } = {
+  snap: null,
+  running: false
+};
+export async function startTextEval() {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key || textEval.running || process.env.VITEST || process.env.RESEARCH_TEXT_EVAL === 'off')
+    return;
+  textEval = { ...textEval, running: true };
+  try {
+    const { runConversationEval } = await import('@/platform/evals/conversation');
+    textEval = { snap: await runConversationEval({ key, concurrency: 2 }), running: false };
+  } catch (e) {
+    console.error('[research] text eval failed:', e);
+    textEval = { ...textEval, running: false };
+  }
+}
+function textEvalFacts(): Pick<LiveFacts, 'textEval' | 'textEvalRunning'> {
+  const s = textEval.snap;
+  return {
+    textEval: s ? { passed: s.passed, total: s.total, ranAt: s.ranAt, model: s.model } : null,
+    textEvalRunning: textEval.running
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -383,13 +383,41 @@ function unique(runs: PersonaRun[]) {
   });
 }
 
-/** Latest job's report by default; ?job=all for every stored run. */
+/** A job with at least this many conversations is a full stress run (background ticks run 1-3). */
+const FULL_RUN_MIN = 20;
+
+/**
+ * Last full run's report by default (the running one if it is a full run); ?job=<id> for one job,
+ * ?job=all for every stored run. Small background batches are summed separately with their size.
+ */
 export function personaState(jobId?: string) {
   const s = personaStore();
-  const jid = jobId === 'all' ? undefined : (jobId ?? s.job?.id ?? s.runs.at(-1)?.jobId);
-  const runs = unique(jid ? s.runs.filter((r) => r.jobId === jid) : s.runs);
-  const jobs = [...new Set(s.runs.map((r) => r.jobId).filter(Boolean))] as string[];
+  const all = unique(s.runs);
+  const byJob = new Map<string, PersonaRun[]>();
+  for (const r of all) if (r.jobId) byJob.set(r.jobId, [...(byJob.get(r.jobId) ?? []), r]);
+  const jobs = [...byJob.keys()];
+  const fullJobs = jobs.filter((j) => byJob.get(j)!.length >= FULL_RUN_MIN);
+  const runningFull =
+    s.job?.status === 'running' && s.job.total >= FULL_RUN_MIN ? s.job.id : undefined;
+  const jid =
+    jobId === 'all'
+      ? undefined
+      : (jobId ?? runningFull ?? fullJobs.at(-1) ?? s.job?.id ?? all.at(-1)?.jobId);
+  const runs = jid ? all.filter((r) => r.jobId === jid) : all;
+  const bg = all.filter((r) => r.jobId && !fullJobs.includes(r.jobId) && r.jobId !== jid);
   return {
+    scope: {
+      jobId: jid ?? 'all',
+      full: !!jid && (fullJobs.includes(jid) || jid === runningFull),
+      conversations: runs.length,
+      startedAt: runs[0]?.startedAt,
+      finishedAt: runs.at(-1)?.startedAt
+    },
+    background: {
+      conversations: bg.length,
+      passed: bg.filter((r) => r.passed).length,
+      since: bg[0]?.startedAt
+    },
     available: voiceEvalsAvailable(),
     job: s.job,
     queued: queue.map((q) => ({

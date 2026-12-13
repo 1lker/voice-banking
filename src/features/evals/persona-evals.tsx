@@ -33,7 +33,25 @@ interface State {
   report: PersonaReport;
   runs: RunRow[];
   personas: number;
+  scope?: {
+    jobId: string;
+    full: boolean;
+    conversations: number;
+    startedAt?: string;
+    finishedAt?: string;
+  };
+  background?: { conversations: number; passed: number; since?: string };
 }
+
+const fmtWhen = (iso?: string) =>
+  iso
+    ? new Date(iso).toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : '';
 
 const personaQueries = {
   state: () =>
@@ -134,11 +152,11 @@ export function PersonaEvals() {
         <div>
           <CardTitle className='text-base'>Persona stress test</CardTitle>
           <CardDescription>
-            {data?.personas ?? 40}+ simulated callers (abusive, elderly, panicking, social
-            engineers, prompt injection, life events, code-switching, silence) hold multi-turn
-            conversations with the real agent: same prompt, tools, router and policy engine as a
-            live call. Deterministic checks plus an LLM judge for words vs tools, grounding,
-            consistency, policy and tone.
+            {data?.personas ?? 60} simulated caller personas (abusive, elderly, panicking, social
+            engineers, prompt injection, life events, code-switching, silence, noisy lines, accents)
+            hold multi-turn conversations with the real agent: same prompt, tools, router and policy
+            engine as a live call. Deterministic checks plus an LLM judge for words vs tools,
+            grounding, consistency, policy and tone.
           </CardDescription>
         </div>
         <div className='flex shrink-0 items-center gap-2'>
@@ -179,6 +197,14 @@ export function PersonaEvals() {
         ) : null}
         {rep && rep.total > 0 && (
           <>
+            <p className='text-muted-foreground text-xs'>
+              {data?.scope?.full
+                ? `${running && job?.id === data.scope.jobId ? 'Full run in progress' : 'Last full run'}: ${rep.total} conversations, ${new Set(data.runs.map((r) => r.personaId)).size} personas, started ${fmtWhen(data.scope.startedAt)}.`
+                : `Latest run: ${rep.total} conversation${rep.total === 1 ? '' : 's'} (no full run stored yet).`}
+              {data?.background?.conversations
+                ? ` Background simulated callers since ${fmtWhen(data.background.since)}: ${data.background.passed}/${data.background.conversations} passed (not included above).`
+                : ''}
+            </p>
             <div className='grid gap-3 md:grid-cols-4'>
               <Stat
                 label='Conversations passed'

@@ -337,11 +337,17 @@ export function MaterialsPanel({
           }
           action={
             state.llmAvailable ? (
-              <ToneBadge t='success'>
+              <ToneBadge
+                t='success'
+                title='A language model is configured, so Compile reads these files live. Any part that fails validation falls back to the reviewed cache.'
+              >
                 <Icons.sparkles /> LLM: available
               </ToneBadge>
             ) : (
-              <ToneBadge t='warning'>
+              <ToneBadge
+                t='warning'
+                title='No language model is configured on the server, so Compile uses the reviewed compile of these files.'
+              >
                 <Icons.warning /> LLM: offline, using reviewed cache
               </ToneBadge>
             )

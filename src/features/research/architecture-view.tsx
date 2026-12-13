@@ -349,7 +349,7 @@ export function ArchitectureView() {
         <Figure
           n={9}
           title='The shipped router, on the live catalog'
-          caption='Catalog size, capability mapping and held-out routing accuracy are computed from the active bank’s catalog on every refresh.'
+          caption='Catalog size, capability mapping and routing accuracy on held-out synthetic phrasings (generated test sentences, not real calls) are computed from the active bank’s catalog on every refresh.'
           source='/api/research/live → catalogs'
         >
           {live ? <RouterDiagram live={live} /> : <Skeleton h={120} />}

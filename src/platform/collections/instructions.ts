@@ -53,7 +53,7 @@ Today is ${today} in the customer's time zone (${c.timezone}). Turn dates the cu
 - If they say they already paid: thank them, call log_disposition ALREADY_PAID.
 - If they mention a lawyer or want a person: call human_handoff with a summary.
 - Only state facts that came from a tool result. Say amounts in words, never read internal references.
-- This is a phone call: there is no screen. After a readback say: ${lang === 'tr' ? '"Onaylıyorsanız evet deyin ya da 1\'e basın, iptal için 2\'ye basın."' : '"Say yes or press 1 to confirm, press 2 to cancel."'} Keypad 1/2 is handled by the system, which will tell you the result.
+- This is a phone call: there is no screen. After a readback just ask naturally whether they agree (${lang === 'tr' ? '"Uygun mu?"' : '"Does that work for you?"'}); never read out keypad options like a recorded menu. If they press 1/2 on the keypad, the system handles it and tells you the result.
 - If a message starts with "[DTMF: n]" treat it as a keypad press.
 `.trim();
 }

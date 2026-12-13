@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import type { ReactNode } from 'react';
+import { LangToggle, useT } from '../lang';
 
 /**
  * Editorial primitives for the system-card style pages: numbered sections,
@@ -35,15 +36,20 @@ export function ResearchShell({
   toc: { id: string; label: string }[];
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className='viz-root relative'>
       <style>{STYLE}</style>
       <div className='grid gap-10 xl:grid-cols-[1fr_200px]'>
-        <article className='min-w-0 max-w-5xl space-y-16 pb-24'>{children}</article>
+        <article className='min-w-0 max-w-5xl space-y-16 pb-24'>
+          <LangToggle className='xl:hidden' />
+          {children}
+        </article>
         <nav className='hidden xl:block'>
           <div className='sticky top-6 space-y-1 border-l pl-4 text-sm'>
+            <LangToggle className='mb-4' />
             <div className='text-muted-foreground mb-2 text-[11px] font-medium tracking-widest uppercase'>
-              Contents
+              {t('Contents', 'İçindekiler')}
             </div>
             {toc.map((t, i) => (
               <a
@@ -174,13 +180,9 @@ export function KeyPoints({
 }
 
 /** Secondary detail, closed by default so each figure carries one idea. */
-export function Details({
-  label = 'Show details',
-  children
-}: {
-  label?: string;
-  children: ReactNode;
-}) {
+export function Details({ label, children }: { label?: string; children: ReactNode }) {
+  const t = useT();
+  label ??= t('Show details', 'Detayları göster');
   return (
     <details className='group mt-4 border-t pt-3'>
       <summary className='text-muted-foreground hover:text-foreground cursor-pointer list-none text-xs select-none'>
@@ -207,15 +209,20 @@ export function Figure({
   className?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <figure className={cn('space-y-3', className)}>
       <div className='bg-card rounded-xl border p-4 md:p-6'>{children}</div>
       <figcaption className='text-muted-foreground max-w-3xl text-sm leading-relaxed'>
         <span className='text-foreground font-medium'>
-          Figure {n}.{title ? ` ${title}.` : ''}
+          {t('Figure', 'Şekil')} {n}.{title ? ` ${title}.` : ''}
         </span>{' '}
         {caption}
-        {source && <span className='mt-1 block text-xs opacity-80'>Source: {source}</span>}
+        {source && (
+          <span className='mt-1 block text-xs opacity-80'>
+            {t('Source', 'Kaynak')}: {source}
+          </span>
+        )}
       </figcaption>
     </figure>
   );
@@ -275,11 +282,12 @@ export function Pill({
 export const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 export const ms = (x: number) => (x < 10 ? `${x.toFixed(1)} ms` : `${Math.round(x)} ms`);
 
-export function ago(iso: string, now = Date.now()) {
+export function ago(iso: string, lang: 'en' | 'tr' = 'en', now = Date.now()) {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
+  const tr = lang === 'tr';
+  if (s < 60) return tr ? `${s} sn önce` : `${s}s ago`;
+  if (s < 3600) return tr ? `${Math.round(s / 60)} dk önce` : `${Math.round(s / 60)} min ago`;
+  return tr ? `${Math.round(s / 3600)} sa önce` : `${Math.round(s / 3600)} h ago`;
 }
 
 export function Skeleton({ h = 240 }: { h?: number }) {

@@ -1,8 +1,12 @@
+'use client';
+
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Kbd } from '@/components/ui/kbd';
 import { PlainExplainer } from '@/features/research/components/plain-explainer';
+import { LangToggle, useLang } from '@/features/research/lang';
 import { PAGE_EXTRAS, SOURCE_KINDS, type SourceKind } from './extras';
+import { GROUPS_TR, GUIDE_TR, SOURCE_KINDS_TR } from './guide-tr';
 
 interface Page {
   title: string;
@@ -290,28 +294,49 @@ const KIND_STYLE: Record<SourceKind, string> = {
   config: 'bg-teal-500/10 text-teal-700 dark:text-teal-300'
 };
 
+function kinds(tr: boolean) {
+  return tr ? SOURCE_KINDS_TR : SOURCE_KINDS;
+}
+
 function KindChip({ kind }: { kind: SourceKind }) {
+  const k = kinds(useLang() === 'tr')[kind];
   return (
     <span
-      title={SOURCE_KINDS[kind].hint}
+      title={k.hint}
       className={`inline-flex shrink-0 rounded px-1.5 py-px text-[10px] font-medium tracking-wide uppercase ${KIND_STYLE[kind]}`}
     >
-      {SOURCE_KINDS[kind].label}
+      {k.label}
     </span>
   );
 }
 
 export function GuideView() {
+  const tr = useLang() === 'tr';
+  const t = (en: string, trText: string) => (tr ? trText : en);
+  const groupText = (g: Group) => (tr ? (GROUPS_TR[g.label] ?? g) : g);
+  // Turkish overlay per page; English stays the fallback for anything missing.
+  const pageText = (p: Page) => {
+    const x = tr ? GUIDE_TR[p.url] : undefined;
+    return {
+      plain: x?.plain ?? PAGE_EXTRAS[p.url]?.plain,
+      purpose: x?.purpose ?? p.purpose,
+      use: x?.use ?? p.use,
+      watch: x ? x.watch : p.watch
+    };
+  };
   return (
     <div className='flex flex-col gap-8'>
+      <LangToggle className='self-start' />
       <PlainExplainer />
       <div className='bg-card flex flex-col gap-2 rounded-xl border p-4'>
-        <p className='text-sm font-medium'>Where the data on each page comes from</p>
+        <p className='text-sm font-medium'>
+          {t('Where the data on each page comes from', 'Her sayfadaki veri nereden geliyor')}
+        </p>
         <div className='flex flex-wrap gap-x-4 gap-y-1.5'>
           {(Object.keys(SOURCE_KINDS) as SourceKind[]).map((k) => (
             <span key={k} className='text-muted-foreground flex items-center gap-1.5 text-xs'>
               <KindChip kind={k} />
-              {SOURCE_KINDS[k].hint}
+              {kinds(tr)[k].hint}
             </span>
           ))}
         </div>
@@ -323,19 +348,20 @@ export function GuideView() {
             href={`#${slug(g.label)}`}
             className='hover:bg-muted rounded-full border px-3 py-1 text-xs font-medium transition-colors'
           >
-            {g.label}
+            {groupText(g).label}
           </a>
         ))}
       </nav>
       {GROUPS.map((g) => (
         <section key={g.label} id={slug(g.label)} className='flex scroll-mt-20 flex-col gap-3'>
           <div>
-            <h2 className='text-base font-semibold'>{g.label}</h2>
-            <p className='text-muted-foreground text-sm'>{g.intro}</p>
+            <h2 className='text-base font-semibold'>{groupText(g).label}</h2>
+            <p className='text-muted-foreground text-sm'>{groupText(g).intro}</p>
           </div>
           <div className='grid gap-3 lg:grid-cols-2'>
             {g.pages.map((p) => {
               const I = Icons[p.icon];
+              const x = pageText(p);
               return (
                 <article
                   key={p.url}
@@ -347,29 +373,28 @@ export function GuideView() {
                       {p.title}
                     </Link>
                     {p.shortcut && (
-                      <span className='ml-auto flex gap-0.5' title='Keyboard shortcut'>
+                      <span
+                        className='ml-auto flex gap-0.5'
+                        title={t('Keyboard shortcut', 'Klavye kısayolu')}
+                      >
                         {p.shortcut.split(' ').map((k, i) => (
                           <Kbd key={i}>{k}</Kbd>
                         ))}
                       </span>
                     )}
                   </div>
-                  {PAGE_EXTRAS[p.url]?.plain && (
-                    <p className='text-[15px] leading-snug font-semibold'>
-                      {PAGE_EXTRAS[p.url].plain}
-                    </p>
-                  )}
-                  <p className='text-muted-foreground text-sm leading-snug'>{p.purpose}</p>
+                  {x.plain && <p className='text-[15px] leading-snug font-semibold'>{x.plain}</p>}
+                  <p className='text-muted-foreground text-sm leading-snug'>{x.purpose}</p>
                   <ol className='text-muted-foreground ml-4 list-decimal space-y-1 text-sm leading-snug marker:text-xs'>
-                    {p.use.map((s) => (
+                    {x.use.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
                   </ol>
                   <Extras url={p.url} />
-                  {p.watch && (
+                  {x.watch && (
                     <p className='mt-auto flex gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs leading-snug text-amber-800 dark:text-amber-300'>
                       <Icons.warning className='mt-px size-3.5 shrink-0' />
-                      {p.watch}
+                      {x.watch}
                     </p>
                   )}
                 </article>
@@ -383,7 +408,9 @@ export function GuideView() {
 }
 
 function Extras({ url }: { url: string }) {
+  const tr = useLang() === 'tr';
   const x = PAGE_EXTRAS[url];
+  const xt = tr ? GUIDE_TR[url] : undefined;
   if (!x)
     return (
       <p className='text-destructive text-xs'>
@@ -394,15 +421,15 @@ function Extras({ url }: { url: string }) {
     <>
       <div className='flex flex-col gap-1 border-t pt-2.5'>
         <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>
-          Data and where it comes from
+          {tr ? 'Veri ve kaynağı' : 'Data and where it comes from'}
         </p>
         <ul className='space-y-1'>
-          {x.data.map((d) => (
+          {x.data.map((d, i) => (
             <li key={d.what} className='flex items-start gap-2 text-xs leading-snug'>
               <KindChip kind={d.kind} />
               <span>
-                <span className='font-medium'>{d.what}</span>
-                <span className='text-muted-foreground'>: {d.from}</span>
+                <span className='font-medium'>{xt?.data[i]?.[0] ?? d.what}</span>
+                <span className='text-muted-foreground'>: {xt?.data[i]?.[1] ?? d.from}</span>
               </span>
             </li>
           ))}
@@ -410,9 +437,9 @@ function Extras({ url }: { url: string }) {
       </div>
       <blockquote className='border-l-2 border-teal-500 pl-3 text-sm leading-snug italic'>
         <span className='text-muted-foreground mb-0.5 block text-[11px] font-medium tracking-wide not-italic uppercase'>
-          Say in the demo
+          {tr ? 'Demoda söyleyin' : 'Say in the demo'}
         </span>
-        {x.demo}
+        {xt?.demo ?? x.demo}
       </blockquote>
     </>
   );

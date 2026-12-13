@@ -6,6 +6,7 @@ import { cardDebt } from './card-debt';
 import { cardDelivery } from './card-delivery';
 import { cardFreeze } from './card-freeze';
 import { cardLimit } from './card-limit';
+import { cardReplace } from './card-replace';
 import { arrangePayment, getOverdueBalance, logDisposition, verifyRightParty } from './collections';
 import { disputeCharge } from './dispute-charge';
 import { disputeStatus } from './dispute-status';
@@ -26,6 +27,7 @@ export const ACTIONS: Record<string, ActionDef> = {
   password_reset: passwordReset,
   card_debt: cardDebt,
   card_limit: cardLimit,
+  card_replace: cardReplace,
   card_controls: cardControls,
   card_delivery: cardDelivery,
   account_details: accountDetails,

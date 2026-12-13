@@ -28,23 +28,22 @@ const DECISION_STYLE: Record<string, string> = {
   escalate: 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
 };
 
+const AGENT_PAGE_PROVIDER: VoiceProvider = 'elevenlabs';
+
 export function AgentStudio() {
   const { data, active } = useBanks();
   const [customerId, setCustomerId] = useState<string>();
   const [lang, setLang] = useState<'tr' | 'en'>('tr');
   const [text, setText] = useState('');
   const [pressing, setPressing] = useState(false);
-  const [provider, setProvider] = useState<VoiceProvider>('openai-realtime');
+  // The Voice agent page opens on ElevenLabs (ilker 2026-12-13: most human voice).
+  // The phone screen (/call) keeps the bank's own provider until someone picks one here.
+  const [provider, setProvider] = useState<VoiceProvider>(AGENT_PAGE_PROVIDER);
 
   useEffect(() => {
     if (active) {
       setCustomerId(active.demoCustomers[0].id);
       setLang(active.defaultLanguage);
-      setProvider(
-        active.voice.provider === 'gemini-live' || active.voice.provider === 'elevenlabs'
-          ? active.voice.provider
-          : 'openai-realtime'
-      );
     }
   }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

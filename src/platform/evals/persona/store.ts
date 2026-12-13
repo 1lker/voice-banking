@@ -119,6 +119,7 @@ export function startPersonaJob(o: {
   /** Agent voice stacks to test; default = each bank's configured provider. */
   providers?: AgentProvider[];
   concurrency?: number;
+  record?: boolean;
 }): PersonaJob {
   const s = personaStore();
   if (s.job?.status === 'running') return s.job;
@@ -137,6 +138,7 @@ export function startPersonaJob(o: {
     provider: providers.map((x) => x ?? 'bank').join('+'),
     personaIds: personas.map((p) => p.id),
     repeats,
+    record: !!o.record,
     done: 0,
     total: tasks.length,
     startedAt: new Date().toISOString(),
@@ -151,7 +153,11 @@ export function startPersonaJob(o: {
     const label = `${t.p.id}${t.provider ? `@${t.provider}` : ''}#${t.repeat + 1}`;
     job.current = [...(job.current ?? []), label];
     try {
-      const run = await runPersona(t.p, { provider: t.provider, repeat: t.repeat });
+      const run = await runPersona(t.p, {
+        provider: t.provider,
+        repeat: t.repeat,
+        record: o.record
+      });
       run.jobId = job.id;
       s.runs.push(run);
       if (s.runs.length > KEEP) s.runs.splice(0, s.runs.length - KEEP);

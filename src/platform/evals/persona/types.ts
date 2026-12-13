@@ -34,6 +34,8 @@ export interface PersonaRun {
   endedBy: 'agent' | 'caller' | 'max_turns' | 'error';
   error?: string;
   jobId?: string;
+  /** Set when the run was recorded as a simulated-caller call. */
+  callId?: string;
 }
 
 export interface PersonaJob {
@@ -42,6 +44,7 @@ export interface PersonaJob {
   provider: string;
   personaIds: string[];
   repeats: number;
+  record?: boolean;
   done: number;
   total: number;
   startedAt: string;

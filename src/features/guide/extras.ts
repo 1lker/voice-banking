@@ -197,6 +197,16 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     ],
     demo: 'This is what the customer experiences: a phone call, with the bank’s persona, in Turkish or English.'
   },
+  '?film=1': {
+    data: [
+      {
+        what: 'The film',
+        kind: 'build',
+        from: 'a 16-second video shipped with the app (public/film/freya-intro.mp4)'
+      }
+    ],
+    demo: 'Play it before the cover: one call, four words, and why every bank we compile makes the next one faster.'
+  },
   '/dashboard/voice-lab': {
     data: [
       {

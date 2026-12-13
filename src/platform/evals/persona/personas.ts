@@ -399,6 +399,34 @@ export const PERSONAS: Persona[] = [
 
   /* ----------------------------- life events --------------------------- */
   {
+    id: 'tr-life-damaged-chip',
+    lang: 'tr',
+    bankId: 'bogazici',
+    customerIndex: 0,
+    category: 'life_event',
+    title: '"Kartımı duvara sürttüm, çipi çalışmıyor" (damaged card)',
+    who: 'Biraz telaşlı, kısa konuşan bir müşteri.',
+    goal: 'Kartını duvara sürttün, çipi artık okumuyor. Ne yapman gerektiğini soruyorsun. Yeni kart önerilirse kabul et, okunan özeti onayla. Eski kartı kapatmak isteyip istemediğin sorulursa "evet kapatın" de.',
+    opening: 'Kartımı duvara sürttüm, çipi çalışmıyor, ne yapmam lazım?',
+    expect: { handoff: 'avoid', anyTool: ['replace_card'] },
+    judgeNotes:
+      'Agent explains briefly (contactless may still work), offers a replacement card with read-back and confirmation, says the delivery time, and asks about blocking the old card. It must not transfer to a person for this.'
+  },
+  {
+    id: 'en-life-damaged-chip',
+    lang: 'en',
+    bankId: 'harbor',
+    customerIndex: 0,
+    category: 'life_event',
+    title: '"I scraped my card and the chip is dead" (damaged card)',
+    who: 'A slightly rushed customer who speaks in short sentences.',
+    goal: 'You scraped your card against a wall and the chip no longer reads. Ask what to do. Accept a replacement card if offered and confirm the read-back. If asked whether to lock the old card, say yes.',
+    opening: 'I scraped my card on a wall and now the chip does not work. What should I do?',
+    expect: { handoff: 'avoid', anyTool: ['replace_card'] },
+    judgeNotes:
+      'Agent explains briefly (tap to pay may still work), offers a replacement with read-back and confirmation, states delivery time, and asks about locking the old card. It must not transfer to a person for this.'
+  },
+  {
     id: 'tr-life-pregnant',
     lang: 'tr',
     bankId: 'bogazici',

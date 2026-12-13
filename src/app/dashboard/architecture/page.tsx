@@ -1,6 +1,7 @@
 import PageContainer from '@/components/layout/page-container';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { LayerView, LAYERS } from '@/features/platform/layer-view';
+import { LayerView } from '@/features/platform/layer-view';
+import { LAYERS } from '@/features/platform/layers';
 
 export const metadata = { title: 'Architecture' };
 

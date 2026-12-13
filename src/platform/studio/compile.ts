@@ -1,5 +1,6 @@
 import { ZodError } from 'zod';
 import { plural } from './text';
+import { feeKind } from './scenarios';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import YAML from 'yaml';
@@ -202,6 +203,34 @@ ${JSON.stringify(sample, null, 1)}`;
 }
 
 /** Proves a mapping works by running it against the sandbox: customer, accounts, cards, transactions resolve. */
+/**
+ * Compiler test: every enum value the core actually uses must be mapped (a transfer status
+ * the mapping does not know would reach the agent as a raw code). Flag lists are exempt:
+ * an unknown risk code is not a canonical flag.
+ */
+export function checkMappingCoverage(mapping: AdapterMapping, m: Materials) {
+  const missing: string[] = [];
+  for (const e of Object.values(mapping.entities)) {
+    const rows = (m.sandbox as Record<string, unknown>)[e.collection];
+    if (!Array.isArray(rows)) continue;
+    for (const [field, rule] of Object.entries(e.fields)) {
+      if (typeof rule !== 'object' || !rule || !('map' in rule) || !rule.map || !rule.from)
+        continue;
+      if (rule.default !== undefined || field === 'flags') continue;
+      const seen = new Set<string>();
+      for (const r of rows as Record<string, unknown>[]) {
+        const v = r[rule.from];
+        for (const x of Array.isArray(v) ? v : [v]) if (x != null) seen.add(String(x));
+      }
+      for (const v of seen) if (!(v in rule.map)) missing.push(`${e.collection}.${rule.from}=${v}`);
+    }
+  }
+  if (missing.length)
+    throw new GateError(
+      `Mapping leaves ${plural(missing.length, 'core value')} unmapped (${missing.slice(0, 3).join(', ')})`
+    );
+}
+
 async function selfTestMapping(mapping: AdapterMapping, currency: string, m: Materials) {
   const a = new MappedCoreAdapter(mapping, currency, m.sandbox);
   const customers = await a.listCustomers();
@@ -282,6 +311,49 @@ ${misses
   .join('\n')}
 
 Return the same JSON shape with keywords fixed: add short, distinctive phrases the customers actually say (in their language) to the expected intent, and remove generic words that pull utterances to the wrong intent.`;
+}
+
+/**
+ * The bank's own fee codes win over the model's spelling: its test scenarios and CRM use
+ * them (KART_AIDAT, not CARD_ANNUAL_FEE). Fees are matched by kind (EFT, ATM, annual fee…).
+ */
+export function alignFeeCodes(part: PolicyPart, m: Materials): PolicyPart {
+  // Codes the bank uses: its test scenarios, and fee-code fields in its core export.
+  const fromCore = Object.values(m.sandbox)
+    .filter(Array.isArray)
+    .flatMap((rows) =>
+      (rows as Record<string, unknown>[]).flatMap((r) =>
+        Object.entries(r)
+          .filter(([k, v]) => /ucret|fee/i.test(k) && /code|kod/i.test(k) && typeof v === 'string')
+          .map(([, v]) => v as string)
+      )
+    );
+  const bank = [
+    ...new Set(
+      [...m.transcripts.map((t) => t.outcome.feeCode), ...fromCore].filter((c): c is string => !!c)
+    )
+  ];
+  const used = new Set(part.fees.map((f) => f.code).filter((c) => bank.includes(c)));
+  const rename = new Map<string, string>();
+  for (const f of part.fees) {
+    if (bank.includes(f.code)) continue;
+    const kind = feeKind(f);
+    const hit = bank.find((c) => !used.has(c) && feeKind({ code: c, name: {} }) === kind);
+    if (!hit) continue;
+    used.add(hit);
+    rename.set(f.code, hit);
+  }
+  if (!rename.size) return part;
+  const swap = (x: string) => {
+    let out = x;
+    for (const [from, to] of rename) out = out.replaceAll(`fees[${from}]`, `fees[${to}]`);
+    return out;
+  };
+  return {
+    ...part,
+    fees: part.fees.map((f) => ({ ...f, code: rename.get(f.code) ?? f.code })),
+    citations: part.citations.map((c) => ({ ...c, field: swap(c.field) }))
+  };
 }
 
 /** Compiler test: citations must quote the documents, not paraphrase or invent. */
@@ -578,7 +650,10 @@ export async function compileBankPack(
       },
       useLlm
         ? async () => {
-            const v = PolicyPartSchema.parse(await llmJson(SYSTEM, policyPrompt(m)));
+            const v = alignFeeCodes(
+              PolicyPartSchema.parse(await llmJson(SYSTEM, policyPrompt(m))),
+              m
+            );
             checkCitations(v, m);
             return v;
           }
@@ -597,6 +672,7 @@ export async function compileBankPack(
             const mp = AdapterMappingSchema.parse(await llmJson(SYSTEM, adapterPrompt(m)));
             mp.sandbox = m.sandboxPath;
             await selfTestMapping(mp, 'TRY', m);
+            checkMappingCoverage(mp, m);
             return mp;
           }
         : null,

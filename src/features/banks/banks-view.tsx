@@ -218,7 +218,7 @@ function BankCard({
     ['Core adapter', bank.adapter],
     ['Currency', bank.currency],
     ['Languages', bank.languages.join(', ')],
-    ['Persona', `${bank.persona.name} (${spoken.voice})`],
+    ['Persona', `${bank.persona.name} · voice: ${spoken.voice.replace(/[()]/g, '')}`],
     ['Voice model', `${spoken.provider} / ${spoken.model}`],
     [
       'Actions on',

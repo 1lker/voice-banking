@@ -4,7 +4,8 @@ import { buildInstructions, buildTools } from '../agent/build';
 import { persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
-import { routeUtterance } from '../catalog/loader';
+import type { RouteDecision } from '../catalog/cascade';
+import { getCatalogEntry, routeDecision, routeFast, warmRouter } from '../catalog/loader';
 import { runGuards } from '../guards/run';
 import type { CallRecord, RoutedIntent } from './types';
 
@@ -45,6 +46,7 @@ export async function startCall(opts: {
   };
   rt().calls.set(call.id, call);
   persistCall(call);
+  if (!call.synthetic) warmRouter(bank.id);
   emit({
     bankId: bank.id,
     callId: call.id,
@@ -61,36 +63,79 @@ export async function startCall(opts: {
   };
 }
 
-/** Route what the caller said against the bank's intent catalog (sideband, no added voice latency). */
-export function routeCallUtterance(call: CallRecord, text: string) {
-  try {
-    const r = routeUtterance(call.bankId, text, 3);
-    const top = r.hits[0];
-    if (!top) return undefined;
-    const routed: RoutedIntent = {
-      id: top.intentId,
-      label: top.intent.label[call.lang] ?? top.intent.label.en ?? top.intentId,
-      capability: top.intent.capability,
-      status: top.intent.status,
-      score: top.score,
-      ms: r.ms,
-      text
-    };
-    call.routedIntent = routed;
+const pendingRoutes = new WeakMap<CallRecord, Promise<unknown>>();
+
+/** Resolves once the router has finished with the caller's latest utterance (capped, never rejects). */
+export function routingSettled(call: CallRecord, capMs = 1500) {
+  const p = pendingRoutes.get(call);
+  if (!p) return Promise.resolve();
+  return Promise.race([p.then(noop, noop), new Promise<void>((r) => setTimeout(r, capMs))]);
+}
+const noop = () => undefined;
+
+function applyDecision(call: CallRecord, text: string, d: RouteDecision) {
+  const e = getCatalogEntry(call.bankId);
+  const stages = d.stages.map((s) => ({ stage: s.stage, verdict: s.verdict, ms: s.ms }));
+  const top = d.intentId ? e.byId.get(d.intentId) : undefined;
+  if (d.decision !== 'route' || !top) {
+    // Abstain: keep whatever intent the call was already on; a guess must not replace it.
     emit({
       bankId: call.bankId,
       callId: call.id,
-      type: 'intent.routed',
+      type: 'intent.abstained',
       layer: 'agent',
-      data: {
-        ...routed,
-        alternatives: r.hits.slice(1).map((h) => ({ id: h.intentId, score: h.score }))
-      }
+      data: { text, stage: d.decidedBy, reason: d.reason, ms: d.ms, stages }
     });
-    return { routed, hits: r.hits };
-  } catch {
     return undefined;
   }
+  const routed: RoutedIntent = {
+    id: top.id,
+    label: top.label[call.lang] ?? top.label.en ?? top.id,
+    capability: top.capability,
+    status: top.status,
+    score: d.confidence,
+    ms: d.ms,
+    text,
+    stage: d.decidedBy,
+    reason: d.reason
+  };
+  call.routedIntent = routed;
+  emit({
+    bankId: call.bankId,
+    callId: call.id,
+    type: 'intent.routed',
+    layer: 'agent',
+    data: {
+      ...routed,
+      stages,
+      alternatives: d.candidates
+        .filter((c) => c.intentId !== top.id)
+        .slice(0, 2)
+        .map((c) => ({ id: c.intentId, score: c.semantic ?? c.lexical ?? 0 }))
+    }
+  });
+  return { routed, intent: top, decision: d };
+}
+
+/**
+ * Route what the caller said against the bank's intent catalog (sideband, no
+ * added voice latency). The gate and the lexical stage answer in-process; only
+ * an utterance they are unsure about goes on to the semantic stage and the
+ * small LLM, in the background.
+ */
+export function routeCallUtterance(call: CallRecord, text: string) {
+  const p = (async () => {
+    try {
+      const fast = routeFast(call.bankId, text);
+      if (fast.decision === 'route' || fast.decidedBy === 'gate')
+        return applyDecision(call, text, fast);
+      return applyDecision(call, text, await routeDecision(call.bankId, text));
+    } catch {
+      return undefined;
+    }
+  })();
+  pendingRoutes.set(call, p);
+  return p;
 }
 
 export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {
@@ -111,7 +156,7 @@ export function addTranscript(callId: string, role: 'user' | 'agent' | 'system',
   }
   const item = { id: newId('tr'), role, text, at: new Date().toISOString() };
   call.transcript.push(item);
-  if (role === 'user' && !text.startsWith('[')) routeCallUtterance(call, text);
+  if (role === 'user' && !text.startsWith('[')) void routeCallUtterance(call, text);
   emit({
     bankId: call.bankId,
     callId,

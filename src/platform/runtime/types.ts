@@ -36,9 +36,13 @@ export interface RoutedIntent {
   label: string;
   capability: string;
   status: 'live' | 'shadow' | 'off';
+  /** Calibrated confidence of the deciding stage (0..1). */
   score: number;
   ms: number;
   text: string;
+  /** Which stage of the router cascade decided. */
+  stage?: 'gate' | 'lexical' | 'semantic' | 'llm';
+  reason?: string;
 }
 
 export interface CallRecord {
@@ -156,6 +160,7 @@ export interface PlatformEvent {
     | 'dispute.step'
     | 'dispute.updated'
     | 'intent.routed'
+    | 'intent.abstained'
     | 'guard.hit';
   layer?: Layer;
   data: Record<string, unknown>;

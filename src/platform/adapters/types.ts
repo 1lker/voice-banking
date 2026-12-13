@@ -3,8 +3,11 @@ import type {
   Card,
   CardStatus,
   Customer,
+  Delinquency,
+  Disposition,
   Dispute,
   Money,
+  PaymentArrangement,
   Transaction,
   Transfer
 } from '../domain/types';
@@ -45,4 +48,24 @@ export interface CoreBankingAdapter {
 
   /** Raw native record, shown in the console to make the mapping visible. */
   rawCustomerRecord(customerId: string): Promise<unknown>;
+
+  /** Collections module, when the core has one (outbound collections mode). */
+  readonly collections?: CollectionsPort;
+}
+
+/**
+ * Optional collections module of a core (overdue cases, arrangements,
+ * dispositions). A bank without one simply can't enable the collections mode.
+ */
+export interface CollectionsPort {
+  listCases(): Promise<Delinquency[]>;
+  getCase(customerId: string): Promise<Delinquency | null>;
+  recordAttempt(caseId: string, at: string): Promise<void>;
+  recordArrangement(
+    input: Omit<PaymentArrangement, 'id' | 'createdAt'>
+  ): Promise<PaymentArrangement>;
+  recordDisposition(input: Omit<Disposition, 'id' | 'at'>): Promise<Disposition>;
+  listDispositions(): Promise<Disposition[]>;
+  /** Native record, shown in the console to make the mapping visible. */
+  rawCase(customerId: string): Promise<unknown>;
 }

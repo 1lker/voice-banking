@@ -1,6 +1,7 @@
 import type { BankConfig } from '../config/schema';
 import { balanceSpending } from './balance-spending';
 import { cardFreeze } from './card-freeze';
+import { arrangePayment, getOverdueBalance, logDisposition, verifyRightParty } from './collections';
 import { disputeCharge } from './dispute-charge';
 import { feeExplain } from './fee-explain';
 import { humanHandoff } from './human-handoff';
@@ -17,12 +18,28 @@ export const ACTIONS: Record<string, ActionDef> = {
   human_handoff: humanHandoff
 };
 
-export function enabledActions(bank: BankConfig): ActionDef[] {
+/** Tools of the outbound collections mode (bank pack `collections:`). */
+export const COLLECTIONS_ACTIONS: ActionDef[] = [
+  verifyRightParty,
+  getOverdueBalance,
+  arrangePayment,
+  logDisposition,
+  humanHandoff
+];
+
+export type CallPurpose = 'service' | 'collections';
+
+export function enabledActions(bank: BankConfig, purpose: CallPurpose = 'service'): ActionDef[] {
+  if (purpose === 'collections') return bank.collections?.enabled ? COLLECTIONS_ACTIONS : [];
   return Object.entries(ACTIONS)
     .filter(([key]) => bank.actions[key]?.enabled)
     .map(([, a]) => a);
 }
 
-export function actionByToolName(bank: BankConfig, name: string): ActionDef | undefined {
-  return enabledActions(bank).find((a) => a.name === name);
+export function actionByToolName(
+  bank: BankConfig,
+  name: string,
+  purpose: CallPurpose = 'service'
+): ActionDef | undefined {
+  return enabledActions(bank, purpose).find((a) => a.name === name);
 }

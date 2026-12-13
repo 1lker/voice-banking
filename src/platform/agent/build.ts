@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { enabledActions } from '../actions/registry';
+import { enabledActions, type CallPurpose } from '../actions/registry';
 import type { BankConfig } from '../config/schema';
 import type { Customer, Lang } from '../domain/types';
 import { resolveTuning } from '../voice/tuning';
@@ -46,9 +46,13 @@ const SYSTEM_TOOLS: ToolSpec[] = [
 ];
 
 /** Tool schemas are generated from the bank's enabled actions. Disable in YAML -> the model never sees it. */
-export function buildTools(bank: BankConfig, lang: Lang): ToolSpec[] {
+export function buildTools(
+  bank: BankConfig,
+  lang: Lang,
+  purpose: CallPurpose = 'service'
+): ToolSpec[] {
   return [
-    ...enabledActions(bank).map((a) => {
+    ...enabledActions(bank, purpose).map((a) => {
       const { $schema: _s, ...parameters } = z.toJSONSchema(a.params) as Record<string, unknown>;
       return {
         type: 'function' as const,
@@ -57,7 +61,8 @@ export function buildTools(bank: BankConfig, lang: Lang): ToolSpec[] {
         parameters
       };
     }),
-    ...SYSTEM_TOOLS
+    // Collections calls have no catalog lookup: the call has one purpose.
+    ...SYSTEM_TOOLS.filter((x) => purpose === 'service' || x.name !== 'lookup_intent')
   ];
 }
 

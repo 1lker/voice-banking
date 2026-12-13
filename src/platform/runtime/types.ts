@@ -81,6 +81,45 @@ export interface CallRecord {
   /** Real cost from token usage; costUsd stays the per-minute estimate. */
   realCostUsd?: number;
   sideband?: 'connecting' | 'connected' | 'failed' | 'closed';
+  /** 'collections' = outbound collections mode; absent = inbound customer service. */
+  purpose?: 'service' | 'collections';
+  direction?: 'inbound' | 'outbound';
+  outboundId?: string;
+  collections?: CollectionsCallState;
+}
+
+export interface CollectionsCallState {
+  caseId: string;
+  verified: boolean;
+  failedVerifications: number;
+  /** Set once the overdue amount was disclosed (after verification only). */
+  disclosed: boolean;
+  dispositions: string[];
+  arrangementId?: string;
+}
+
+export interface PreDialCheck {
+  id: string;
+  passed: boolean;
+  detail: string;
+  basis?: string;
+}
+
+/** One outbound call the console placed; the phone screen picks it up and rings. */
+export interface OutboundJob {
+  id: string;
+  bankId: string;
+  customerId: string;
+  customerName: string;
+  caseId: string;
+  lang: Lang;
+  purpose: 'collections';
+  status: 'ringing' | 'answered' | 'declined' | 'no_answer' | 'completed' | 'blocked';
+  checks: PreDialCheck[];
+  createdAt: string;
+  updatedAt: string;
+  callId?: string;
+  disposition?: string;
 }
 
 export interface UsageTotals {
@@ -161,7 +200,9 @@ export interface PlatformEvent {
     | 'dispute.updated'
     | 'intent.routed'
     | 'intent.abstained'
-    | 'guard.hit';
+    | 'guard.hit'
+    | 'outbound.updated'
+    | 'collections.disposition';
   layer?: Layer;
   data: Record<string, unknown>;
 }

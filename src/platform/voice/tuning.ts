@@ -57,6 +57,8 @@ export const VoiceTuningSchema = z.object({
   preambles: z.boolean().optional(),
   gemini: z
     .object({
+      /** Gemini Live model, e.g. gemini-4-live or gemini-3.8-live. */
+      model: z.string().optional(),
       voice: z.string().optional(),
       silenceMs: z.number().int().min(100).max(3000).optional()
     })
@@ -81,7 +83,7 @@ export interface ResolvedTuning {
   noiseReduction: { type: 'auto' | 'near_field' | 'far_field' | 'off'; strength: number };
   transcription: { model: string; keywords: string[] };
   preambles: boolean;
-  gemini: { voice?: string; silenceMs: number };
+  gemini: { model?: string; voice?: string; silenceMs: number };
 }
 
 export const DEFAULT_TUNING: ResolvedTuning = {

@@ -172,6 +172,14 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
             onChange={(model) => void save({ tuning: { transcription: { model } } })}
           />
         </Row>
+        <Row label='Gemini model'>
+          <Select
+            value={t.gemini.model ?? 'gemini-3.8-live'}
+            options={['gemini-4-live', 'gemini-3.8-live']}
+            disabled={off}
+            onChange={(model) => void save({ tuning: { gemini: { model } } })}
+          />
+        </Row>
         <Row label='Gemini voice'>
           <Select
             value={t.gemini.voice ?? 'Kore'}

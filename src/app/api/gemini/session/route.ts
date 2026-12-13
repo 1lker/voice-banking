@@ -1,5 +1,5 @@
 import { startCall } from '@/platform/runtime/calls';
-import { emit } from '@/platform/runtime/state';
+import { emit, getActiveBank } from '@/platform/runtime/state';
 import { resolveRequestBankId } from '@/platform/runtime/tenant';
 import {
   GEMINI_DEFAULT_MODEL,
@@ -29,7 +29,10 @@ export async function POST(req: Request) {
       { status: 503 }
     );
 
-  const model = process.env.GEMINI_LIVE_MODEL || GEMINI_DEFAULT_MODEL;
+  const model =
+    process.env.GEMINI_LIVE_MODEL ||
+    resolveTuning(getActiveBank().voice.tuning).gemini.model ||
+    GEMINI_DEFAULT_MODEL;
   // Request-scoped bank: body.bankId, then the tenant subdomain, then the global active bank.
   const target = resolveRequestBankId(req, body.bankId);
   if ('error' in target) return Response.json({ error: target.error }, { status: 400 });

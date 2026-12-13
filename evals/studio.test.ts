@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { buildTools } from '@/platform/agent/build';
 import { BankConfigSchema } from '@/platform/config/schema';
 import { rt } from '@/platform/runtime/state';
-import { compileBankPack } from '@/platform/studio/compile';
+import * as cache from '@/platform/studio/cache/kapadokya';
+import { checkCitations, checkIntentRouting, compileBankPack } from '@/platform/studio/compile';
 import {
   deploy,
   resetStudio,
@@ -18,6 +19,11 @@ import type { CompileEvent } from '@/platform/studio/types';
 process.env.STUDIO_LLM = 'off';
 
 describe('deployment studio', () => {
+  it('reviewed cache passes the same compiler tests as model output', () => {
+    expect(() => checkIntentRouting(cache.intentPart, studio().materials)).not.toThrow();
+    expect(() => checkCitations(cache.policyPart, studio().materials)).not.toThrow();
+  });
+
   it('compiles, evaluates, deploys and switches intents live', async () => {
     resetStudio();
     const events: CompileEvent[] = [];

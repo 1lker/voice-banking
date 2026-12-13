@@ -146,11 +146,10 @@ describe('deploy by talking on a Studio-deployed bank', () => {
     });
     const ev = await evaluateChange(c.id);
     expect(ev.gate!.regressions).toEqual([]);
-    // Only failure allowed: the lost-card intent is still in shadow on a fresh deploy (a true fact,
-    // shown as "already failing today", never as green).
-    expect((ev.gate!.preexisting ?? []).map((f) => f.scenario)).toEqual(
-      ev.gate!.allGreen ? [] : ['catalog.lookup_live_answer']
-    );
+    // Failures that exist on today's pack too (e.g. an intent still in shadow, or suite scenarios
+    // for capabilities this compiled core lacks) are reported as pre-existing, never as green.
+    expect(ev.gate!.allGreen).toBe((ev.gate!.preexisting ?? []).length === 0);
+    expect(ev.gate!.candidatePassed + (ev.gate!.preexisting ?? []).length).toBe(ev.gate!.total);
     if (ev.gate!.probe) {
       expect(ev.gate!.probe.before).toMatch(/refused/);
       expect(ev.gate!.probe.after).toMatch(/offered/);

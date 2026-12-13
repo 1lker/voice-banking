@@ -1,11 +1,7 @@
 {
-  "name": "next-shadcn-dashboard-starter",
+  "name": "voice-banking",
   "version": "1.0.0",
   "private": true,
-  "author": {
-    "name": "Kiran",
-    "url": "https://github.com/Kiranism"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -18,7 +14,10 @@
     "lint:strict": "oxlint --deny-warnings",
     "format": "oxfmt --write . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml'",
     "format:check": "oxfmt --check . '!**/*.md' '!**/*.mdc' '!**/*.mdx' '!**/*.yml' '!**/*.yaml'",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test": "vitest run",
+    "eval": "vitest run",
+    "eval:conversation": "bun evals/conversation/run.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -72,7 +71,8 @@
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2007",
     "tw-animate-css": "^1.4.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@types/react": "19.3.0",

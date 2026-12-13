@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
-export default async function Dashboard() {
-  redirect('/dashboard/overview');
+export default function Dashboard() {
+  redirect('/dashboard/agent');
 }

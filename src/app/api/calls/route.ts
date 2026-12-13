@@ -13,7 +13,9 @@ export async function GET(req: Request) {
   const bankId = url.searchParams.get('bankId') ?? bankIdFromRequest(req) ?? rt().activeBankId;
   sweepStaleCalls();
   if (url.searchParams.get('history') === '1')
-    return Response.json({ calls: await listCalls(bankId) });
+    return Response.json({
+      calls: await listCalls(bankId, { peopleOnly: url.searchParams.get('who') === 'people' })
+    });
   const calls = [...rt().calls.values()]
     .filter((c) => c.bankId === bankId && !c.synthetic)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));

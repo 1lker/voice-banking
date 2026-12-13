@@ -12,6 +12,7 @@ import { TrafficSlices } from '@/features/platform/traffic-slices';
 import { callCaptions, useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
 import Link from 'next/link';
+import { callerName, orderCalls, SimBadge, useWho, WhoToggle } from '@/features/calls/call-filter';
 import { useCallback, useEffect, useState } from 'react';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -52,20 +53,23 @@ export function OpsConsole() {
   const [calls, setCalls] = useState<CallRecord[]>([]);
   const [selected, setSelected] = useState<string>();
   const [feed, setFeed] = useState<PlatformEvent[]>([]);
+  const [who, setWho] = useWho();
 
   const loadCalls = useCallback(async () => {
     if (!active) return;
-    const r = await (await fetch(`/api/calls?bankId=${active.id}&history=1`)).json();
-    setCalls(r.calls);
-    setSelected((s) => s ?? r.calls[0]?.id);
-  }, [active]);
+    const r = await (await fetch(`/api/calls?bankId=${active.id}&history=1&who=${who}`)).json();
+    const list: CallRecord[] = r.calls ?? [];
+    setCalls(list);
+    // Follow a person who just came on the line; never jump to a background simulated caller.
+    const liveHuman = list.find((c) => !c.simulated && !c.endedAt);
+    setSelected((s) => liveHuman?.id ?? s ?? orderCalls(list).calls[0]?.id);
+  }, [active, who]);
   useEffect(() => {
     void loadCalls();
   }, [loadCalls]);
   useEvents((e) => {
     if (e.callId) void loadCalls();
     if (e.type !== 'transcript') setFeed((f) => [e, ...f].slice(0, 40));
-    if (e.type === 'call.started') setSelected(e.callId);
   });
 
   const call = calls.find((c) => c.id === selected);
@@ -123,7 +127,8 @@ export function OpsConsole() {
         <Card>
           <CardHeader>
             <CardTitle className='text-base'>Calls</CardTitle>
-            <CardDescription>Live and recent</CardDescription>
+            <CardDescription>Live and recent. A person on the line stays on top.</CardDescription>
+            <WhoToggle who={who} onChange={setWho} />
           </CardHeader>
           <CardContent className='flex flex-col gap-1.5'>
             {calls.length === 0 && (
@@ -150,46 +155,57 @@ export function OpsConsole() {
                 </Button>
               </EmptyPanel>
             )}
-            {calls.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelected(c.id)}
-                className={cn(
-                  'rounded-md border p-2 text-left text-xs',
-                  c.id === selected ? 'border-primary bg-primary/5' : 'hover:bg-muted'
-                )}
-              >
-                <div className='flex items-center justify-between'>
-                  <span className='font-medium'>{c.customerName}</span>
-                  {!c.endedAt ? (
-                    <Badge className='bg-emerald-600 text-[10px]'>LIVE</Badge>
-                  ) : (
-                    <Badge variant='secondary' className='text-[10px]'>
-                      {c.outcome}
-                    </Badge>
+            {orderCalls(calls)
+              .calls.slice(0, 40)
+              .map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelected(c.id)}
+                  className={cn(
+                    'rounded-md border p-2 text-left text-xs',
+                    c.id === selected ? 'border-primary bg-primary/5' : 'hover:bg-muted'
                   )}
-                </div>
-                <div className='text-muted-foreground mt-0.5 flex items-center justify-between'>
-                  <span>
-                    {c.channel} · {c.lang} · {new Date(c.startedAt).toLocaleTimeString()}
-                  </span>
-                  <Link
-                    href={`/dashboard/calls/${c.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className='text-primary font-medium hover:underline'
-                  >
-                    Open
-                  </Link>
-                </div>
-              </button>
-            ))}
+                >
+                  <div className='flex items-center justify-between'>
+                    <span className='truncate font-medium'>{callerName(c)}</span>
+                    {!c.endedAt ? (
+                      <Badge className='bg-emerald-600 text-[10px]'>LIVE</Badge>
+                    ) : (
+                      <Badge variant='secondary' className='text-[10px]'>
+                        {c.outcome}
+                      </Badge>
+                    )}
+                  </div>
+                  {c.simulated && (
+                    <div className='mt-1'>
+                      <SimBadge c={c} />
+                    </div>
+                  )}
+                  <div className='text-muted-foreground mt-0.5 flex items-center justify-between'>
+                    <span>
+                      {c.channel} · {c.lang} · {new Date(c.startedAt).toLocaleTimeString()}
+                    </span>
+                    <Link
+                      href={`/dashboard/calls/${c.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className='text-primary font-medium hover:underline'
+                    >
+                      Open
+                    </Link>
+                  </div>
+                </button>
+              ))}
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className='text-base'>
-              {call ? `Call with ${call.customerName}` : 'Transcript'}
+              {call
+                ? call.simulated
+                  ? `Simulated caller · ${callerName(call)}`
+                  : `Call with ${call.customerName}`
+                : 'Transcript'}
             </CardTitle>
             <CardDescription>
               {call

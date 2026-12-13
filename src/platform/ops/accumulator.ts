@@ -53,8 +53,32 @@ const lag = (() => {
 const MAX_LAG_MS = 200;
 
 const humanOnCall = () => [...rt().calls.values()].some((c) => !c.endedAt && isRealCall(c));
-/** Hold background callers while a person is on a call or the server is busy. */
-export const shouldHold = () => humanOnCall() || lag() > MAX_LAG_MS;
+
+/**
+ * Quiet window in Istanbul time (SIM_QUIET, default "19:30-21:30", "" = none). The presenter's
+ * call runs on the demo service, which this instance cannot see, and both share one Postgres, so
+ * background callers stop for the whole live demo instead of relying on the live-call check.
+ */
+export function inQuietWindow(now = new Date(), spec = process.env.SIM_QUIET ?? '19:30-21:30') {
+  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(spec.trim());
+  if (!m) return false;
+  const [h, mi] = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Istanbul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  })
+    .format(now)
+    .split(':')
+    .map(Number);
+  const t = h * 60 + mi;
+  const from = Number(m[1]) * 60 + Number(m[2]);
+  const to = Number(m[3]) * 60 + Number(m[4]);
+  return from <= to ? t >= from && t < to : t >= from || t < to;
+}
+
+/** Hold background callers while a person is on a call, the server is busy, or in the quiet window. */
+export const shouldHold = () => humanOnCall() || lag() > MAX_LAG_MS || inQuietWindow();
 
 /** Share of each batch that is adversarial stress-test personas; the rest is the routine call-reason mix. */
 const stressShare = () => Math.max(0, Math.min(1, Number(process.env.SIM_STRESS_SHARE ?? 0.2)));
@@ -86,6 +110,7 @@ export function accumulatorStatus() {
     concurrency: concurrency(),
     running: !!g.__vbAccumulator,
     holding: shouldHold(),
+    quietWindow: { spec: process.env.SIM_QUIET ?? '19:30-21:30', now: inQuietWindow() },
     eventLoopLagMs: Math.round(lag()),
     job: personaStore().job
   };
@@ -95,6 +120,7 @@ export function accumulatorStatus() {
 export function accumulateOnce(): { jobId?: string; skipped?: string } {
   if (!process.env.OPENAI_API_KEY) return { skipped: 'no OPENAI_API_KEY' };
   if (humanOnCall()) return { skipped: 'a person is on a live call' };
+  if (inQuietWindow()) return { skipped: 'quiet window (live demo)' };
   if (personaStore().job?.status === 'running') return { skipped: 'a persona job is running' };
   const t0 = Date.now();
   const job = startPersonaJob({

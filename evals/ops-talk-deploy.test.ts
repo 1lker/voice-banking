@@ -31,7 +31,7 @@ async function customerAsksRefund(bankId: string) {
   return (await handleToolCall(s.call.id, 'explain_fee', {
     transaction_id: fee.id,
     request_waiver: true
-  })) as { status: string };
+  })) as { status: string; say?: string; say_mode?: string };
 }
 
 describe('deploy by talking', () => {
@@ -50,7 +50,11 @@ describe('deploy by talking', () => {
 
   it('spoken rule -> diff with provenance -> scenarios + gate -> approval -> live customer agent', async () => {
     // Today: Ayşe already had one refund this year, so the agent must refuse.
-    expect((await customerAsksRefund('bogazici')).status).toBe('denied');
+    const today = await customerAsksRefund('bogazici');
+    expect(today.status).toBe('denied');
+    // Bank-approved wording, filled by code, spoken verbatim.
+    expect(today.say_mode).toBe('verbatim');
+    expect(today.say).toContain('yılda en fazla 1 ücret iadesi');
 
     const c = proposeChange({
       bankId: 'bogazici',
@@ -78,15 +82,21 @@ describe('deploy by talking', () => {
     expect(ev.gate!.probe!.before).toMatch(/refused/);
     expect(ev.gate!.probe!.after).toMatch(/offered/);
 
+    expect(ev.lines!.length).toBe(1);
+    expect(ev.lines![0].text).toContain('yılda en fazla 2 ücret iadesi');
     expect(() => shipChange(c.id)).toThrow(/test team/);
-    approveChange(c.id, 'Selin Kaya (Test ekibi)');
-    shipChange(c.id);
+    const ap = approveChange(c.id, 'Selin Kaya (Test ekibi)');
+    expect(ap.approval!.lineHashes).toEqual([ev.lines![0].hash]);
+    const shipped = shipChange(c.id);
+    expect(shipped.propagation!.ok).toBe(true);
+    expect(shipped.propagation!.channels.length).toBeGreaterThanOrEqual(6);
     expect(getBank('bogazici').policy.fees.waiveMaxPerYear).toBe(2);
     expect(currentPackYaml('bogazici')).toContain('waiveMaxPerYear: 2 #');
     expect((await customerAsksRefund('bogazici')).status).toBe('awaiting_confirmation');
 
     rollbackChange(c.id);
     expect(getBank('bogazici').policy.fees.waiveMaxPerYear).toBe(1);
+    expect((await customerAsksRefund('bogazici')).status).toBe('denied');
   });
 
   it('ops agent tool refuses locked guardrails and cannot ship unapproved changes', async () => {

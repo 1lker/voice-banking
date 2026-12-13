@@ -26,7 +26,7 @@ const STATUS: Record<PolicyChange['status'], { label: string; t: Tone }> = {
   gated: { label: 'Evals green · awaiting test team', t: 'warning' },
   blocked: { label: 'Blocked by evals', t: 'danger' },
   approved: { label: 'Approved · ready to ship', t: 'success' },
-  live: { label: 'Live', t: 'success' },
+  live: { label: 'Live on all channels', t: 'success' },
   rejected: { label: 'Rejected', t: 'danger' },
   rolled_back: { label: 'Rolled back', t: 'warning' }
 };
@@ -156,6 +156,7 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
                         </ToneBadge>
                       )}
                     </div>
+                    {s.line && <div className='mt-1 italic'>Customer hears: “{s.line.text}”</div>}
                   </div>
                 </div>
               ))}
@@ -197,9 +198,27 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
         done={after.includes(c.status)}
         active={c.status === 'gated'}
       >
+        {!!c.lines?.length && (
+          <div className='space-y-1'>
+            <div className='text-muted-foreground text-xs'>
+              Exact sentence customers will hear (bank-approved wording from the pack, spoken
+              verbatim, never paraphrased by the model):
+            </div>
+            {c.lines.map((l) => (
+              <div key={l.hash} className='bg-muted/40 rounded-md border px-2 py-1.5 text-xs'>
+                “{l.text}”
+                <span className='text-muted-foreground ml-1 font-mono'>
+                  {l.ruleId} · #{l.hash}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         {c.approval ? (
           <div className='text-sm'>
             Approved by <b>{c.approval.by}</b> at {time(c.approval.at)}
+            {c.approval.lineHashes.length > 0 &&
+              ` · scenarios + ${c.approval.lineHashes.length} exact sentence${c.approval.lineHashes.length > 1 ? 's' : ''}`}
           </div>
         ) : c.status === 'gated' ? (
           <div className='flex flex-wrap items-center gap-2'>
@@ -214,7 +233,8 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
               disabled={act.isPending}
               onClick={() => act.mutate({ id: c.id, action: 'approve', by: approver })}
             >
-              <Icons.badgeCheck className='size-4' /> Approve scenarios
+              <Icons.badgeCheck className='size-4' />{' '}
+              {c.lines?.length ? 'Approve scenarios + wording' : 'Approve scenarios'}
             </Button>
             <Button
               size='sm'
@@ -238,7 +258,7 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
 
       <Step
         n={5}
-        title='Live on the customer agent'
+        title='Live on every channel at once'
         done={c.status === 'live'}
         active={c.status === 'approved'}
       >
@@ -248,13 +268,14 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
             disabled={act.isPending}
             onClick={() => act.mutate({ id: c.id, action: 'ship' })}
           >
-            <Icons.rocket className='size-4' /> Ship to the customer agent
+            <Icons.rocket className='size-4' /> Ship to all channels
           </Button>
         )}
         {c.status === 'live' && (
           <div className='flex flex-wrap items-center gap-2 text-sm'>
             <span>
-              Live since {time(c.shippedAt)}. The next call follows the new rule (no restart).
+              Live since {time(c.shippedAt)}. Every channel’s next turn follows the new rule (no
+              restart).
             </span>
             <Button
               size='sm'
@@ -272,6 +293,41 @@ function ChangePipeline({ c, bankName }: { c: PolicyChange; bankName: string }) 
             >
               <Icons.undo className='size-4' /> Roll back
             </Button>
+          </div>
+        )}
+        {c.propagation && (
+          <div
+            className={cn(
+              'mt-2 rounded-md border p-2 text-xs',
+              c.propagation.ok ? tone.success.box : tone.danger.box
+            )}
+          >
+            <div className='mb-1 font-medium'>
+              {c.propagation.ok
+                ? `Propagated to ${c.propagation.channels.length} channels in one step · pack v${c.propagation.packVersion}`
+                : `Propagation check failed on ${c.propagation.channels.filter((x) => !x.ok).length} channel(s)`}
+            </div>
+            <div className='grid gap-0.5 sm:grid-cols-2'>
+              {c.propagation.channels.map((ch) => (
+                <div key={ch.id} className='flex items-start gap-1.5' title={ch.entry}>
+                  {ch.ok ? (
+                    <Icons.circleCheck
+                      className={cn('mt-0.5 size-3.5 shrink-0', tone.success.text)}
+                    />
+                  ) : (
+                    <Icons.circleX className={cn('mt-0.5 size-3.5 shrink-0', tone.danger.text)} />
+                  )}
+                  <span>
+                    {ch.label}
+                    <span className='text-muted-foreground'> · {ch.detail}</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className='text-muted-foreground mt-1'>
+              No channel keeps its own copy of the rule: all read one pack, swapped in a single
+              step, so there is no moment where two channels answer differently.
+            </div>
           </div>
         )}
         {c.status === 'rolled_back' && (

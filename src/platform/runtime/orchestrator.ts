@@ -1,4 +1,5 @@
 import 'server-only';
+import { ruleLineFor } from '../agent/rule-lines';
 import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
@@ -373,6 +374,25 @@ export async function handleToolCall(
   });
 
   if (verdict.decision === 'deny') {
+    // Bank-approved wording for this refusal, if the pack has one: spoken verbatim, never paraphrased.
+    const approved = ruleLineFor(bank, verdict.rules, call.lang);
+    if (approved)
+      return finish(
+        rec,
+        started,
+        seal(
+          call.lang,
+          'open',
+          {
+            status: 'denied',
+            not_done: true,
+            reason: verdict.reason,
+            rules: verdict.rules.filter((r) => !r.passed).map((r) => r.detail),
+            approved_line: approved.ruleId
+          },
+          { say: approved.text }
+        )
+      );
     return finish(rec, started, {
       status: 'denied',
       not_done: true,

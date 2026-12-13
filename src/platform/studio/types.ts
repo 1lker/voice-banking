@@ -30,14 +30,47 @@ export interface Transcript {
     amount?: number;
     ageDays?: number;
     feeCode?: string;
+    /** Waivers already granted this year (bank scenarios state it; calls derive it from history). */
+    priorWaivers?: number;
     note: string;
   };
   turns: { role: 'agent' | 'customer'; text: string }[];
+  /** 'call' = historical recording; 'bank_scenario' = labelled synthetic call from the bank's test team. */
+  source?: 'call' | 'bank_scenario';
+}
+
+/** One CRM call-reason (disposition) code with its monthly volume. */
+export interface Disposition {
+  code: string;
+  label: { tr: string; en: string };
+  monthlyVolume: number;
+  avgHandleSec: number;
+  ivrPath: string;
+}
+
+/** Where every source type sits relative to the bank's perimeter. */
+export interface SourceInventoryItem {
+  kind: MaterialFile['kind'];
+  label: string;
+  files: number;
+  items: number;
+  /** Raw data stays inside the bank: only the compiled pack and aggregates leave. */
+  leaves: false;
+  note?: string;
 }
 
 export interface MaterialFile {
   path: string;
-  kind: 'transcript' | 'procedure' | 'api_spec' | 'sandbox' | 'readme';
+  kind:
+    | 'transcript'
+    | 'procedure'
+    | 'api_spec'
+    | 'sandbox'
+    | 'readme'
+    | 'dispositions'
+    | 'ivr'
+    | 'kb'
+    | 'scenarios';
   bytes: number;
   preview: string;
 }
@@ -53,6 +86,16 @@ export interface Materials {
   sandboxPath: string;
   /** Uploaded from the UI rather than the shipped demo bundle. */
   uploaded?: boolean;
+  /** CRM call-reason codes with volumes (optional source). */
+  dispositions: Disposition[];
+  /** Knowledge base / FAQ documents (optional source). */
+  kb: { name: string; text: string }[];
+  /** IVR menu tree, raw text (optional source). */
+  ivr?: string;
+  /** What the materials say is not published / not provided: the "ask the bank" list. */
+  askBank: string[];
+  /** Logo served from /public, when the bundle ships one. */
+  logo?: string;
 }
 
 /** Where a compiled value came from, so an FDE can audit every number. */
@@ -106,6 +149,25 @@ export interface StudioExtras {
   gaps: IntentGap[];
   citations: Citation[];
   adapterMapping: AdapterMapping;
+  /** Share of call volume the compiled capabilities can serve (from CRM dispositions). */
+  coverage?: Coverage;
+  /** Open questions for the bank (unpublished limits, missing evidence). */
+  askBank?: string[];
+  sources?: SourceInventoryItem[];
+}
+
+export interface Coverage {
+  totalMonthly: number;
+  automatableMonthly: number;
+  pct: number;
+  reasons: {
+    code: string;
+    label: { tr: string; en: string };
+    monthlyVolume: number;
+    intentId: string | null;
+    capability: string | null;
+    automatable: boolean;
+  }[];
 }
 
 export interface BankPack {
@@ -144,6 +206,7 @@ export interface ShadowCase {
   /** When they disagree and the agent followed the written procedure. */
   humanDeviation: boolean;
   explanation: string;
+  source?: 'call' | 'bank_scenario';
 }
 
 export interface IntentReport {
@@ -204,4 +267,15 @@ export interface StudioState {
   deployed: boolean;
   rollout: Record<string, RolloutMode>;
   callLink: string | null;
+  signoffs: Record<string, Signoff>;
+  samples: { id: string; name: string; logo?: string; note: string }[];
+}
+
+/** The bank test team's review of one intent; going live needs an approval. */
+export interface Signoff {
+  intent: string;
+  reviewer: string;
+  status: 'approved' | 'changes_requested';
+  comment: string;
+  at: string;
 }

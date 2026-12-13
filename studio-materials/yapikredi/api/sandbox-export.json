@@ -1,0 +1,1198 @@
+{
+  "exportedAt": "2026-12-12T09:00:00+03:00",
+  "musteriler": [
+    {
+      "musteriNo": "YK-20451187",
+      "ad": "Ayşe",
+      "soyad": "Kaya",
+      "cepTelefonu": "+905321184420",
+      "dilTercihi": "TR",
+      "segmentKodu": "BIREYSEL",
+      "musteriOlmaTarihi": "2016-04-11",
+      "riskKodlari": []
+    },
+    {
+      "musteriNo": "YK-20452290",
+      "ad": "Mehmet",
+      "soyad": "Öztürk",
+      "cepTelefonu": "+905339027715",
+      "dilTercihi": "TR",
+      "segmentKodu": "KOBI",
+      "musteriOlmaTarihi": "2020-09-14",
+      "riskKodlari": [
+        "DOLANDIRICILIK_IZLEME"
+      ]
+    },
+    {
+      "musteriNo": "YK-20453318",
+      "ad": "Selin",
+      "soyad": "Aydın",
+      "cepTelefonu": "+905427718306",
+      "dilTercihi": "TR",
+      "segmentKodu": "OZEL",
+      "musteriOlmaTarihi": "2012-05-30",
+      "riskKodlari": []
+    },
+    {
+      "musteriNo": "YK-20454406",
+      "ad": "Emre",
+      "soyad": "Çelik",
+      "cepTelefonu": "+905468230574",
+      "dilTercihi": "TR",
+      "segmentKodu": "BIREYSEL",
+      "musteriOlmaTarihi": "2026-05-20",
+      "riskKodlari": []
+    },
+    {
+      "musteriNo": "YK-20455521",
+      "ad": "Hatice",
+      "soyad": "Yılmaz",
+      "cepTelefonu": "+905356610298",
+      "dilTercihi": "TR",
+      "segmentKodu": "BIREYSEL",
+      "musteriOlmaTarihi": "2005-02-17",
+      "riskKodlari": [
+        "HASSAS_MUSTERI"
+      ]
+    },
+    {
+      "musteriNo": "YK-20456673",
+      "ad": "Daniel",
+      "soyad": "Brooks",
+      "cepTelefonu": "+905388415062",
+      "dilTercihi": "EN",
+      "segmentKodu": "BIREYSEL",
+      "musteriOlmaTarihi": "2021-10-04",
+      "riskKodlari": []
+    }
+  ],
+  "hesaplar": [
+    {
+      "hesapNo": "1187001",
+      "musteriNo": "YK-20451187",
+      "urunAdi": "Yapı Kredi Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR450006700000000001187001",
+      "bakiyeKurus": 6342518,
+      "kullanilabilirKurus": 6342518,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "1187002",
+      "musteriNo": "YK-20451187",
+      "urunAdi": "Yapı Kredi Vadeli TL Hesabı 32 Gün",
+      "urunTipi": "KATILIM",
+      "iban": "TR180006700000000001187002",
+      "bakiyeKurus": 25000000,
+      "kullanilabilirKurus": 0,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "1187009",
+      "musteriNo": "YK-20451187",
+      "urunAdi": "Worldcard (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR230006700000000001187009",
+      "bakiyeKurus": -2186455,
+      "kullanilabilirKurus": 5313545,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "2290001",
+      "musteriNo": "YK-20452290",
+      "urunAdi": "Yapı Kredi Ticari Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR820006700000000002290001",
+      "bakiyeKurus": 48215000,
+      "kullanilabilirKurus": 48215000,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "2290009",
+      "musteriNo": "YK-20452290",
+      "urunAdi": "World Business Kart (Ticari Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR600006700000000002290009",
+      "bakiyeKurus": -6940520,
+      "kullanilabilirKurus": 13059480,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "3318001",
+      "musteriNo": "YK-20453318",
+      "urunAdi": "Yapı Kredi Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR500006700000000003318001",
+      "bakiyeKurus": 28430975,
+      "kullanilabilirKurus": 28430975,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "3318002",
+      "musteriNo": "YK-20453318",
+      "urunAdi": "Yapı Kredi Vadeli TL Hesabı 92 Gün",
+      "urunTipi": "KATILIM",
+      "iban": "TR230006700000000003318002",
+      "bakiyeKurus": 210000000,
+      "kullanilabilirKurus": 0,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "3318009",
+      "musteriNo": "YK-20453318",
+      "urunAdi": "Adios Premium (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR280006700000000003318009",
+      "bakiyeKurus": -4127630,
+      "kullanilabilirKurus": 35872370,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "3318019",
+      "musteriNo": "YK-20453318",
+      "urunAdi": "World Platinum (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR490006700000000003318019",
+      "bakiyeKurus": -912400,
+      "kullanilabilirKurus": 24087600,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "4406001",
+      "musteriNo": "YK-20454406",
+      "urunAdi": "Yapı Kredi Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR150006700000000004406001",
+      "bakiyeKurus": 1287540,
+      "kullanilabilirKurus": 1287540,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "4406009",
+      "musteriNo": "YK-20454406",
+      "urunAdi": "Play Kart (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR900006700000000004406009",
+      "bakiyeKurus": -1084215,
+      "kullanilabilirKurus": 915785,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "5521001",
+      "musteriNo": "YK-20455521",
+      "urunAdi": "Yapı Kredi Emekli Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR320006700000000005521001",
+      "bakiyeKurus": 2104380,
+      "kullanilabilirKurus": 2104380,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "5521009",
+      "musteriNo": "YK-20455521",
+      "urunAdi": "World Gold (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR100006700000000005521009",
+      "bakiyeKurus": -318460,
+      "kullanilabilirKurus": 2681540,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "6673001",
+      "musteriNo": "YK-20456673",
+      "urunAdi": "Yapı Kredi Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR520006700000000006673001",
+      "bakiyeKurus": 9875220,
+      "kullanilabilirKurus": 9875220,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "6673009",
+      "musteriNo": "YK-20456673",
+      "urunAdi": "Adios (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR300006700000000006673009",
+      "bakiyeKurus": -1632700,
+      "kullanilabilirKurus": 6367300,
+      "paraBirimi": "TRY"
+    }
+  ],
+  "kartlar": [
+    {
+      "kartId": "KRT-187-01",
+      "musteriNo": "YK-20451187",
+      "hesapNo": "1187009",
+      "maskeliNo": "5400 **** **** 6129",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-187-02",
+      "musteriNo": "YK-20451187",
+      "hesapNo": "1187001",
+      "maskeliNo": "9792 **** **** 2051",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-290-01",
+      "musteriNo": "YK-20452290",
+      "hesapNo": "2290009",
+      "maskeliNo": "5406 **** **** 3384",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-290-02",
+      "musteriNo": "YK-20452290",
+      "hesapNo": "2290001",
+      "maskeliNo": "9792 **** **** 7716",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-318-01",
+      "musteriNo": "YK-20453318",
+      "hesapNo": "3318009",
+      "maskeliNo": "4506 **** **** 9032",
+      "marka": "VISA",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-318-02",
+      "musteriNo": "YK-20453318",
+      "hesapNo": "3318019",
+      "maskeliNo": "5400 **** **** 1475",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-318-03",
+      "musteriNo": "YK-20453318",
+      "hesapNo": "3318001",
+      "maskeliNo": "9792 **** **** 8840",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-406-01",
+      "musteriNo": "YK-20454406",
+      "hesapNo": "4406009",
+      "maskeliNo": "5400 **** **** 4483",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-406-02",
+      "musteriNo": "YK-20454406",
+      "hesapNo": "4406001",
+      "maskeliNo": "9792 **** **** 6620",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-521-01",
+      "musteriNo": "YK-20455521",
+      "hesapNo": "5521009",
+      "maskeliNo": "5400 **** **** 0917",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-521-02",
+      "musteriNo": "YK-20455521",
+      "hesapNo": "5521001",
+      "maskeliNo": "9792 **** **** 3365",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-673-01",
+      "musteriNo": "YK-20456673",
+      "hesapNo": "6673009",
+      "maskeliNo": "4506 **** **** 5528",
+      "marka": "VISA",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-673-02",
+      "musteriNo": "YK-20456673",
+      "hesapNo": "6673001",
+      "maskeliNo": "9792 **** **** 4109",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    }
+  ],
+  "hareketler": [
+    {
+      "islemNo": "YK26000001",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-07-31T16:22:10+03:00",
+      "aciklama": "HEPSIBURADA.COM ISTANBUL",
+      "sektor": "E-ticaret",
+      "tutarKurus": -64000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000002",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-11-14T19:05:41+03:00",
+      "aciklama": "MIGROS MM ATASEHIR ISTANBUL",
+      "sektor": "Market",
+      "tutarKurus": -98760,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000003",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-11-17T08:12:09+03:00",
+      "aciklama": "OPET ATASEHIR ISTANBUL",
+      "sektor": "Akaryakıt",
+      "tutarKurus": -225000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000004",
+      "hesapNo": "1187009",
+      "tarih": "2026-11-20T00:00:00+03:00",
+      "aciklama": "WORLDCARD YILLIK UYELIK UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -110700,
+      "durum": "KESIN",
+      "ucretKodu": "KART_AIDAT"
+    },
+    {
+      "islemNo": "YK26000005",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-11-21T13:44:27+03:00",
+      "aciklama": "TRENDYOL.COM ISTANBUL",
+      "sektor": "E-ticaret",
+      "tutarKurus": -174990,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000006",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-11-28T20:31:18+03:00",
+      "aciklama": "HUNKAR LOKANTASI NISANTASI ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -45000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000007",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-11-28T20:31:49+03:00",
+      "aciklama": "HUNKAR LOKANTASI NISANTASI ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -45000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000008",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-01T12:10:33+03:00",
+      "aciklama": "STARBUCKS ATASEHIR ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -21500,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000009",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-02T18:47:02+03:00",
+      "aciklama": "A101 KUCUKBAKKALKOY ISTANBUL",
+      "sektor": "Market",
+      "tutarKurus": -38640,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000010",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-03T23:41:07+03:00",
+      "aciklama": "PAYGATE*ONLINE GAMING STORE",
+      "sektor": "Dijital Oyun",
+      "tutarKurus": -85000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000011",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-05T10:15:44+03:00",
+      "aciklama": "TURK TELEKOM FATURA ODEME",
+      "sektor": "Fatura",
+      "tutarKurus": -62900,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000012",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-08T15:02:51+03:00",
+      "aciklama": "BOYNER CAPITOL ISTANBUL",
+      "sektor": "Giyim",
+      "tutarKurus": -189900,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000013",
+      "hesapNo": "1187009",
+      "kartId": "KRT-187-01",
+      "tarih": "2026-12-10T21:18:30+03:00",
+      "aciklama": "YEMEKSEPETI ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -48750,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "YK26000014",
+      "hesapNo": "1187001",
+      "tarih": "2026-11-03T09:00:00+03:00",
+      "aciklama": "MAAS ODEMESI - BOGAZICI YAZILIM AS",
+      "sektor": "Maaş",
+      "tutarKurus": 7450000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000015",
+      "hesapNo": "1187001",
+      "tarih": "2026-11-04T10:12:40+03:00",
+      "aciklama": "KIRA ODEMESI - KASIM",
+      "sektor": "Kira",
+      "tutarKurus": -2400000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000016",
+      "hesapNo": "1187001",
+      "kartId": "KRT-187-02",
+      "tarih": "2026-11-22T14:31:05+03:00",
+      "aciklama": "ORTAK ATM PARA CEKME - AKBANK ATM",
+      "sektor": "Nakit",
+      "tutarKurus": -200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000017",
+      "hesapNo": "1187001",
+      "tarih": "2026-11-22T14:31:05+03:00",
+      "aciklama": "ORTAK ATM KOMISYONU",
+      "sektor": "Ücret",
+      "tutarKurus": -2404,
+      "durum": "KESIN",
+      "ucretKodu": "ORTAK_ATM"
+    },
+    {
+      "islemNo": "YK26000018",
+      "hesapNo": "1187001",
+      "tarih": "2026-11-26T11:02:13+03:00",
+      "aciklama": "IGDAS DOGALGAZ FATURA",
+      "sektor": "Fatura",
+      "tutarKurus": -118440,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000019",
+      "hesapNo": "1187001",
+      "tarih": "2026-12-04T13:20:09+03:00",
+      "aciklama": "EFT GIDEN - ATAKAN SIGORTA ARACILIK",
+      "sektor": "Transfer",
+      "tutarKurus": -420000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000020",
+      "hesapNo": "1187001",
+      "tarih": "2026-12-04T13:20:09+03:00",
+      "aciklama": "EFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -797,
+      "durum": "KESIN",
+      "ucretKodu": "EFT_UCRETI"
+    },
+    {
+      "islemNo": "YK26000021",
+      "hesapNo": "1187001",
+      "tarih": "2026-12-09T14:10:09+03:00",
+      "aciklama": "FAST GIDEN - CANAN KAYA",
+      "sektor": "Transfer",
+      "tutarKurus": -150000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000022",
+      "hesapNo": "1187001",
+      "tarih": "2026-12-09T14:10:09+03:00",
+      "aciklama": "FAST UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -797,
+      "durum": "KESIN",
+      "ucretKodu": "FAST_UCRETI"
+    },
+    {
+      "islemNo": "YK26000023",
+      "hesapNo": "1187001",
+      "tarih": "2026-12-11T17:52:40+03:00",
+      "aciklama": "EFT GIDEN - KARACA MOBILYA LTD",
+      "sektor": "Transfer",
+      "tutarKurus": -960000,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "YK26000024",
+      "hesapNo": "1187002",
+      "tarih": "2026-11-30T00:00:00+03:00",
+      "aciklama": "FAIZ TAHAKKUKU - 32 GUN VADELI",
+      "sektor": "Faiz",
+      "tutarKurus": 498630,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000025",
+      "hesapNo": "2290009",
+      "kartId": "KRT-290-01",
+      "tarih": "2026-12-06T03:12:44+03:00",
+      "aciklama": "WWW.TECHNO-OUTLET.SHOP",
+      "sektor": "E-ticaret",
+      "tutarKurus": -2899000,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "YK26000026",
+      "hesapNo": "2290009",
+      "kartId": "KRT-290-01",
+      "tarih": "2026-12-06T03:18:02+03:00",
+      "aciklama": "WWW.TECHNO-OUTLET.SHOP",
+      "sektor": "E-ticaret",
+      "tutarKurus": -2899000,
+      "durum": "IPTAL"
+    },
+    {
+      "islemNo": "YK26000027",
+      "hesapNo": "2290009",
+      "kartId": "KRT-290-01",
+      "tarih": "2026-11-25T11:40:19+03:00",
+      "aciklama": "KOCTAS BAYRAMPASA ISTANBUL",
+      "sektor": "Yapı Market",
+      "tutarKurus": -1245000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000028",
+      "hesapNo": "2290001",
+      "tarih": "2026-11-27T11:00:00+03:00",
+      "aciklama": "EFT GELEN - DENIZ INSAAT AS",
+      "sektor": "Transfer",
+      "tutarKurus": 16500000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000029",
+      "hesapNo": "2290001",
+      "tarih": "2026-12-07T15:05:00+03:00",
+      "aciklama": "SWIFT GIDEN - MEIER INDUSTRIETECHNIK GMBH",
+      "sektor": "Transfer",
+      "tutarKurus": -11800000,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "YK26000030",
+      "hesapNo": "2290001",
+      "tarih": "2026-12-07T15:05:00+03:00",
+      "aciklama": "SWIFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -123809,
+      "durum": "KESIN",
+      "ucretKodu": "SWIFT_UCRETI"
+    },
+    {
+      "islemNo": "YK26000031",
+      "hesapNo": "3318009",
+      "tarih": "2026-11-10T00:00:00+03:00",
+      "aciklama": "ADIOS PREMIUM YILLIK UYELIK UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -215000,
+      "durum": "KESIN",
+      "ucretKodu": "KART_AIDAT"
+    },
+    {
+      "islemNo": "YK26000032",
+      "hesapNo": "3318009",
+      "kartId": "KRT-318-01",
+      "tarih": "2026-11-13T09:40:12+03:00",
+      "aciklama": "TURK HAVA YOLLARI ONLINE",
+      "sektor": "Seyahat",
+      "tutarKurus": -1864000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000033",
+      "hesapNo": "3318009",
+      "kartId": "KRT-318-01",
+      "tarih": "2026-11-13T10:02:37+03:00",
+      "aciklama": "BOOKING.COM AMSTERDAM",
+      "sektor": "Konaklama",
+      "tutarKurus": -1215500,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000034",
+      "hesapNo": "3318009",
+      "kartId": "KRT-318-01",
+      "tarih": "2026-11-15T21:05:08+03:00",
+      "aciklama": "NUSR-ET ETILER ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -640000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000035",
+      "hesapNo": "3318009",
+      "kartId": "KRT-318-01",
+      "tarih": "2026-11-23T14:22:51+03:00",
+      "aciklama": "VAKKO ISTINYE PARK ISTANBUL",
+      "sektor": "Giyim",
+      "tutarKurus": -469900,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000036",
+      "hesapNo": "3318009",
+      "kartId": "KRT-318-01",
+      "tarih": "2026-11-12T18:30:00+03:00",
+      "aciklama": "ECZANE MAVI SARIYER ISTANBUL",
+      "sektor": "Sağlık",
+      "tutarKurus": -100000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000037",
+      "hesapNo": "3318019",
+      "kartId": "KRT-318-02",
+      "tarih": "2026-11-20T12:15:46+03:00",
+      "aciklama": "MEDIAMARKT ISTINYE ISTANBUL",
+      "sektor": "Elektronik",
+      "tutarKurus": -89000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000038",
+      "hesapNo": "3318019",
+      "kartId": "KRT-318-02",
+      "tarih": "2026-12-02T19:48:12+03:00",
+      "aciklama": "MACROCENTER ISTINYE ISTANBUL",
+      "sektor": "Market",
+      "tutarKurus": -142350,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000039",
+      "hesapNo": "3318001",
+      "tarih": "2026-11-18T10:33:41+03:00",
+      "aciklama": "FAST GIDEN - DENIZ AYDIN",
+      "sektor": "Transfer",
+      "tutarKurus": -4000000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000040",
+      "hesapNo": "3318001",
+      "kartId": "KRT-318-03",
+      "tarih": "2026-11-29T13:14:20+03:00",
+      "aciklama": "ORTAK ATM PARA CEKME - GARANTI BBVA ATM",
+      "sektor": "Nakit",
+      "tutarKurus": -200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000041",
+      "hesapNo": "3318001",
+      "tarih": "2026-11-29T13:14:20+03:00",
+      "aciklama": "ORTAK ATM KOMISYONU",
+      "sektor": "Ücret",
+      "tutarKurus": -2404,
+      "durum": "KESIN",
+      "ucretKodu": "ORTAK_ATM"
+    },
+    {
+      "islemNo": "YK26000042",
+      "hesapNo": "3318001",
+      "tarih": "2026-12-05T11:20:00+03:00",
+      "aciklama": "SWIFT GIDEN - ECOLE INTERNATIONALE DE GENEVE",
+      "sektor": "Transfer",
+      "tutarKurus": -38500000,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "YK26000043",
+      "hesapNo": "3318001",
+      "tarih": "2026-12-05T11:20:00+03:00",
+      "aciklama": "SWIFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -123809,
+      "durum": "KESIN",
+      "ucretKodu": "SWIFT_UCRETI"
+    },
+    {
+      "islemNo": "YK26000044",
+      "hesapNo": "3318002",
+      "tarih": "2026-11-30T00:00:00+03:00",
+      "aciklama": "FAIZ TAHAKKUKU - 92 GUN VADELI",
+      "sektor": "Faiz",
+      "tutarKurus": 4280550,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000045",
+      "hesapNo": "4406009",
+      "kartId": "KRT-406-01",
+      "tarih": "2026-11-19T22:47:15+03:00",
+      "aciklama": "STEAMGAMES.COM 4259522985",
+      "sektor": "Dijital Oyun",
+      "tutarKurus": -54999,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000046",
+      "hesapNo": "4406009",
+      "kartId": "KRT-406-01",
+      "tarih": "2026-12-01T01:36:02+03:00",
+      "aciklama": "GOOGLE *DIGITAL SERVICES",
+      "sektor": "Dijital Hizmet",
+      "tutarKurus": -75000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000047",
+      "hesapNo": "4406009",
+      "kartId": "KRT-406-01",
+      "tarih": "2026-12-04T19:12:44+03:00",
+      "aciklama": "BURGER KING ESENYURT ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -32500,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000048",
+      "hesapNo": "4406009",
+      "kartId": "KRT-406-01",
+      "tarih": "2026-12-07T16:05:30+03:00",
+      "aciklama": "LC WAIKIKI MARMARA PARK ISTANBUL",
+      "sektor": "Giyim",
+      "tutarKurus": -129990,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000049",
+      "hesapNo": "4406001",
+      "tarih": "2026-11-15T09:00:00+03:00",
+      "aciklama": "MAAS ODEMESI - MARMARA LOJISTIK AS",
+      "sektor": "Maaş",
+      "tutarKurus": 3850000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000050",
+      "hesapNo": "4406001",
+      "tarih": "2026-11-16T12:01:15+03:00",
+      "aciklama": "HAVALE GIDEN - SEVGI CELIK",
+      "sektor": "Transfer",
+      "tutarKurus": -1200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000051",
+      "hesapNo": "4406001",
+      "kartId": "KRT-406-02",
+      "tarih": "2026-11-30T20:14:03+03:00",
+      "aciklama": "ORTAK ATM PARA CEKME - IS BANKASI ATM",
+      "sektor": "Nakit",
+      "tutarKurus": -200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000052",
+      "hesapNo": "4406001",
+      "tarih": "2026-11-30T20:14:03+03:00",
+      "aciklama": "ORTAK ATM KOMISYONU",
+      "sektor": "Ücret",
+      "tutarKurus": -2404,
+      "durum": "KESIN",
+      "ucretKodu": "ORTAK_ATM"
+    },
+    {
+      "islemNo": "YK26000053",
+      "hesapNo": "4406001",
+      "tarih": "2026-12-03T12:40:11+03:00",
+      "aciklama": "FAST GIDEN - ESENYURT EMLAK",
+      "sektor": "Transfer",
+      "tutarKurus": -1500000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000054",
+      "hesapNo": "4406001",
+      "tarih": "2026-12-03T12:40:11+03:00",
+      "aciklama": "FAST UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -797,
+      "durum": "KESIN",
+      "ucretKodu": "FAST_UCRETI"
+    },
+    {
+      "islemNo": "YK26000055",
+      "hesapNo": "5521001",
+      "tarih": "2026-11-17T08:00:00+03:00",
+      "aciklama": "SGK EMEKLI AYLIGI",
+      "sektor": "Emekli Maaşı",
+      "tutarKurus": 2645000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000056",
+      "hesapNo": "5521001",
+      "kartId": "KRT-521-02",
+      "tarih": "2026-11-20T10:41:22+03:00",
+      "aciklama": "BIM CANKAYA ANKARA",
+      "sektor": "Market",
+      "tutarKurus": -64320,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000057",
+      "hesapNo": "5521009",
+      "tarih": "2026-11-21T00:00:00+03:00",
+      "aciklama": "WORLD GOLD YILLIK UYELIK UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -125800,
+      "durum": "KESIN",
+      "ucretKodu": "KART_AIDAT"
+    },
+    {
+      "islemNo": "YK26000058",
+      "hesapNo": "5521009",
+      "kartId": "KRT-521-01",
+      "tarih": "2026-11-27T11:15:09+03:00",
+      "aciklama": "ECZANE SIFA CANKAYA ANKARA",
+      "sektor": "Sağlık",
+      "tutarKurus": -48700,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000059",
+      "hesapNo": "5521009",
+      "kartId": "KRT-521-01",
+      "tarih": "2026-12-06T15:30:40+03:00",
+      "aciklama": "MIGROS MMM KIZILAY ANKARA",
+      "sektor": "Market",
+      "tutarKurus": -143960,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000060",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-07-26T13:05:00+03:00",
+      "aciklama": "TECHSTORE ONLINE DUBLIN",
+      "sektor": "Elektronik",
+      "tutarKurus": -180000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000061",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-11-16T07:40:12+03:00",
+      "aciklama": "PEGASUS HAVA YOLLARI ONLINE",
+      "sektor": "Seyahat",
+      "tutarKurus": -412500,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000062",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-11-24T20:55:41+03:00",
+      "aciklama": "CIYA SOFRASI KADIKOY ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -86000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000063",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-12-01T19:20:16+03:00",
+      "aciklama": "MIKLA RESTAURANT BEYOGLU ISTANBUL",
+      "sektor": "Yeme-İçme",
+      "tutarKurus": -342000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000064",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-12-05T22:41:08+03:00",
+      "aciklama": "UBER *TRIP HELP.UBER.COM",
+      "sektor": "Ulaşım",
+      "tutarKurus": -60000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000065",
+      "hesapNo": "6673009",
+      "kartId": "KRT-673-01",
+      "tarih": "2026-12-09T14:12:33+03:00",
+      "aciklama": "TEKNOSA ZORLU CENTER ISTANBUL",
+      "sektor": "Elektronik",
+      "tutarKurus": -899900,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000066",
+      "hesapNo": "6673001",
+      "kartId": "KRT-673-02",
+      "tarih": "2026-12-02T18:22:09+03:00",
+      "aciklama": "ORTAK ATM PARA CEKME - ZIRAAT BANKASI ATM",
+      "sektor": "Nakit",
+      "tutarKurus": -200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000067",
+      "hesapNo": "6673001",
+      "tarih": "2026-12-02T18:22:09+03:00",
+      "aciklama": "ORTAK ATM KOMISYONU",
+      "sektor": "Ücret",
+      "tutarKurus": -2404,
+      "durum": "KESIN",
+      "ucretKodu": "ORTAK_ATM"
+    },
+    {
+      "islemNo": "YK26000068",
+      "hesapNo": "6673001",
+      "tarih": "2026-12-10T16:15:00+03:00",
+      "aciklama": "EFT GIDEN - MODA EV KIRALAMA LTD",
+      "sektor": "Transfer",
+      "tutarKurus": -3250000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000069",
+      "hesapNo": "6673001",
+      "tarih": "2026-12-10T16:15:00+03:00",
+      "aciklama": "EFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -1596,
+      "durum": "KESIN",
+      "ucretKodu": "EFT_UCRETI"
+    },
+    {
+      "islemNo": "YK26000070",
+      "hesapNo": "6673001",
+      "tarih": "2026-11-28T10:00:00+03:00",
+      "aciklama": "SWIFT GELEN - D BROOKS",
+      "sektor": "Transfer",
+      "tutarKurus": 16200000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "YK26000071",
+      "hesapNo": "6673001",
+      "tarih": "2026-11-28T10:00:00+03:00",
+      "aciklama": "GELEN SWIFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -117619,
+      "durum": "KESIN",
+      "ucretKodu": "SWIFT_UCRETI"
+    }
+  ],
+  "transferler": [
+    {
+      "referansNo": "EFT2612110522",
+      "hesapNo": "1187001",
+      "kanal": "EFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "KARACA MOBILYA DEKORASYON LTD STI",
+      "karsiIban": "TR520006400000011223344556",
+      "tutarKurus": 960000,
+      "olusturma": "2026-12-11T17:52:40+03:00",
+      "durum": "ISLEMDE",
+      "durumAciklama": "EFT mesai saati (17:20) sonrası girildi; bir sonraki iş günü ilk seansta gönderilecek.",
+      "tahminiTarih": "2026-12-14T09:00:00+03:00"
+    },
+    {
+      "referansNo": "FST2612091410",
+      "hesapNo": "1187001",
+      "kanal": "FAST",
+      "yon": "GIDEN",
+      "karsiTaraf": "CANAN KAYA",
+      "karsiIban": "TR330001000000044556677881",
+      "tutarKurus": 150000,
+      "olusturma": "2026-12-09T14:10:09+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "EFT2612041320",
+      "hesapNo": "1187001",
+      "kanal": "EFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "ATAKAN SIGORTA ARACILIK HIZMETLERI AS",
+      "karsiIban": "TR610001500158007300112233",
+      "tutarKurus": 420000,
+      "olusturma": "2026-12-04T13:20:09+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "HVL2611041012",
+      "hesapNo": "1187001",
+      "kanal": "HAVALE",
+      "yon": "GIDEN",
+      "karsiTaraf": "NURTEN AKSU",
+      "karsiIban": "TR180006700000000005510001",
+      "tutarKurus": 2400000,
+      "olusturma": "2026-11-04T10:12:40+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "SWF2612070044",
+      "hesapNo": "2290001",
+      "kanal": "SWIFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "MEIER INDUSTRIETECHNIK GMBH",
+      "karsiIban": "DE89370400440532013000",
+      "tutarKurus": 11800000,
+      "olusturma": "2026-12-07T15:05:00+03:00",
+      "durum": "INCELEMEDE",
+      "durumAciklama": "Uyum birimi incelemesinde; fatura ve gümrük beyannamesi talep edildi."
+    },
+    {
+      "referansNo": "EFT2611270091",
+      "hesapNo": "2290001",
+      "kanal": "EFT",
+      "yon": "GELEN",
+      "karsiTaraf": "DENIZ INSAAT AS",
+      "karsiIban": "TR120006200000077889900112",
+      "tutarKurus": 16500000,
+      "olusturma": "2026-11-27T11:00:00+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "SWF2612050031",
+      "hesapNo": "3318001",
+      "kanal": "SWIFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "ECOLE INTERNATIONALE DE GENEVE",
+      "karsiIban": "CH9300762011623852957",
+      "tutarKurus": 38500000,
+      "olusturma": "2026-12-05T11:20:00+03:00",
+      "durum": "ISLEMDE",
+      "durumAciklama": "Muhabir banka onayı bekleniyor; lehdar bankaya iletim 1-2 iş günü sürebilir.",
+      "tahminiTarih": "2026-12-15T12:00:00+03:00"
+    },
+    {
+      "referansNo": "FST2611181033",
+      "hesapNo": "3318001",
+      "kanal": "FAST",
+      "yon": "GIDEN",
+      "karsiTaraf": "DENIZ AYDIN",
+      "karsiIban": "TR450001200009988776655443",
+      "tutarKurus": 4000000,
+      "olusturma": "2026-11-18T10:33:41+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "HVL2611161201",
+      "hesapNo": "4406001",
+      "kanal": "HAVALE",
+      "yon": "GIDEN",
+      "karsiTaraf": "SEVGI CELIK",
+      "karsiIban": "TR830006700000000007120001",
+      "tutarKurus": 1200000,
+      "olusturma": "2026-11-16T12:01:15+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "FST2612031240",
+      "hesapNo": "4406001",
+      "kanal": "FAST",
+      "yon": "GIDEN",
+      "karsiTaraf": "ESENYURT EMLAK LTD STI",
+      "karsiIban": "TR770004600000044001288034",
+      "tutarKurus": 1500000,
+      "olusturma": "2026-12-03T12:40:11+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "FST2612120001",
+      "hesapNo": "5521001",
+      "kanal": "FAST",
+      "yon": "GIDEN",
+      "karsiTaraf": "ZEYNEP YILMAZ",
+      "karsiIban": "TR090001000000088001200441",
+      "tutarKurus": 500000,
+      "olusturma": "2026-12-12T08:40:00+03:00",
+      "durum": "ILERI_TARIHLI",
+      "tahminiTarih": "2026-12-17T09:00:00+03:00"
+    },
+    {
+      "referansNo": "SWF2611280017",
+      "hesapNo": "6673001",
+      "kanal": "SWIFT",
+      "yon": "GELEN",
+      "karsiTaraf": "D BROOKS",
+      "karsiIban": "GB33BUKB20201555555555",
+      "tutarKurus": 16200000,
+      "olusturma": "2026-11-28T10:00:00+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "EFT2612101615",
+      "hesapNo": "6673001",
+      "kanal": "EFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "MODA EV KIRALAMA LTD STI",
+      "karsiIban": "TR240001100000066554433221",
+      "tutarKurus": 3250000,
+      "olusturma": "2026-12-10T16:15:00+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "SWF2612100031",
+      "hesapNo": "1187001",
+      "kanal": "SWIFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "Deniz Kaya (Universität Heidelberg)",
+      "karsiIban": "DE12500105170648489890",
+      "tutarKurus": 8640000,
+      "olusturma": "2026-12-10T11:24:00+03:00",
+      "durum": "INCELEMEDE",
+      "durumAciklama": "Uyum kontrolü: muhabir banka gönderim amacı için belge (öğrenim faturası) istedi",
+      "tahminiTarih": "2026-12-15"
+    }
+  ]
+}

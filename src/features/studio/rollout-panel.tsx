@@ -1,16 +1,25 @@
 'use client';
 
-import { useStudioState } from './use-studio';
-
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger
+} from '@/components/ui/popover';
+import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import type { IntentKey, RolloutMode, StudioState } from '@/platform/studio/types';
-import { useRollout } from './use-studio';
+import type { IntentKey, RolloutMode, Signoff, StudioState } from '@/platform/studio/types';
+import { useRollout, useSignoff, useStudioState } from './use-studio';
 import { SectionTitle, ToneBadge, tone } from './studio-ui';
 
 const MODES: RolloutMode[] = ['off', 'shadow', 'live'];
@@ -75,6 +84,110 @@ export function DeployBanner({ callLink }: { callLink: string | null }) {
   );
 }
 
+function SignoffPill({ signoff }: { signoff: Signoff | undefined }) {
+  if (!signoff)
+    return (
+      <span className='text-muted-foreground inline-flex items-center gap-1 text-xs'>
+        <Icons.circle className='size-3.5' /> Not reviewed
+      </span>
+    );
+  if (signoff.status === 'approved')
+    return (
+      <ToneBadge t='success'>
+        <Icons.userCheck /> Approved by {signoff.reviewer}
+      </ToneBadge>
+    );
+  return (
+    <ToneBadge t='warning'>
+      <Icons.warning /> Changes requested
+    </ToneBadge>
+  );
+}
+
+/** The bank's test team reviews one intent: approve for live, or request changes. */
+function SignoffControl({
+  intent,
+  label,
+  signoff
+}: {
+  intent: IntentKey;
+  label: string;
+  signoff: Signoff | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reviewer, setReviewer] = useState(signoff?.reviewer ?? 'Bank QA');
+  const [comment, setComment] = useState('');
+  const mutation = useSignoff();
+  const submit = (status: Signoff['status']) =>
+    mutation.mutate(
+      { intent, reviewer: reviewer.trim() || 'Bank QA', status, comment },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setComment('');
+        }
+      }
+    );
+
+  return (
+    <div className='flex items-center gap-2'>
+      <SignoffPill signoff={signoff} />
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger render={<Button variant='ghost' size='xs' />}>
+          {signoff ? 'Update' : 'Review'}
+        </PopoverTrigger>
+        <PopoverContent align='start' className='w-80'>
+          <PopoverHeader>
+            <PopoverTitle>Bank test team sign-off</PopoverTitle>
+            <PopoverDescription>{label}: approve for live, or send it back.</PopoverDescription>
+          </PopoverHeader>
+          {signoff?.comment && (
+            <div className='bg-muted/50 rounded-md border p-2 text-xs'>
+              <span className='font-medium'>{signoff.reviewer}:</span> {signoff.comment}
+            </div>
+          )}
+          <div className='grid gap-1.5'>
+            <Label htmlFor={`reviewer-${intent}`}>Reviewer</Label>
+            <Input
+              id={`reviewer-${intent}`}
+              value={reviewer}
+              onChange={(e) => setReviewer(e.target.value)}
+            />
+          </div>
+          <div className='grid gap-1.5'>
+            <Label htmlFor={`comment-${intent}`}>Comment</Label>
+            <Textarea
+              id={`comment-${intent}`}
+              rows={2}
+              value={comment}
+              placeholder='Optional'
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </div>
+          <div className='flex justify-end gap-2'>
+            <Button
+              size='sm'
+              variant='outline'
+              disabled={mutation.isPending}
+              onClick={() => submit('changes_requested')}
+            >
+              Request changes
+            </Button>
+            <Button size='sm' disabled={mutation.isPending} onClick={() => submit('approved')}>
+              {mutation.isPending ? (
+                <Icons.spinner className='size-4 animate-spin' />
+              ) : (
+                <Icons.check className='size-4' />
+              )}
+              Approve
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
 export function RolloutPanel({ state }: { state: StudioState }) {
   const rollout = useRollout();
   const [promoting, setPromoting] = useState(false);
@@ -86,13 +199,18 @@ export function RolloutPanel({ state }: { state: StudioState }) {
   const recOf = (k: IntentKey): RolloutMode =>
     k === SAFETY_NET ? 'live' : (reports.get(k)?.recommendation ?? 'shadow');
 
-  const pending = intents.filter((i) => i.key !== SAFETY_NET && modeOf(i.key) !== recOf(i.key));
+  const approved = (k: IntentKey) => k === SAFETY_NET || state.signoffs[k]?.status === 'approved';
+  // Live only once the bank test team has approved; recommended-live intents wait in shadow.
+  const targetOf = (k: IntentKey): RolloutMode =>
+    recOf(k) === 'live' && approved(k) ? 'live' : 'shadow';
+  const pending = intents.filter((i) => i.key !== SAFETY_NET && modeOf(i.key) !== targetOf(i.key));
+  const awaiting = intents.filter((i) => recOf(i.key) === 'live' && !approved(i.key)).length;
 
   const promoteAll = async () => {
     setPromoting(true);
     try {
       for (const i of pending) {
-        await rollout.mutateAsync({ intent: i.key, mode: recOf(i.key) });
+        await rollout.mutateAsync({ intent: i.key, mode: targetOf(i.key) });
       }
     } catch {
       // toast already shown by the mutation
@@ -109,7 +227,22 @@ export function RolloutPanel({ state }: { state: StudioState }) {
         <SectionTitle
           n={4}
           title='Roll out, intent by intent'
-          description='The bank decides what the agent may do. Changes apply to the next call, instantly.'
+          description={
+            <>
+              The bank decides what the agent may do. An intent goes live only after the bank’s test
+              team signs it off; Promote all only takes approved intents live
+              {awaiting > 0 && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className={tone.warning.text}>
+                    {awaiting} recommended intent{awaiting === 1 ? '' : 's'} awaiting sign-off
+                  </span>
+                </>
+              )}
+              .
+            </>
+          }
           action={
             <>
               <span className='text-muted-foreground text-xs'>
@@ -134,6 +267,7 @@ export function RolloutPanel({ state }: { state: StudioState }) {
             const rec = recOf(it.key);
             const locked = it.key === SAFETY_NET;
             const report = reports.get(it.key);
+            const canLive = approved(it.key);
             return (
               <div
                 key={it.key}
@@ -160,6 +294,20 @@ export function RolloutPanel({ state }: { state: StudioState }) {
                   <div className='text-muted-foreground mt-1 text-sm'>
                     {locked ? 'Any call can always reach a human agent.' : HINT[mode]}
                   </div>
+                  {!locked && (
+                    <div className='mt-2 flex flex-wrap items-center gap-x-3 gap-y-1'>
+                      <SignoffControl
+                        intent={it.key}
+                        label={it.label.en}
+                        signoff={state.signoffs[it.key]}
+                      />
+                      {!canLive && (
+                        <span className='text-muted-foreground inline-flex items-center gap-1 text-xs'>
+                          <Icons.lock className='size-3' /> Live unlocks after sign-off
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <ToggleGroup
                   variant='outline'
@@ -177,6 +325,12 @@ export function RolloutPanel({ state }: { state: StudioState }) {
                     <ToggleGroupItem
                       key={m}
                       value={m}
+                      disabled={m === 'live' && !canLive && mode !== 'live'}
+                      title={
+                        m === 'live' && !canLive
+                          ? 'Needs the bank test team’s sign-off first'
+                          : undefined
+                      }
                       className={cn('w-20 capitalize', PRESSED[m])}
                     >
                       {m === 'live' && <Icons.bolt />}

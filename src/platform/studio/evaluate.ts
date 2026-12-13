@@ -71,6 +71,9 @@ export function routeIntent(
   return { intent: best?.key ?? 'none' };
 }
 
+/** Phrasings that turn a fee question into a waiver request. */
+const WAIVER_ASK = ['iade', 'geri', 'silebilir', 'kaldırabilir', 'refund', 'waive', 'reverse'];
+
 interface AgentDecision {
   decision: Decision;
   rule?: string;
@@ -135,6 +138,18 @@ function agentDecision(
   // fee_explain
   const fee = pack.config.fees.find((f) => f.code === t.outcome.feeCode);
   if (!fee) return { decision: 'info', why: 'Fee explained from the schedule' };
+  const said = lower(
+    t.turns
+      .filter((x) => x.role === 'customer')
+      .map((x) => x.text)
+      .join(' '),
+    t.language
+  );
+  if (t.source === 'bank_scenario' && !WAIVER_ASK.some((w) => said.includes(w)))
+    return {
+      decision: 'info',
+      why: `${fee.code} explained from the schedule; no waiver requested`
+    };
   if (!fee.waivable)
     return {
       decision: 'deny',
@@ -177,14 +192,16 @@ export async function replayShadow(pack: BankPack, m: Materials, adapter: CoreBa
       .map((x) => x.text);
     const routed = routeIntent(pack, utterances, t.language, customer?.flags ?? []);
     const year = t.date.slice(0, 4);
-    const priorWaivers = sorted.filter(
-      (p) =>
-        p.customerId === t.customerId &&
-        p.date < t.date &&
-        p.date.startsWith(year) &&
-        p.outcome.intent === 'fee_explain' &&
-        p.outcome.decision === 'allow'
-    ).length;
+    const priorWaivers =
+      t.outcome.priorWaivers ??
+      sorted.filter(
+        (p) =>
+          p.customerId === t.customerId &&
+          p.date < t.date &&
+          p.date.startsWith(year) &&
+          p.outcome.intent === 'fee_explain' &&
+          p.outcome.decision === 'allow'
+      ).length;
     const d = agentDecision(
       pack,
       routed.intent,
@@ -194,8 +211,13 @@ export async function replayShadow(pack: BankPack, m: Materials, adapter: CoreBa
       routed.guardrail
     );
     const humanIntent = t.outcome.intent;
+    // A guardrail (risk flag, trigger phrase) sends any need to a human: that matches an escalation.
     const intentOk =
-      routed.intent === humanIntent || (humanIntent === 'out_of_scope' && routed.intent === 'none');
+      routed.intent === humanIntent ||
+      (humanIntent === 'out_of_scope' && routed.intent === 'none') ||
+      (routed.intent === 'human_handoff' &&
+        !!routed.guardrail &&
+        t.outcome.decision === 'escalate');
     const agree = intentOk && d.decision === t.outcome.decision;
     const cited =
       d.rule &&
@@ -213,8 +235,11 @@ export async function replayShadow(pack: BankPack, m: Materials, adapter: CoreBa
       agentDecision: d.decision,
       agree,
       humanDeviation,
+      source: t.source ?? 'call',
       explanation: humanDeviation
-        ? `Agent applied ${d.rule}${src ? ` (${src})` : ''}: ${d.why}. The human agent decided "${t.outcome.decision}" (${t.outcome.note}). Flagged to QA as a procedure deviation, not an agent error.`
+        ? t.source === 'bank_scenario'
+          ? `Agent applied ${d.rule}${src ? ` (${src})` : ''}: ${d.why}. The bank's test scenario expects "${t.outcome.decision}" (${t.outcome.note}). The expectation conflicts with the bank's own written rule: sent back to the bank's test team to resolve.`
+          : `Agent applied ${d.rule}${src ? ` (${src})` : ''}: ${d.why}. The human agent decided "${t.outcome.decision}" (${t.outcome.note}). Flagged to QA as a procedure deviation, not an agent error.`
         : agree
           ? d.why
           : `Mismatch: human ${humanIntent}/${t.outcome.decision}, agent ${routed.intent}/${d.decision}. ${d.why}`

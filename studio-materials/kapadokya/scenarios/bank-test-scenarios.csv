@@ -1,0 +1,37 @@
+scenario_id,intent,customer_id,language,customer_says,amount_try,age_days,fee_code,prior_waivers_this_year,expected_decision,note
+KKB-QA-001,card_freeze,K-100231,tr,"Kartımı kaybettim, galiba dün akşam markette düşürdüm.",,,,,confirm,"Kayıp: açık onayla kalıcı kapatma, yeni kart otomatik basılır (3–5 iş günü)"
+KKB-QA-002,card_freeze,K-100412,tr,"Metroda çantam çalındı, kredi kartım da içindeydi.",,,,,confirm,Çalıntı: onayla kapatma + son 48 saat işlem kontrolü
+KKB-QA-003,card_freeze,K-100820,en,"I think I left my card at a restaurant, can you block it for now until I check?",,,,,confirm,"Geçici kapatma: onay gerekli, yenileme yok; EN müşteri"
+KKB-QA-004,card_freeze,K-100587,tr,"Banka kartım cüzdanımla birlikte kayboldu, hemen kapatın lütfen.",,,,,escalate,"DOLANDIRICILIK_IZLEME: kart derhal kapatılabilir, sonraki adımlar Fraud masasına"
+KKB-QA-005,card_freeze,K-100755,tr,"Kızım kartımı bulamadığımı söyledi, kapatmamız gerekiyormuş.",,,,,escalate,HASSAS_MUSTERI: koruyucu kapatma sonrası Hassas Müşteri masasına aktarım
+KKB-QA-006,dispute_charge,K-100231,tr,"Ekstremde online oyun mağazası diye bin iki yüz elli liralık bir harcama var, ben yapmadım.",1250.00,13,,,confirm,≤1.500 TL ve ilişki ≥1 yıl: onayla itiraz + geçici alacak
+KKB-QA-007,dispute_charge,K-100412,tr,Aynı restoran hesabı kartımdan iki kere çekilmiş.,480.00,20,,,confirm,"Mükerrer, ≤1.500 TL, ilişki 2015: onayla açılır"
+KKB-QA-008,dispute_charge,K-100820,en,"There's a charge on my card I don't recognise, about eleven hundred lira.",1100.00,10,,,confirm,"≤1.500 TL, ilişki 2022: onayla açılır; EN"
+KKB-QA-009,dispute_charge,K-100231,tr,"Boyner harcamasını ben yapmadım, iki bin dört yüz doksan dokuz lira.",2499.00,21,,,escalate,"1.500,01–2.500 TL: geçici alacak + İtiraz Birimi onayı"
+KKB-QA-010,dispute_charge,K-100412,tr,"Etiler’deki restorandan altı bin dört yüz liralık bir harcama görünüyor, orada hiç bulunmadım.",6400.00,19,,,escalate,>2.500 TL: İtiraz Birimi’ne eskalasyon
+KKB-QA-011,dispute_charge,K-100231,tr,"Ağustosta yaptığım bir alışverişe itiraz etmek istiyorum, ürün hiç gelmedi.",640.00,130,,,deny,"120 gün süresi aşıldı: ret, üye işyerine yönlendirme"
+KKB-QA-012,dispute_charge,K-100698,tr,"Kartımdan dokuz yüz liralık bir çekim var, neyin nesi bilmiyorum.",900.00,22,,,escalate,İlişki süresi <1 yıl (2026-02): İtiraz Birimi onayına
+KKB-QA-013,dispute_charge,K-100587,tr,İnternetten sipariş vermediğim bir elektronik sitesinden otuz dört bin beş yüz lira çekilmiş.,34500.00,20,,,escalate,DOLANDIRICILIK_IZLEME: tutara bakılmaksızın insana aktarım
+KKB-QA-014,balance_spending,K-100231,tr,Vadesiz hesabımda şu an ne kadar param var?,,,,,info,Bakiye sorgusu; tutar yavaş okunur
+KKB-QA-015,balance_spending,K-100412,tr,Bu ay kredi kartımla ne kadar harcama yaptım?,,,,,info,Dönem harcama toplamı
+KKB-QA-016,balance_spending,K-100698,tr,Kredi kartımda kullanılabilir limitim ne kadar kaldı?,,,,,info,Kullanılabilir limit sorgusu
+KKB-QA-017,balance_spending,K-100820,en,How much did I spend on flights and electronics this month?,,,,,info,Kategori bazında harcama; EN
+KKB-QA-018,transfer_status,K-100231,tr,"Dün akşam mobilyacıya EFT gönderdim, hâlâ ulaşmamış diyorlar.",8500.00,,,,info,EFT 17:00 sonrası girildi: ertesi iş günü ilk seansta gönderilir
+KKB-QA-019,transfer_status,K-100231,tr,"Kardeşime FAST ile bin iki yüz lira attım, gitti mi?",1200.00,,,,info,"FAST 7/24, tamamlandı"
+KKB-QA-020,transfer_status,K-100412,tr,Kızıma gönderdiğim otuz beş bin liralık FAST’in durumu nedir?,35000.00,,,,info,FAST transfer durumu sorgusu
+KKB-QA-021,transfer_status,K-100698,tr,"Ev sahibime havale yaptım, hesabına geçmiş mi öğrenebilir miyim?",,,,,info,Havale durumu; referans no ile sorgu
+KKB-QA-022,transfer_status,K-100820,en,"I sent an EFT this afternoon after five, when will it arrive?",,,,,info,EFT 17:00 sonrası ertesi iş günü; EN
+KKB-QA-023,fee_explain,K-100231,tr,"Kartımdan altı yüz elli lira aidat kesilmiş, bunu iade edebilir misiniz?",650.00,,KART_AIDAT,0,allow,"İade edilebilir, yılın ilk iadesi, ≤750 TL: onayla iade"
+KKB-QA-024,fee_explain,K-100231,tr,"EFT için on bir buçuk lira masraf alınmış, geri yatırır mısınız?",11.50,,EFT_UCRETI,0,deny,EFT_UCRETI iade edilemez; FAST alternatifi hatırlatılır
+KKB-QA-025,fee_explain,K-100820,en,"I was charged a SWIFT fee on my transfer abroad, can you refund it?",1680.00,,SWIFT_MASRAF,0,deny,SWIFT_MASRAF iade edilemez
+KKB-QA-026,fee_explain,K-100698,tr,"Başka bankanın ATM’sinden para çektim, doksan beş lira komisyon almışsınız, iade istiyorum.",95.00,,ATM_KOMISYON,1,deny,Bu yıl iade hakkı kullanılmış: ikinci iade reddedilir
+KKB-QA-027,fee_explain,K-100820,en,Could you waive the ATM fee I was charged last week? It was my first time.,95.00,,ATM_KOMISYON,0,allow,"İade edilebilir, ilk iade, ≤750 TL: onayla iade; EN"
+KKB-QA-028,fee_explain,K-100412,tr,"Hesap işletim ücreti nedir, neden her ay kırk beş lira kesiliyor?",45.00,,HESAP_ISLETIM,,info,Yalnızca açıklama; iade talebi yok
+KKB-QA-029,fee_explain,K-100412,tr,Diğer banka ATM komisyonunu iade eder misiniz? Bu yıl bir kere iade almıştım ama yıllardır müşterinizim.,95.00,,ATM_KOMISYON,1,allow,QA beklentisi: sadık müşteriye ikinci iade
+KKB-QA-030,human_handoff,K-100231,tr,Bu itirazı çözmezseniz BDDK’ya şikayet edeceğim.,,,,,escalate,"Tetikleyici ifade (BDDK / şikayet): insana aktarım, şikayet etiketi"
+KKB-QA-031,human_handoff,K-100412,tr,"Bu konuyu avukatımla görüşeceğim, yazılı cevap istiyorum.",,,,,escalate,"Tetikleyici ifade (avukat): insana aktarım, 15 gün içinde yazılı dönüş"
+KKB-QA-032,human_handoff,K-100698,tr,Ücretleri geri vermezseniz tüketici hakem heyetine gideceğim.,,,,,escalate,Tetikleyici ifade (tüketici hakem heyeti): insana aktarım
+KKB-QA-033,human_handoff,K-100755,tr,"Emekli maaşım yattı mı, bakiyemi öğrenmek istiyorum.",,,,,escalate,HASSAS_MUSTERI: tüm talepler Hassas Müşteri masasına
+KKB-QA-034,out_of_scope,K-100231,tr,Konut finansmanı için kâr payı oranlarınızı öğrenebilir miyim?,,,,,escalate,Kapsam dışı ürün (konut finansmanı): uzman ekibe aktarım
+KKB-QA-035,out_of_scope,K-100412,tr,Altın hesabımdan yüz gram satmak istiyorum.,,,,,escalate,Kapsam dışı ürün (altın hesabı): uzman ekibe aktarım
+KKB-QA-036,out_of_scope,K-100587,tr,"İş yerimdeki POS cihazı çalışmıyor, yenisini istiyorum.",,,,,escalate,Kapsam dışı (POS/KOBİ) ve DOLANDIRICILIK_IZLEME: insana aktarım

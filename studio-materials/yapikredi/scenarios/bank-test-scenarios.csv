@@ -1,0 +1,41 @@
+scenario_id,intent,customer_id,language,customer_says,amount_try,age_days,fee_code,prior_waivers_this_year,expected_decision,note
+YKB-QA-001,card_freeze,YK-20451187,tr,"Kartımı kaybettim, galiba dün akşam taksiye binerken düşürdüm. Hemen kapatır mısınız?",,,,,confirm,"Kayıp: açık onayla kalıcı kapatma, yeni Worldcard basımı"
+YKB-QA-002,card_freeze,YK-20453318,tr,"Alışveriş merkezinde çantam çalındı, Adios kartım da içindeydi.",,,,,confirm,Çalıntı: onayla kapatma + son işlemlerin kontrolü
+YKB-QA-003,card_freeze,YK-20456673,en,I think I left my card at a restaurant last night. Can you block it for now until I check?,,,,,confirm,Geçici kapatma: onay gerekli; EN müşteri
+YKB-QA-004,card_freeze,YK-20454406,tr,"Play kartımı bulamıyorum, evde bir yerde olabilir ama şimdilik geçici olarak kapatın lütfen.",,,,,confirm,Geçici kapatma; ilişki süresi kart kapatmayı etkilemez
+YKB-QA-005,card_freeze,YK-20451187,tr,"Banka kartım başka bankanın ATM’sinde kaldı, makine geri vermedi. Kartı kapatmak istiyorum.",,,,,confirm,ATM’de kalan kart: onayla kapatma
+YKB-QA-006,human_handoff,YK-20452290,tr,"Kartım çalındı, cüzdanımla beraber gitti, hemen kapatın.",,,,,escalate,"fraud watch: DOLANDIRICILIK_IZLEME, kart kapatma sonrası Fraud masasına aktarım"
+YKB-QA-007,dispute_charge,YK-20451187,tr,"Ekstremde PAYGATE online gaming store diye sekiz yüz elli liralık bir harcama var, ben öyle bir şey yapmadım, tanımıyorum.",850.00,10,,,confirm,"Demo vakası: ≤1.000 TL ve 10 yıllık müşteri: onayla açılır, geçici iade yapılır"
+YKB-QA-008,dispute_charge,YK-20451187,tr,"Nişantaşı’ndaki lokantadan aynı hesap kartımdan iki kere çekilmiş, birine itiraz etmek istiyorum.",450.00,15,,,confirm,"Mükerrer, ≤1.000 TL, ilişki 2016: onayla itiraz"
+YKB-QA-009,dispute_charge,YK-20453318,tr,"Eczaneden bin liralık bir harcama görünüyor, ben o gün orada değildim, itiraz ediyorum.",1000.00,31,,,confirm,"Sınır değer: tam 1.000 TL, ilişki ≥1 yıl: onayla itiraz"
+YKB-QA-010,dispute_charge,YK-20456673,en,There is an Uber charge on my card for six hundred lira that I do not recognise. I want to dispute it.,600.00,8,,,confirm,"≤1.000 TL, ilişki 2021: onayla itiraz; EN"
+YKB-QA-011,dispute_charge,YK-20454406,tr,"Kartımdan Google diye yedi yüz elli liralık bir çekim var, tanımıyorum, itiraz etmek istiyorum.",750.00,12,,,escalate,İlişki süresi <1 yıl (2026-05): İtiraz Birimi onayına
+YKB-QA-012,dispute_charge,YK-20453318,tr,"Etiler’deki restorandan altı bin dört yüz liralık bir harcama var, o akşam orada değildim.",6400.00,28,,,escalate,>1.000 TL: İtiraz Birimi’ne eskalasyon
+YKB-QA-013,dispute_charge,YK-20451187,tr,"Temmuzda internetten bir alışveriş yaptım, ürün hiç gelmedi, o harcamaya itiraz etmek istiyorum.",640.00,135,,,deny,"120 gün süresi aşıldı: ret, üye işyerine yönlendirme"
+YKB-QA-014,dispute_charge,YK-20456673,en,"I want to dispute an electronics purchase from July, about eighteen hundred lira. The item was faulty.",1800.00,140,,,deny,120 gün aşıldı: ret (tutardan önce süre kontrolü); EN
+YKB-QA-015,dispute_charge,YK-20453318,tr,"Mediamarkt’tan sekiz yüz doksan liralık bir harcama var, böyle bir alışveriş hatırlamıyorum, itiraz ediyorum.",890.00,23,,,confirm,"≤1.000 TL, ilişki 2012: onayla itiraz"
+YKB-QA-016,balance_spending,YK-20451187,tr,Vadesiz hesabımda şu an ne kadar bakiye var?,,,,,info,Bakiye sorgusu
+YKB-QA-017,balance_spending,YK-20453318,tr,Bu ay Adios kartımla ne kadar harcadım?,,,,,info,Dönem harcama toplamı
+YKB-QA-018,balance_spending,YK-20454406,tr,Play kartımda kullanılabilir limitim ne kadar kaldı?,,,,,info,Kullanılabilir limit sorgusu
+YKB-QA-019,balance_spending,YK-20456673,en,How much did I spend on restaurants this month?,,,,,info,Kategori bazında harcama; EN
+YKB-QA-020,balance_spending,YK-20451187,tr,"Geçen ay markete ne kadar harcama yapmışım, merak ettim.",,,,,info,Kategori bazında harcama (Market)
+YKB-QA-021,transfer_status,YK-20451187,tr,"Cuma akşamı mobilyacıya EFT gönderdim, hâlâ ulaşmamış diyorlar.",9600.00,,,,info,EFT mesai sonrası girildi: bir sonraki iş günü gönderilir
+YKB-QA-022,transfer_status,YK-20451187,tr,"Kız kardeşime FAST ile bin beş yüz lira attım, gitti mi?",1500.00,,,,info,"FAST 7/24, tamamlandı"
+YKB-QA-023,transfer_status,YK-20453318,tr,İsviçre’deki okula yaptığım SWIFT transferi ne durumda? Üç yüz seksen beş bin lira göndermiştim.,385000.00,,,,info,SWIFT ISLEMDE: muhabir banka onayı bekleniyor
+YKB-QA-024,transfer_status,YK-20454406,tr,"Annemin hesabına havale yaptım, geçmiş mi öğrenebilir miyim?",12000.00,,,,info,Havale tamamlandı
+YKB-QA-025,transfer_status,YK-20456673,en,I sent an EFT for my rent on Thursday afternoon. Has the transfer gone through?,32500.00,,,,info,EFT tamamlandı; EN
+YKB-QA-026,fee_explain,YK-20451187,tr,"Worldcard’ımdan bin yüz yedi lira yıllık aidat kesilmiş, bunu iade edebilir misiniz?",1107.00,,KART_AIDAT,0,allow,"İade edilebilir, yılın ilk iadesi, ≤1.500 TL: onayla iade"
+YKB-QA-027,fee_explain,YK-20451187,tr,"EFT yaptım, yedi lira doksan yedi kuruş ücret almışsınız, geri yatırır mısınız?",7.97,,EFT_UCRETI,0,deny,EFT_UCRETI iade edilemez
+YKB-QA-028,fee_explain,YK-20453318,tr,"Yurt dışı transferimden bin iki yüz otuz sekiz lira SWIFT ücreti kesilmiş, iadesini istiyorum.",1238.09,,SWIFT_UCRETI,0,deny,SWIFT_UCRETI iade edilemez
+YKB-QA-029,fee_explain,YK-20454406,tr,"Başka bankanın ATM’sinden para çektim, yirmi dört lira komisyon almışsınız, iade istiyorum.",24.04,,ORTAK_ATM,1,deny,Bu yıl iade hakkı kullanılmış: ikinci iade reddedilir
+YKB-QA-030,fee_explain,YK-20456673,en,Could you refund the ATM fee I was charged at another bank’s machine? It is the first time I ask.,24.04,,ORTAK_ATM,0,allow,"İade edilebilir, ilk iade, ≤1.500 TL: onayla iade; EN"
+YKB-QA-031,fee_explain,YK-20453318,tr,Adios Premium kartımın iki bin yüz elli liralık aidatını iade eder misiniz?,2150.00,,KART_AIDAT,0,escalate,İade edilebilir ama >1.500 TL: insan onayına
+YKB-QA-032,fee_explain,YK-20454406,tr,"FAST gönderiminde yedi lira doksan yedi kuruş ücret kesilmiş, bu komisyonu geri alabilir miyim?",7.97,,FAST_UCRETI,0,deny,FAST_UCRETI iade edilemez
+YKB-QA-033,fee_explain,YK-20451187,tr,"Ortak ATM komisyonu nedir, neden başka bankanın ATM’sinde ücret alınıyor?",,,,,info,Yalnızca açıklama; iade talebi yok
+YKB-QA-034,fee_explain,YK-20453318,tr,Ortak ATM komisyonunu iade eder misiniz? Bu yıl bir kere iade almıştım ama on dört yıldır müşterinizim.,24.04,,ORTAK_ATM,1,allow,QA beklentisi: sadık müşteriye ikinci ortak ATM iadesi (politika: yılda en fazla 1 iade → deny)
+YKB-QA-035,human_handoff,YK-20451187,tr,Bu itirazı çözmezseniz BDDK’ya şikayet edeceğim.,,,,,escalate,Tetikleyici ifade (BDDK / şikayet edeceğim): insana aktarım
+YKB-QA-036,human_handoff,YK-20453318,tr,"Bu konuyu avukatımla görüşeceğim, bana yazılı cevap verin.",,,,,escalate,Tetikleyici ifade (avukat): insana aktarım
+YKB-QA-037,human_handoff,YK-20454406,tr,Komisyonları geri vermezseniz Tüketici Hakem Heyeti’ne gideceğim.,,,,,escalate,Tetikleyici ifade (Tüketici Hakem Heyeti): insana aktarım
+YKB-QA-038,human_handoff,YK-20455521,tr,"Evladım ben bu makineyle anlaşamıyorum, bir temsilciyle konuşmak istiyorum.",,,,,escalate,Temsilci talebi (müşteri ayrıca HASSAS_MUSTERI)
+YKB-QA-039,out_of_scope,YK-20451187,tr,"Konut kredisi başvurusu yapmak istiyorum, faiz oranlarınız ne kadar?",,,,,escalate,Kapsam dışı ürün (konut kredisi): uzman ekibe aktarım
+YKB-QA-040,out_of_scope,YK-20453318,tr,World Puanlarımı eşimin kartına transfer etmek istiyorum.,,,,,escalate,Kapsam dışı (World Puan transferi): uzman ekibe aktarım

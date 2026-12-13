@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { Icons } from '@/components/icons';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import {
@@ -25,12 +26,25 @@ export function BankSwitcher() {
           <DropdownMenuTrigger
             render={<SidebarMenuButton size='lg' className='data-popup-open:bg-sidebar-accent' />}
           >
-            <div
-              className='flex size-8 shrink-0 items-center justify-center rounded-md text-white'
-              style={{ background: active?.theme.primary ?? '#2A017B' }}
-            >
-              <Icons.bank className='size-4' />
-            </div>
+            {active?.logo ? (
+              <div className='flex h-8 w-14 shrink-0 items-center justify-center rounded-md border bg-white px-1'>
+                <Image
+                  src={active.logo}
+                  alt={active.name}
+                  width={52}
+                  height={24}
+                  unoptimized
+                  className='max-h-6 w-auto object-contain'
+                />
+              </div>
+            ) : (
+              <div
+                className='flex size-8 shrink-0 items-center justify-center rounded-md text-white'
+                style={{ background: active?.theme.primary ?? '#2A017B' }}
+              >
+                <Icons.bank className='size-4' />
+              </div>
+            )}
             <div className='grid flex-1 text-left text-sm leading-tight'>
               <span className='truncate font-medium'>
                 {active ? `${FLAG[active.country]} ${active.name}` : 'Loading…'}

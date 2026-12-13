@@ -14,6 +14,7 @@ export interface BankSummary {
   languages: ('tr' | 'en')[];
   defaultLanguage: 'tr' | 'en';
   theme: { primary: string; accent: string };
+  logo?: string;
   persona: { name: string };
   adapter: string;
   voice: {

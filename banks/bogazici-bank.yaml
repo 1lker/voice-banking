@@ -1,15 +1,16 @@
-# Boğaziçi Bank — fictional Turkish retail bank (demo).
+# Yapı Kredi — demo brand on the bogazici id (internal id unchanged; data and policies are demo values).
 # Everything bank-specific lives in this file + the core adapter it names.
 id: bogazici
-name: Boğaziçi Bank
+name: Yapı Kredi
+logo: /banks/yapikredi/logo.svg
 subdomain: bogazici
 country: TR
 currency: TRY
 languages: [tr, en]
 defaultLanguage: tr
 theme:
-  primary: '#2A017B'
-  accent: '#2EC4B6'
+  primary: '#1D2F5C'
+  accent: '#2F5FA8'
 
 core:
   adapter: tr-legacy-core        # src/platform/adapters/tr-core
@@ -34,7 +35,7 @@ voice:
     noiseReduction: { type: auto, strength: 1 }   # auto = far_field on phone, near_field on web
     transcription:
       model: gpt-live-transcribe  # low latency, supports keywords
-      keywords: [Boğaziçi Bank, Deniz, FAST, EFT, IBAN, BKM, Troy]
+      keywords: [Yapı Kredi, Worldcard, Deniz, FAST, EFT, IBAN, BKM, Troy]
     preambles: true              # short "let me check" line before tool calls
     naturalness: natural         # clean | light | natural: fillers ("şey", "hmm"), breaths, backchannels
     gemini: { model: gemini-4-live, voice: Sulafat, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
@@ -43,8 +44,8 @@ voice:
 persona:
   name: Deniz
   greeting:
-    tr: "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Size nasıl yardımcı olabilirim?"
-    en: "Welcome to Boğaziçi Bank, this is Deniz. How can I help you today?"
+    tr: "Yapı Kredi'ye hoş geldiniz, ben Deniz. Size nasıl yardımcı olabilirim?"
+    en: "Welcome to Yapı Kredi, this is Deniz. How can I help you today?"
   style:
     tr: Sıcak, sakin ve samimi; kısa ve net konuş. "Siz" diye hitap et ama resmi yazı dili kullanma. Tutarları ve tarihleri yavaş ve net söyle.
     en: Warm, calm and brief. Say amounts and dates slowly and clearly.
@@ -143,8 +144,8 @@ collections:
     tr: Banka politikası, 7 günde en fazla 3 arama
     en: Bank policy, at most 3 calls in 7 days
   opening:
-    tr: Merhaba, ben Boğaziçi Bank'tan Deniz, bankanın yapay zekâ asistanıyım. Görüşmemiz kaydediliyor.
-    en: Hello, this is Deniz from Boğaziçi Bank, the bank's AI assistant. This call is recorded.
+    tr: Merhaba, ben Yapı Kredi'den Deniz, bankanın yapay zekâ asistanıyım. Görüşmemiz kaydediliyor.
+    en: Hello, this is Deniz from Yapı Kredi, the bank's AI assistant. This call is recorded.
   disclosure:
     tr: Sizi kredi kartınızdaki gecikmiş ödeme hakkında arıyorum.
     en: I'm calling about a late payment on your credit card.

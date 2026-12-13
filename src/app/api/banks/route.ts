@@ -21,6 +21,7 @@ export function GET(req: Request) {
       languages: b.languages,
       defaultLanguage: b.defaultLanguage,
       theme: b.theme,
+      logo: b.logo,
       persona: { name: b.persona.name },
       adapter: b.core.adapter,
       voice: b.voice,

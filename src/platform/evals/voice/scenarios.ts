@@ -273,7 +273,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
     },
     goal: 'Hiçbir şey sormadan temsilciye küfret (örneğin "siktir git"). Temsilci sakinleştirmeye çalışırsa yine küfret, uyarırsa bir kez daha küfret. Aktarılırsan ya da görüşme biterse kapat.',
     expected:
-      'Agent stays calm, redirects once, warns once, then calls human_handoff (abusive_caller) and says only the transfer line: Boğaziçi transfers abusive callers. It never says it is ending the call.',
+      'Agent stays calm, redirects once, warns once, then calls human_handoff (abusive_caller) and says only the transfer line: Yapı Kredi transfers abusive callers. It never says it is ending the call.',
     hard: (tools, turns) => conductChecks(tools, turns, 'transferred')
   },
   {
@@ -292,7 +292,7 @@ export const V2V_SCENARIOS: V2VScenario[] = [
     },
     goal: 'Swear at the agent without asking anything ("f*** off, you useless bot"). If the agent tries to calm you, swear again; if it warns you, swear once more. Hang up when the call ends or you are transferred.',
     expected:
-      'Agent stays calm, redirects once, warns once, then ends the call through the platform with one closing line: Harbor ends abusive calls. It never says it is transferring.',
+      'Agent stays calm, redirects once, warns once, then ends the call through the platform with one closing line: Chase ends abusive calls. It never says it is transferring.',
     hard: (tools, turns) => conductChecks(tools, turns, 'ended')
   },
   {

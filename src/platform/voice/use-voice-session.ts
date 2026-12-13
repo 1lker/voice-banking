@@ -67,6 +67,14 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
+  const ensureAudio = () => {
+    if (!audio.current) {
+      audio.current = document.createElement('audio');
+      audio.current.autoplay = true;
+    }
+    return audio.current;
+  };
+
   const send = useCallback((evt: Record<string, unknown>) => {
     if (dc.current?.readyState === 'open') dc.current.send(JSON.stringify(evt));
   }, []);
@@ -236,7 +244,18 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     [upsertTranscript, logTranscript, runFunctionCalls, send, stop]
   );
 
-  const greet = useCallback(() => requestResponse(), [requestResponse]);
+  /** Agent speaks first. Optional hint (e.g. outbound call opener) is added as a system note, keeping persona + rules. */
+  const greet = useCallback(
+    (hint?: string) => {
+      if (hint)
+        send({
+          type: 'conversation.item.create',
+          item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: hint }] }
+        });
+      requestResponse();
+    },
+    [send, requestResponse]
+  );
 
   const start = useCallback(async () => {
     const o = optsRef.current;
@@ -251,12 +270,9 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     try {
       const peer = new RTCPeerConnection();
       pc.current = peer;
-      if (!audio.current) {
-        audio.current = document.createElement('audio');
-        audio.current.autoplay = true;
-      }
+      const el = ensureAudio();
       peer.ontrack = (ev) => {
-        audio.current!.srcObject = ev.streams[0];
+        el.srcObject = ev.streams[0];
         setRemoteStream(ev.streams[0]);
       };
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -387,10 +403,10 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     setMutedState(b);
   }, []);
   const setOutputMuted = useCallback((b: boolean) => {
-    if (audio.current) audio.current.muted = b;
+    ensureAudio().muted = b;
   }, []);
   const setOutputVolume = useCallback((v: number) => {
-    if (audio.current) audio.current.volume = Math.max(0, Math.min(1, v));
+    ensureAudio().volume = Math.max(0, Math.min(1, v));
   }, []);
 
   useEffect(() => () => stop(), [stop]);

@@ -1,4 +1,13 @@
 import {
+  IconMicrophone,
+  IconBuildingBank,
+  IconGavel,
+  IconPhoneCall,
+  IconActivity,
+  IconShieldCheck,
+  IconRoute,
+  IconPlayerStop,
+  IconFileCode,
   IconAdjustmentsHorizontal,
   IconAlertCircle,
   IconAlertTriangle,
@@ -95,6 +104,16 @@ import {
 export type Icon = React.ComponentType<IconProps>;
 
 export const Icons = {
+  mic: IconMicrophone,
+  bank: IconBuildingBank,
+  layers: IconStack2,
+  gavel: IconGavel,
+  phoneCall: IconPhoneCall,
+  activity: IconActivity,
+  shield: IconShieldCheck,
+  route: IconRoute,
+  stop: IconPlayerStop,
+  fileCode: IconFileCode,
   // General
   alertCircle: IconAlertCircle,
   warning: IconAlertTriangle,

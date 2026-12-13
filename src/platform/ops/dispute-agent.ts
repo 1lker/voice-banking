@@ -11,7 +11,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * recommendation. Decisions are deterministic code driven by the bank config;
  * an LLM can be plugged in for the narrative/evidence step (see README).
  */
-export async function runDisputeAgent(bankId: string, disputeId: string, stepDelayMs = 900) {
+export async function runDisputeAgent(
+  bankId: string,
+  disputeId: string,
+  stepDelayMs = Number(process.env.DISPUTE_STEP_MS ?? 900)
+) {
   const bank = getBank(bankId);
   const adapter = getAdapter(bankId);
   const pol = bank.policy.dispute;

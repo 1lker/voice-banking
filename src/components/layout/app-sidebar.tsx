@@ -30,6 +30,7 @@ import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
+import { FreyaMark, FreyaWordmark } from '@/components/brand/freya';
 import { BankSwitcher } from '@/features/platform/bank-switcher';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
@@ -54,15 +55,19 @@ export default function AppSidebar() {
   return (
     <Sidebar collapsible='icon' variant='inset'>
       <SidebarHeader className={railPadding}>
-        <div className='flex items-center gap-2 px-2 py-1.5'>
-          <div className='flex size-7 items-center justify-center rounded-md bg-[#2EC4B6] text-white'>
-            <Icons.mic className='size-4' />
+        <Link
+          href='/dashboard/overview'
+          aria-label='Freya Voice Banking home'
+          className='hover:bg-sidebar-accent/30 focus-visible:ring-sidebar-ring flex items-center gap-2.5 rounded-md px-2 py-1.5 outline-none focus-visible:ring-2 group-data-[collapsible=icon]:px-0'
+        >
+          <div className='bg-foreground text-background flex size-7 shrink-0 items-center justify-center rounded-md shadow-xs'>
+            <FreyaMark className='ml-px h-3.5' />
           </div>
-          <div className='grid text-sm leading-tight group-data-[collapsible=icon]:hidden'>
-            <span className='font-semibold'>Mindra Voice</span>
-            <span className='text-muted-foreground text-xs'>AI-native banking platform</span>
+          <div className='grid leading-tight group-data-[collapsible=icon]:hidden'>
+            <FreyaWordmark className='text-foreground h-2.5 w-auto' />
+            <span className='text-muted-foreground mt-1 text-xs'>Voice banking platform</span>
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (

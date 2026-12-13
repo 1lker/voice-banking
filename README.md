@@ -84,7 +84,7 @@ Onboarding a bank:
 
 ## Per-bank subdomains
 
-One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor.secoa.ai`. Set `TENANT_BASE_DOMAIN=secoa.ai` (runtime env, no rebuild) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
+One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor.secoa.ai`. Set `TENANT_BASE_DOMAIN=secoa.ai` (runtime env, no rebuild; falls back to `PUBLIC_BASE_DOMAIN`, which the deploy workflow sets to `bank.secoa.ai`, giving `harbor.bank.secoa.ai`) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
 
 - `/` on a bank subdomain redirects to `/call?bank=<id>` (customer phone experience); the dashboard still works there and is pinned to that bank (the switcher jumps to the other bank's subdomain).
 - Call sessions (`/api/realtime/session`, `/api/gemini/session`) pick the bank by `body.bankId`, then the tenant host, then the global active bank. `/api/state` defaults to the tenant bank too.

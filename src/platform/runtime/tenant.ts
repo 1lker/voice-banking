@@ -9,7 +9,9 @@ import { rt } from './state';
  * localhost) resolves to null and keeps the global active bank.
  */
 export function tenantBaseDomain(): string | null {
-  const d = process.env.TENANT_BASE_DOMAIN?.trim()
+  // PUBLIC_BASE_DOMAIN is what the Cloud Run deploy workflow already sets (bank.secoa.ai).
+  const d = (process.env.TENANT_BASE_DOMAIN || process.env.PUBLIC_BASE_DOMAIN)
+    ?.trim()
     .toLowerCase()
     .replace(/^\.+|\.+$/g, '');
   return d || null;

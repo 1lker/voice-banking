@@ -51,3 +51,12 @@ describe('voice eval: audio', () => {
     expect(wav.length).toBe(44 + 24000 * 4);
   });
 });
+
+describe('voice eval: alternatives', () => {
+  it('accepts an available balance as an alternative to the ledger balance', () => {
+    const r = checkEntities('available balance is $3,325.18', 'en', [
+      { kind: 'amount', value: 3425.18, alt: [3325.18], label: 'balance' }
+    ]);
+    expect(r[0].ok).toBe(true);
+  });
+});

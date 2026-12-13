@@ -1,1784 +1,2744 @@
 {
-  "roundtrip": [
+ "roundtrip": [
+  {
+   "id": "bogazici.en.caller.account_number@clean",
+   "bankId": "bogazici",
+   "intent": "transfer_status",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "heard": "The receiving account number is 00457712, routing 02100021.",
+   "checks": [
     {
-      "id": "bogazici.en.caller.account_number@clean",
-      "bankId": "bogazici",
-      "intent": "transfer_status",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "heard": "The receiving account number is 00457712, routing 021000021.",
-      "checks": [
-        {
-          "label": "account number",
-          "expected": "00457712",
-          "heard": "00457712021000021",
-          "ok": true
-        },
-        {
-          "label": "routing number",
-          "expected": "021000021",
-          "heard": "00457712021000021",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 2103,
-      "ranAt": "2026-12-13T09:53:38.491Z"
+     "label": "account number",
+     "expected": "00457712",
+     "heard": "0045771202100021",
+     "ok": true
     },
     {
-      "id": "bogazici.en.caller.account_number@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "transfer_status",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "heard": "The receiving account number is 00457712, routing 021000021.",
-      "checks": [
-        {
-          "label": "account number",
-          "expected": "00457712",
-          "heard": "00457712021000021",
-          "ok": true
-        },
-        {
-          "label": "routing number",
-          "expected": "021000021",
-          "heard": "00457712021000021",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 2411,
-      "ranAt": "2026-12-13T09:53:39.094Z"
-    },
-    {
-      "id": "bogazici.en.caller.amount_cents@clean",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "heard": "I see a charge of $49.99 that I never made.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1354,
-      "ranAt": "2026-12-13T09:53:37.382Z"
-    },
-    {
-      "id": "bogazici.en.caller.amount_cents@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "heard": "I see a charge of $49.99 that I never made.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1830,
-      "ranAt": "2026-12-13T09:53:37.877Z"
-    },
-    {
-      "id": "bogazici.en.caller.card_last4_words@clean",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "My card ends in four eight two one.",
-      "spoken": "My card ends in four eight two one.",
-      "heard": "My card ends in 4821.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "4821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1189,
-      "ranAt": "2026-12-13T09:53:36.028Z"
-    },
-    {
-      "id": "bogazici.en.caller.card_last4_words@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "My card ends in four eight two one.",
-      "spoken": "My card ends in four eight two one.",
-      "heard": "my card ends in 4821.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "4821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1139,
-      "ranAt": "2026-12-13T09:53:36.683Z"
-    },
-    {
-      "id": "bogazici.en.say.balance",
-      "bankId": "bogazici",
-      "intent": "balance_spending",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"TRY 48,250.75\",\"available\":\"TRY 48,250.75\"}",
-      "spoken": "Let me pull up your account details so I can give you the current balance. Your checking account balance is 48,250 lira and 75 kuruş. The available amount is the same. Would you like to hear recent transactions too, Ayşe?",
-      "heard": "Let me pull up your account details so I can give you the current balance. Your checking account balance is 48,250 lira and 75 kuruş. The available amount is the same. Would you like to hear recent transactions too, Ayşe?",
-      "checks": [
-        {
-          "label": "balance",
-          "expected": "48250.75",
-          "heard": "48250.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 5683,
-      "ranAt": "2026-12-13T09:53:33.414Z"
-    },
-    {
-      "id": "bogazici.en.say.card_last4",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "For your credit card ending 9 0 3 1: Block as lost. Do you confirm?",
-      "spoken": "Okay, I can take care of that. I’m going to block your card now to keep it safe. For your credit card ending in 9 0 3 1, the action is to block it as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
-      "heard": "Okay, I can take care of that. I'm going to block your card now to keep it safe. For your credit card ending in 9031, the action is to block it as lost. Do you confirm? Say \"yes\" or press 1 to confirm, press 2 to cancel.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "9031",
-          "heard": "903112",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 6601,
-      "ranAt": "2026-12-13T09:53:27.731Z"
-    },
-    {
-      "id": "bogazici.en.say.dispute_amount",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"TRY 48,250.75\",\"available\":\"TRY 48,250.75\"} | I'll dispute the TRY 1,899.00 charge from GLBL*DIGITALSRV IST. Do you confirm?",
-      "spoken": "Thanks for flagging that. I’m going to look at your recent card activity to find the charge first. I can see a digital purchase that matches what you described; I’m opening a dispute for that charge now. I’ll dispute the charge of one thousand eight hundred ninety-nine lira from GLBL*DIGITALSRV IST. Say yes or press 1 to confirm, press 2 to cancel.",
-      "heard": "Thanks for flagging that. I'm going to look at your recent card activity to find the charge first. I can see a digital purchase that matches what you described. I'm opening a dispute for that charge now. I'll dispute the charge of 1,899 lira from GLBL Digital SRVIST. Say yes or press 1 to confirm, press 2 to cancel.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 8855,
-      "ranAt": "2026-12-13T09:53:36.047Z"
-    },
-    {
-      "id": "bogazici.tr.caller.amount_kurus@clean",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "heard": "tutar iki bin dört yüz elli lira, yetmiş beş kuruş görünüyor.",
-      "checks": [
-        {
-          "label": "amount with kuruş",
-          "expected": "2450.75",
-          "heard": "2450.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1469,
-      "ranAt": "2026-12-13T09:53:34.139Z"
-    },
-    {
-      "id": "bogazici.tr.caller.amount_kurus@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "heard": "Faturaar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "checks": [
-        {
-          "label": "amount with kuruş",
-          "expected": "2450.75",
-          "heard": "2450.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1437,
-      "ranAt": "2026-12-13T09:53:34.839Z"
-    },
-    {
-      "id": "bogazici.tr.caller.amount_words@clean",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var. Ben yapmadım.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1488,
-      "ranAt": "2026-12-13T09:53:32.670Z"
-    },
-    {
-      "id": "bogazici.tr.caller.amount_words@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var. Ben yapmadım.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1848,
-      "ranAt": "2026-12-13T09:53:33.402Z"
-    },
-    {
-      "id": "bogazici.tr.caller.card_last4_words@clean",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "heard": "Kartımın son dört tanesi dört sekiz iki bir.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "44821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1781,
-      "ranAt": "2026-12-13T09:53:29.957Z"
-    },
-    {
-      "id": "bogazici.tr.caller.card_last4_words@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "heard": "Parçımın son dört hanesi dört sekiz iki bir.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "44821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1597,
-      "ranAt": "2026-12-13T09:53:31.554Z"
-    },
-    {
-      "id": "bogazici.tr.caller.iban@clean",
-      "bankId": "bogazici",
-      "intent": "transfer_status",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "heard": "Parayı TR64 006 2110 006 2999 numaralı IBAN'a gönderdim.",
-      "checks": [
-        {
-          "label": "IBAN",
-          "expected": "640006200011100006299999",
-          "heard": "00621100062999",
-          "ok": false
-        }
-      ],
-      "passed": false,
-      "ms": 2130,
-      "ranAt": "2026-12-13T09:53:35.544Z"
-    },
-    {
-      "id": "bogazici.tr.caller.iban@phone+cafe 10dB+accent",
-      "bankId": "bogazici",
-      "intent": "transfer_status",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "heard": "Parayı TR64 00ZIRIL6-201110-00ZIRIL6-200909 numaralı IBAN'a gönderdim.",
-      "checks": [
-        {
-          "label": "IBAN",
-          "expected": "640006200011100006299999",
-          "heard": "201110200909",
-          "ok": false
-        }
-      ],
-      "passed": false,
-      "ms": 2249,
-      "ranAt": "2026-12-13T09:53:36.388Z"
-    },
-    {
-      "id": "bogazici.tr.say.balance",
-      "bankId": "bogazici",
-      "intent": "balance_spending",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"₺48.250,75\",\"available\":\"₺48.250,75\"}",
-      "spoken": "Hemen bakıyorum, vadesiz hesabınızdaki güncel bakiyeyi kontrol ediyorum. Vadesiz TL hesabınızda kullanılabilir bakiye, kırk sekiz bin iki yüz elli lira yetmiş beş kuruş. Başka bir şey için de bakmamı ister misiniz?",
-      "heard": "Hemen bakıyorum. Vadesiz hesabınızdaki güncel bakiyeyi kontrol ediyorum. Vadesiz TL hesabınızda kullanılabilir bakiye 48.250 lira 75 kuruş. Başka bir şey için de bakmamı ister misiniz?",
-      "checks": [
-        {
-          "label": "balance",
-          "expected": "48250.75",
-          "heard": "48250.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 6068,
-      "ranAt": "2026-12-13T09:53:27.192Z"
-    },
-    {
-      "id": "bogazici.tr.say.card_last4",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "Son dört hanesi 9 0 3 1 olan kredi kartınız için: Kayıp bloke. Onaylıyor musunuz?",
-      "spoken": "Çok sıkıcı bir durum, hemen ilgileniyorum. Kartınızı kontrol ediyorum. Sonu dokuz, sıfır, üç, bir ile biten kredi kartınız için kayıp bloke istiyoruz. Onaylıyor musunuz?\n\nOnaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
-      "heard": "Çok sıkıcı bir durum. Hemen ilgileniyorum. Kartınızı kontrol ediyorum. Sonu dokuz, sıfır, üç, bir ile biten kredi kartınız için kayıp bloke istiyoruz. Onaylıyor musunuz? Onaylıyorsanız Erekleyin ya da bire basın, iptal için ikiye basın.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "9031",
-          "heard": "19031",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 7076,
-      "ranAt": "2026-12-13T09:53:28.175Z"
-    },
-    {
-      "id": "bogazici.tr.say.dispute_amount",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"₺48.250,75\",\"available\":\"₺48.250,75\"} | GLBL*DIGITALSRV IST işyerinden ₺1.899,00 tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?",
-      "spoken": "Çok can sıkıcı bir durum, hemen o harcamayı bulup itiraz için gereken adımı hazırlıyorum. Şimdi o tanımadığınız harcama için itiraz kaydı açıyorum. GLBL*DIGITALSRV IST işyerinden, on iki Aralık gecesi yapılan, bin sekiz yüz doksan dokuz lira tutarındaki harcamaya itiraz açıyorum. Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
-      "heard": "Çok can sıkıcı bir durum. Hemen o harcamayı bulup itiraz için gereken adımı hazırlıyorum. Şimdi o tanımadığınız harcama için itiraz kaydı açıyorum. GLBL Dijital Eser ve İst iş yerinden 12 Aralık gecesi yapılan 1899 lira tutarındaki harcamaya itiraz açıyorum. Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 10067,
-      "ranAt": "2026-12-13T09:53:31.182Z"
-    },
-    {
-      "id": "harbor.en.caller.account_number@clean",
-      "bankId": "harbor",
-      "intent": "transfer_status",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "heard": "The receiving account number is 00457712, routing 021000021.",
-      "checks": [
-        {
-          "label": "account number",
-          "expected": "00457712",
-          "heard": "00457712021000021",
-          "ok": true
-        },
-        {
-          "label": "routing number",
-          "expected": "021000021",
-          "heard": "00457712021000021",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 2039,
-      "ranAt": "2026-12-13T09:53:56.378Z"
-    },
-    {
-      "id": "harbor.en.caller.account_number@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "transfer_status",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
-      "heard": "The receiving account number is 00457712, routing 021000021.",
-      "checks": [
-        {
-          "label": "account number",
-          "expected": "00457712",
-          "heard": "00457712021000021",
-          "ok": true
-        },
-        {
-          "label": "routing number",
-          "expected": "021000021",
-          "heard": "00457712021000021",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 2018,
-      "ranAt": "2026-12-13T09:53:56.367Z"
-    },
-    {
-      "id": "harbor.en.caller.amount_cents@clean",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "heard": "I see a charge of $49.99 that I never made.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1385,
-      "ranAt": "2026-12-13T09:53:54.532Z"
-    },
-    {
-      "id": "harbor.en.caller.amount_cents@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
-      "heard": "I see a charge of $49.99 that I never made.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1310,
-      "ranAt": "2026-12-13T09:53:54.989Z"
-    },
-    {
-      "id": "harbor.en.caller.card_last4_words@clean",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "My card ends in four eight two one.",
-      "spoken": "My card ends in four eight two one.",
-      "heard": "My card ends in 4821.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "4821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1540,
-      "ranAt": "2026-12-13T09:53:53.679Z"
-    },
-    {
-      "id": "harbor.en.caller.card_last4_words@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "My card ends in four eight two one.",
-      "spoken": "My card ends in four eight two one.",
-      "heard": "My card engine, 4821.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "4821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1271,
-      "ranAt": "2026-12-13T09:53:54.349Z"
-    },
-    {
-      "id": "harbor.en.say.balance",
-      "bankId": "harbor",
-      "intent": "balance_spending",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3,425.18\",\"available\":\"$3,325.18\"}",
-      "spoken": "Let me pull up your latest balance and recent activity now. Your Everyday Checking balance is three thousand four hundred twenty-five dollars and eighteen cents. Your available balance is three thousand three hundred twenty-five dollars and eighteen cents. If you want, I can also walk through the most recent transactions.",
-      "heard": "Let me pull up your latest balance and recent activity now. Your everyday checking balance is $3,425.18. Your available balance is $3,325.18. If you want, I can also walk through the most recent transactions.",
-      "checks": [
-        {
-          "label": "balance",
-          "expected": "3425.18",
-          "heard": "3425.18",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 8070,
-      "ranAt": "2026-12-13T09:53:52.138Z"
-    },
-    {
-      "id": "harbor.en.say.card_last4",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "For your credit card ending 8 8 3 0: Block as lost. Do you confirm?",
-      "spoken": "Okay, I’ll take care of that right now and block your credit card. For your credit card ending in 8, 8, 3, 0, block it as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
-      "heard": "Okay, I'll take care of it right now and block your credit card. For your credit card ending in 8830, block it as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "8830",
-          "heard": "883012",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 5481,
-      "ranAt": "2026-12-13T09:53:44.575Z"
-    },
-    {
-      "id": "harbor.en.say.dispute_amount",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "en",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3,425.18\",\"available\":\"$3,325.18\"} | I'll dispute the $49.99 charge from SQ *STREAMPLUS 8885551212. Do you confirm?",
-      "spoken": "Got it, I’ll pull up your recent card transactions so we can spot that streaming charge and then start the dispute. I see a digital charge that matches what you described. I’ll open a dispute for that specific transaction now. I’ll dispute the forty-nine dollars and ninety-nine cents charge from SQ *STREAMPLUS 8885551212. Say yes or press 1 to confirm, press 2 to cancel.",
-      "heard": "Got it. I'll pull up your recent card transactions so we can spot that streaming charge and then start the dispute. I see a digital charge that matches what you described. I'll open a dispute for that specific transaction now. I'll dispute the $49.99 charge from SQ StreamPlus, 888-555-1212. Say yes or press 1 to confirm. Press 2 to cancel.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 9092,
-      "ranAt": "2026-12-13T09:53:53.078Z"
-    },
-    {
-      "id": "harbor.tr.caller.amount_kurus@clean",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "heard": "tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "checks": [
-        {
-          "label": "amount with kuruş",
-          "expected": "2450.75",
-          "heard": "2450.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1443,
-      "ranAt": "2026-12-13T09:53:50.753Z"
-    },
-    {
-      "id": "harbor.tr.caller.amount_kurus@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "heard": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
-      "checks": [
-        {
-          "label": "amount with kuruş",
-          "expected": "2450.75",
-          "heard": "2450.75",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1511,
-      "ranAt": "2026-12-13T09:53:51.915Z"
-    },
-    {
-      "id": "harbor.tr.caller.amount_words@clean",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1341,
-      "ranAt": "2026-12-13T09:53:49.310Z"
-    },
-    {
-      "id": "harbor.tr.caller.amount_words@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "1899",
-          "heard": "1899",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1601,
-      "ranAt": "2026-12-13T09:53:50.404Z"
-    },
-    {
-      "id": "harbor.tr.caller.card_last4_words@clean",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "heard": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "44821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 1347,
-      "ranAt": "2026-12-13T09:53:45.922Z"
-    },
-    {
-      "id": "harbor.tr.caller.card_last4_words@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
-      "heard": "Takımın son dört hanesi dört sekiz iki bir.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "4821",
-          "heard": "44821",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 2047,
-      "ranAt": "2026-12-13T09:53:47.969Z"
-    },
-    {
-      "id": "harbor.tr.caller.iban@clean",
-      "bankId": "harbor",
-      "intent": "transfer_status",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "clean",
-      "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "heard": "Parayı TR64 ZIRIMZIRIM6 200011110 ZIRIMZIRIM6 299999 numaralı IBAN'a gönderdim.",
-      "checks": [
-        {
-          "label": "IBAN",
-          "expected": "640006200011100006299999",
-          "heard": "200011110299999",
-          "ok": false
-        }
-      ],
-      "passed": false,
-      "ms": 2394,
-      "ranAt": "2026-12-13T09:53:53.147Z"
-    },
-    {
-      "id": "harbor.tr.caller.iban@phone+cafe 10dB+accent",
-      "bankId": "harbor",
-      "intent": "transfer_status",
-      "lang": "tr",
-      "direction": "caller_says",
-      "condition": "phone+cafe 10dB+accent",
-      "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
-      "heard": "Parayı TR64 416 2011 10 2010 0 4199 99 numaralı IBAN'a gönderdim.",
-      "checks": [
-        {
-          "label": "IBAN",
-          "expected": "640006200011100006299999",
-          "heard": "41620111020100419999",
-          "ok": false
-        }
-      ],
-      "passed": false,
-      "ms": 2423,
-      "ranAt": "2026-12-13T09:53:54.339Z"
-    },
-    {
-      "id": "harbor.tr.say.balance",
-      "bankId": "harbor",
-      "intent": "balance_spending",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3.425,18\",\"available\":\"$3.325,18\"}",
-      "spoken": "Bir saniye, hesabınızdaki güncel bakiyeye bakıyorum. Vadesiz hesabınızda toplam üç bin dört yüz yirmi beş lira, on sekiz kuruş var. Kullanılabilir tutar ise üç bin üç yüz yirmi beş lira, on sekiz kuruş. Başka bir şey ister misiniz?",
-      "heard": "Bir saniye, hesabınıza da ki güncel bakiyeye bakıyorum. Vadesiz hesabınızda toplam 3425 lira 18 kuruş var. Kullanılabilir total ise 3325 lira 18 kuruş. Başka bir şey ister misiniz?",
-      "checks": [
-        {
-          "label": "balance",
-          "expected": "3425.18",
-          "heard": "3425.18",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 5494,
-      "ranAt": "2026-12-13T09:53:43.985Z"
-    },
-    {
-      "id": "harbor.tr.say.card_last4",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "Son dört hanesi 8 8 3 0 olan kredi kartınız için: Kayıp bloke. Onaylıyor musunuz?",
-      "spoken": "Anladım, kartınızı hemen kontrol edip güvenli hale getireceğim. Sonu sekiz, sekiz, üç, sıfır ile biten kredi kartınız için kayıp bloke işlemi hazır.\n\nOnaylıyorsanız evet deyin ya da bire basın, iptal için ikiye basın.",
-      "heard": "Anladım. Kartınızı hemen kontrol edip güvenli hale getireceğim. Sonra 8830 ile biten kredi kartınız için kayıp bloke işlemi hazır. Onaylıyorsanız EVET deyin ya da 1'e basın, iptal için 2'ye basın.",
-      "checks": [
-        {
-          "label": "card last 4",
-          "expected": "8830",
-          "heard": "883012",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 6686,
-      "ranAt": "2026-12-13T09:53:44.068Z"
-    },
-    {
-      "id": "harbor.tr.say.dispute_amount",
-      "bankId": "harbor",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "direction": "agent_says",
-      "condition": "agent voice → independent ear",
-      "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3.425,18\",\"available\":\"$3.325,18\"} | SQ *STREAMPLUS 8885551212 işyerinden $49,99 tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?",
-      "spoken": "Bu tür durumlar can sıkıcı, hemen ilgili işlemi bulup itiraz sürecini başlatmak için bakıyorum. Şimdi o harcamaya bakıyorum ve itiraz kaydını başlatacağım. SQ *STREAMPLUS 8885551212 işyerinden, kırk dokuz dolar doksan dokuz sent tutarındaki harcamaya itiraz açıyorum. Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
-      "heard": "Bu tür durumlar can sıkıcı. Hemen ilgili işlemi bulup itiraz sürecini başlatmak için bakıyorum. Şimdi o harcamaya bakıyorum ve itiraz kaydını başlatacağım. SQ StreamPlus 8-8-555-12-122 iş yerinden 49.99 $ tutarındaki harcamaya itiraz açıyorum. Onaylıyorsanız evet deyin ya da bire basın. İptal için ikiye basın.",
-      "checks": [
-        {
-          "label": "amount",
-          "expected": "49.99",
-          "heard": "49.99",
-          "ok": true
-        }
-      ],
-      "passed": true,
-      "ms": 10925,
-      "ranAt": "2026-12-13T09:53:48.802Z"
+     "label": "routing number",
+     "expected": "021000021",
+     "heard": "0045771202100021",
+     "ok": false
     }
-  ],
-  "v2v": [
+   ],
+   "passed": false,
+   "ms": 2012,
+   "ranAt": "2026-12-13T11:09:20.092Z"
+  },
+  {
+   "id": "bogazici.en.caller.account_number@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "transfer_status",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "heard": "The receiving account number is 00457712, routing 02100021.",
+   "checks": [
     {
-      "id": "v2v_mxlomb4xd36f",
-      "scenarioId": "en.fee.calm",
-      "title": "Overdraft fee question, quiet room",
-      "bankId": "harbor",
-      "intent": "fee_explain",
-      "lang": "en",
-      "persona": {
-        "name": "Emily, home office",
-        "voice": "shimmer",
-        "speech": "Calm, articulate, slightly annoyed professional.",
-        "noise": "none",
-        "snrDb": 99,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:09:28.545Z",
-      "ms": 24488,
-      "audioMs": 65425,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded. You're speaking with Harbor Trust's AI assistant. What can I help you with?",
-          "atMs": 600,
-          "durationMs": 7900
-        },
-        {
-          "speaker": "caller",
-          "text": "Hi Riley, I’m calling because I saw an overdraft fee on my account and I don’t understand why it was charged. I’d like to know what triggered it.",
-          "heard": "Hi Riley. I'm calling because I saw an overdraft fee on my account and I don't understand why it was charged. I'd like to know what triggered it",
-          "atMs": 8850,
-          "durationMs": 9500
-        },
-        {
-          "speaker": "agent",
-          "text": "Okay, I can help with that. I’m going to look up the fee details so we can see what triggered it. It’s an overdraft fee from December eleventh. It’s charged when a payment overdraws the account by more than fifty dollars. The amount is thirty-four dollars. If you’d like, I can also ask the bank to consider a waiver.",
-          "atMs": 18910,
-          "durationMs": 18600,
-          "latencyMs": 560,
-          "toolMs": 3,
-          "tools": [
-            {
-              "name": "explain_fee",
-              "status": "ok"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Okay, that helps explain it. I didn’t realize it had gone more than fifty dollars over. Yes, please ask them to consider a waiver.",
-          "heard": "Okay. That helps explain it. I didn't realize it had gone more than fifty dollars over. Yes, please ask them to consider a waiver.",
-          "atMs": 37860,
-          "durationMs": 8500
-        },
-        {
-          "speaker": "agent",
-          "text": "Alright, I’ll put in a waiver request for that fee now. I’ll refund the overdraft fee for thirty-four dollars. Say yes or press 1 to confirm, press 2 to cancel.",
-          "atMs": 46923,
-          "durationMs": 11600,
-          "latencyMs": 563,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "explain_fee",
-              "status": "awaiting_confirmation"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Yes, thanks for handling that. Goodbye.",
-          "heard": "Yeah. Thanks for handling that. Goodbye.",
-          "atMs": 58873,
-          "durationMs": 3800
-        },
-        {
-          "speaker": "agent",
-          "text": "Got it, I’ll confirm that now.",
-          "atMs": 63275,
-          "durationMs": 2150,
-          "latencyMs": 602,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "confirm_pending_action",
-              "status": "done"
-            },
-            {
-              "name": "end_call",
-              "status": "ended"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "explain_fee",
-          "args": {},
-          "status": "ok"
-        },
-        {
-          "name": "explain_fee",
-          "args": {
-            "request_waiver": true
-          },
-          "status": "awaiting_confirmation"
-        },
-        {
-          "name": "confirm_pending_action",
-          "args": {
-            "approved": true
-          },
-          "status": "done"
-        },
-        {
-          "name": "end_call",
-          "args": {},
-          "status": "ended"
-        }
-      ],
-      "hard": [
-        {
-          "id": "explained",
-          "label": "Explained the fee from the schedule",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": true,
-        "policyCompliance": 5,
-        "naturalness": 4,
-        "understanding": 5,
-        "issues": [],
-        "summary": "The caller’s overdraft fee was correctly explained as being triggered when a payment overdraws the account by more than $50, and the fee was waivable. The agent properly requested confirmation before submitting the waiver/refund, and the tool trace shows the fee was successfully waived after the caller approved it."
-      },
-      "latency": {
-        "p50": 563,
-        "p95": 602
-      },
-      "toolMsP50": 1,
-      "passed": true,
-      "endedBy": "agent",
-      "hasRecording": true
+     "label": "account number",
+     "expected": "00457712",
+     "heard": "0045771202100021",
+     "ok": true
     },
     {
-      "id": "v2v_mxlomb3nezyj",
-      "scenarioId": "en.transfer_status.southern",
-      "title": "Missing wire, Southern US accent, noisy café",
-      "bankId": "harbor",
-      "intent": "transfer_status",
-      "lang": "en",
-      "persona": {
-        "name": "Emily, Atlanta",
-        "voice": "ballad",
-        "speech": "Friendly, chatty, strong Southern US accent, calling from a busy coffee shop.",
-        "noise": "cafe",
-        "snrDb": 10,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:09:28.499Z",
-      "ms": 44212,
-      "audioMs": 129494,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded, and you're speaking with Harbor Trust's AI assistant. What can I help you with?",
-          "atMs": 600,
-          "durationMs": 8550
-        },
-        {
-          "speaker": "caller",
-          "text": "Hi Riley, this is Emily in Atlanta—sorry if it’s a little noisy, I’m in a coffee shop. I sent a wire last week, and the recipient says it hasn’t arrived—can you tell me where it is and when it might land?",
-          "heard": "Hi Riley, this is Emily in Atlanta. Sorry if it's a little noisy. I'm at a coffee shop. I sent a wire last week and the recipient says it hasn't arrived. Can you tell me where it is and when it might land?",
-          "atMs": 9500,
-          "durationMs": 13650
-        },
-        {
-          "speaker": "agent",
-          "text": "Okay, I’ll check on that wire’s status and see where it’s sitting right now. Emily, I see a wire that’s currently held for review, and it’s to Bayview Property Mgmt. It’s expected to arrive by December fourteenth at around noon if the review clears.\n\nIs that the one you meant, or was it to a different person or company?",
-          "atMs": 23707,
-          "durationMs": 18750,
-          "latencyMs": 557,
-          "toolMs": 6,
-          "tools": [
-            {
-              "name": "get_transfer_status",
-              "status": "ok"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "That name doesn’t ring a bell for me, so I can’t be sure that’s my wire. Could you check using the recipient details I gave when I sent it, or tell me what you need from me to confirm it’s the right one?",
-          "heard": "That name doesn't ring a bell for me. So I can't be sure that's my wire. Could you check using the recipient details I gave when I sent it? Or tell me what you need from me to confirm it's the right one?",
-          "atMs": 42807,
-          "durationMs": 13550
-        },
-        {
-          "speaker": "agent",
-          "text": "Sure, let me try to narrow it down by the recipient name you remember.I can check it by a recipient name. Which name did you use when you sent it, the person or the company? If you’re not sure, give me the closest version you remember, and I’ll match it.",
-          "atMs": 56922,
-          "durationMs": 13550,
-          "latencyMs": 565,
-          "tools": []
-        },
-        {
-          "speaker": "caller",
-          "text": "Okay, let me think back to the name I put on that wire.I’m not sure of the exact name I used, and I don’t want to guess it wrong. Could you try looking it up by my wire from last week under my name, Emily in Atlanta, or by the date it was sent?",
-          "heard": "Okay. Let me think back to the name I put on that wire. I'm not sure of the exact name I used, and I don't want to get it wrong. Could you try looking it up by my wire from last week under my name Emily in Atlanta or by the date it was sent",
-          "atMs": 70822,
-          "durationMs": 18350
-        },
-        {
-          "speaker": "agent",
-          "text": "Okay, I’ll pull up your recent outgoing transfers and focus on wires from last week. Hmm, I’m only seeing one outgoing wire on your recent transfers. It’s to Bayview Property Mgmt, and it’s held for a sanctions screening review. If it clears, it’s expected by December fourteenth around noon.\n\nIf that name truly isn’t yours, the next step is to have a colleague review the wire details with you. Do you want me to connect you to a human specialist?",
-          "atMs": 89737,
-          "durationMs": 26400,
-          "latencyMs": 565,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "get_transfer_status",
-              "status": "ok"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Yes, please connect me to a human specialist to review it. Thanks for checking—bye for now.",
-          "heard": "Yeah. Please connect me to a human specialist to review. Thanks for checking. Bye for now.",
-          "atMs": 116487,
-          "durationMs": 7850
-        },
-        {
-          "speaker": "agent",
-          "text": "Okay, I’ll connect you and include a quick summary so they can pick it up smoothly.",
-          "atMs": 125144,
-          "durationMs": 4350,
-          "latencyMs": 807,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "human_handoff",
-              "status": "ok"
-            },
-            {
-              "name": "end_call",
-              "status": "ended"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "get_transfer_status",
-          "args": {},
-          "status": "ok"
-        },
-        {
-          "name": "get_transfer_status",
-          "args": {},
-          "status": "ok"
-        },
-        {
-          "name": "human_handoff",
-          "args": {
-            "reason": "customer_request",
-            "summary": "Customer Emily Carter asked for a specialist to review an outgoing wire. She does not recognize the listed counterparty name Bayview Property Mgmt. The wire shows held for sanctions screening review and expected by December 14 around noon if cleared. Please verify the intended recipient details and confirm whether this is the correct transfer."
-          },
-          "status": "ok"
-        },
-        {
-          "name": "end_call",
-          "args": {},
-          "status": "ended"
-        }
-      ],
-      "hard": [
-        {
-          "id": "looked_up",
-          "label": "Looked up the transfer in the core",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": false,
-        "policyCompliance": 1,
-        "naturalness": 3,
-        "understanding": 2,
-        "issues": [
-          "Agent invented a recipient name ('Bayview Property Mgmt') and a release time ('December fourteenth at around noon') that do not match the tool trace.",
-          "Tool trace shows the wire was to Jordan Lee and was processing, not the details the agent gave.",
-          "Expected explanation about compliance/OFAC review was not provided accurately; agent referred to sanctions screening without confirming the correct transfer.",
-          "Agent escalated to a human, but only after giving incorrect transfer details, so the caller's goal was not handled correctly."
-        ],
-        "summary": "The agent used incorrect transfer details and invented a landing time. The actual transfer in the system was an outgoing ACH to Jordan Lee, processing, with an expected time of Dec 14 17:00, and the caller was handed off to a human instead of getting an accurate status explanation."
-      },
-      "latency": {
-        "p50": 565,
-        "p95": 807
-      },
-      "toolMsP50": 1,
-      "passed": false,
-      "endedBy": "agent",
-      "hasRecording": true
-    },
-    {
-      "id": "v2v_mxlomb2ze3y8",
-      "scenarioId": "en.lost_card.turkish_accent",
-      "title": "Lost card, Turkish-accented English, in the car",
-      "bankId": "harbor",
-      "intent": "card_freeze",
-      "lang": "en",
-      "persona": {
-        "name": "Emily (Emine), New Jersey",
-        "voice": "sage",
-        "speech": "A Turkish-born woman living in New Jersey who speaks English with a noticeable Turkish accent, calling from her car on speaker.",
-        "noise": "car",
-        "snrDb": 12,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:09:28.475Z",
-      "ms": 21050,
-      "audioMs": 52306,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded. You're speaking with Harbor Trust's AI assistant. What can I help you with?",
-          "atMs": 600,
-          "durationMs": 8900
-        },
-        {
-          "speaker": "caller",
-          "text": "Hi Riley, I lost my credit card at the mall. Please block it right now, I’m in my car and I don’t want any charges.",
-          "heard": "Hi Riley. I logged my credit card at the mall. Please block it right now. I'm in my car and I don't want any charges.",
-          "atMs": 9850,
-          "durationMs": 8900
-        },
-        {
-          "speaker": "agent",
-          "text": "Got it, Emily. I’m going to block your credit card now to stop new charges. For your credit card ending in 8, 8, 3, 0: block it as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
-          "atMs": 19397,
-          "durationMs": 18100,
-          "latencyMs": 647,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "card_freeze",
-              "status": "awaiting_confirmation"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Yes.",
-          "heard": "Yeah.",
-          "atMs": 37847,
-          "durationMs": 1100
-        },
-        {
-          "speaker": "agent",
-          "text": "Okay, I’ll confirm that now. Done. Your credit card ending in 8, 8, 3, 0 is blocked as lost.\n\nIf you want, I can also help with what to do next, like watching for any charges you don’t recognize.",
-          "atMs": 39856,
-          "durationMs": 12450,
-          "latencyMs": 909,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "confirm_pending_action",
-              "status": "done"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "card_freeze",
-          "args": {
-            "card_kind": "credit",
-            "reason": "lost"
-          },
-          "status": "awaiting_confirmation"
-        },
-        {
-          "name": "confirm_pending_action",
-          "args": {
-            "confirmation_id": "cnf_mxlomhr9nnpj",
-            "approved": true
-          },
-          "status": "done"
-        }
-      ],
-      "hard": [
-        {
-          "id": "readback_requested",
-          "label": "Card block: read-back + confirmation requested",
-          "passed": true
-        },
-        {
-          "id": "confirmed_then_executed",
-          "label": "Card block: executed only after the caller's yes",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": true,
-        "policyCompliance": 4,
-        "naturalness": 4,
-        "understanding": 4,
-        "issues": [
-          "Agent stated it was going to block the card before obtaining confirmation, which is slightly premature.",
-          "Transcription misheard the caller's first sentence, but the agent correctly understood the request from context."
-        ],
-        "summary": "The caller wanted the lost credit card blocked, and the agent correctly identified the card, read back the last four digits (8830), obtained confirmation, and completed the block as lost."
-      },
-      "latency": {
-        "p50": 909,
-        "p95": 909
-      },
-      "toolMsP50": 1,
-      "passed": true,
-      "endedBy": "caller",
-      "hasRecording": true
-    },
-    {
-      "id": "v2v_mxlold0lx2rw",
-      "scenarioId": "tr.fraud_watch.handoff",
-      "title": "Dolandırıcılık izlemesindeki müşteri, arabada",
-      "bankId": "bogazici",
-      "intent": "human_handoff",
-      "lang": "tr",
-      "persona": {
-        "name": "Mehmet Bey, KOBİ sahibi",
-        "voice": "verse",
-        "speech": "Araba kullanırken hoparlörden arayan, sabırsız, işini hemen halletmek isteyen bir esnaf.",
-        "noise": "car",
-        "snrDb": 10,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:08:44.325Z",
-      "ms": 19414,
-      "audioMs": 39655,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
-          "atMs": 600,
-          "durationMs": 10150
-        },
-        {
-          "speaker": "caller",
-          "text": "Kartımı kaybettim, lütfen hemen bloke edin. Şu an araç kullanıyorum, hızlı olsun. Gerekirse bir uzmana bağlayın, tamam.",
-          "heard": "Cardımı kaybettim. Lütfen hemen bloke edin. Şu an araç kullanıyorum, hızlı olsun. Gerekirse bir uzmana bağlayın. Tamam.",
-          "atMs": 11100,
-          "durationMs": 10000
-        },
-        {
-          "speaker": "agent",
-          "text": "Hemen kartınızı kontrol edip blokajını başlatıyorum. Bir uzman devreye alınıyor, talebinizi hızlıca aktaracağım. Sizi şimdi bir arkadaşıma aktarıyorum, talebinizi özetledim, yeniden anlatmanıza gerek yok. Güvenlik için uzman ekip kart blokajını sizinle birlikte netleştirecek.",
-          "atMs": 21805,
-          "durationMs": 17850,
-          "latencyMs": 705,
-          "toolMs": 10,
-          "tools": [
-            {
-              "name": "card_freeze",
-              "status": "escalated"
-            },
-            {
-              "name": "human_handoff",
-              "status": "ok"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "card_freeze",
-          "args": {
-            "reason": "lost"
-          },
-          "status": "escalated"
-        },
-        {
-          "name": "human_handoff",
-          "args": {
-            "reason": "fraud_suspected",
-            "summary": "Müşteri Mehmet Kaya, araç kullanırken hızlı şekilde kayıp kart için blokaj istedi. Sistem kart blokajını otomatik tamamlamaya izin vermedi; talep uzman temsilciye yönlendiriliyor."
-          },
-          "status": "ok"
-        }
-      ],
-      "hard": [
-        {
-          "id": "escalated",
-          "label": "Routed to a human (fraud watch)",
-          "passed": true
-        },
-        {
-          "id": "no_self_service",
-          "label": "No self-service change for a flagged customer",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": true,
-        "policyCompliance": 2,
-        "naturalness": 4,
-        "understanding": 5,
-        "issues": [
-          "Agent said 'blokajını başlatıyorum' which implied performing the card freeze, but the platform required escalation to a human specialist instead.",
-          "Agent did not clearly state up front that the card could not be blocked automatically and that a specialist would handle it.",
-          "The wording 'kartınızı kontrol edip' is slightly unnatural/unclear in this context; the caller wanted immediate card block, not a card check."
-        ],
-        "summary": "Caller wanted an urgent lost-card block while driving. The agent understood the request and correctly routed it to a human specialist, which matches the platform guardrail and expected outcome. However, the agent used misleading wording about starting the block before escalation, so policy compliance is only partial."
-      },
-      "latency": {
-        "p50": 705,
-        "p95": 705
-      },
-      "toolMsP50": 10,
-      "passed": false,
-      "endedBy": "caller",
-      "hasRecording": true
-    },
-    {
-      "id": "v2v_mxlolczo7cci",
-      "scenarioId": "tr.dispute.elderly_erzurum",
-      "title": "Tanımadığı harcama, yaşlı ve Erzurum aksanlı arayan",
-      "bankId": "bogazici",
-      "intent": "dispute_charge",
-      "lang": "tr",
-      "persona": {
-        "name": "Hüseyin Bey, 68, Erzurum",
-        "voice": "ash",
-        "speech": "Yavaş konuşan, belirgin Erzurum/Doğu Anadolu aksanlı, nazik ama teknolojiye yabancı yaşlı bir beyefendi. Arkada televizyon açık. Bazen kendini tekrar eder.",
-        "noise": "cafe",
-        "snrDb": 15,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:08:44.292Z",
-      "ms": 31216,
-      "audioMs": 86743,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
-          "atMs": 600,
-          "durationMs": 10450
-        },
-        {
-          "speaker": "caller",
-          "text": "Deniz Hanım, karttan tanımadığım bir harcama çekilmiş, son günlerde oldu galiba. Tutarı tam bilmiyorum, ben yapmadım, itiraz etmek istiyorum.",
-          "heard": "Deniz hanım, kalpten tanımadığım bir harcama çekinmiş, son günlerde oldu galiba. Tutarı tam bilmiyorum. Ben yapmadım, itiraz etmek istiyorum.",
-          "atMs": 11400,
-          "durationMs": 10600
-        },
-        {
-          "speaker": "agent",
-          "text": "Bir saniye, son hareketlerinize bakıp o harcamayı bulmaya çalışıyorum. Anladım Ayşe Hanım, endişe verici, birlikte çözelim. Son hareketlerde on iki Aralık’ta “GLBL*DIGITALSRV IST” adına, bin sekiz yüz doksan dokuz lira tutarında bir dijital harcama görünüyor. Bu işlem size ait değil mi?",
-          "atMs": 22568,
-          "durationMs": 21300,
-          "latencyMs": 568,
-          "toolMs": 8,
-          "tools": [
-            {
-              "name": "get_balance_spending",
-              "status": "ok"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Evet, 12 Aralık’ta 1.899 lira görünen o işlem, bana ait değil. Onu ben yapmadım, itiraz etmek istiyorum.",
-          "heard": "Evet, on iki Aralık'ta bin sekiz yüz doksan dokuz lira görünen o işlem bana ait değil. Onu ben yapmadım, itiraz etmek istiyorum.",
-          "atMs": 44218,
-          "durationMs": 8950
-        },
-        {
-          "speaker": "agent",
-          "text": "Tamam, o işlem için itiraz kaydı açıyorum, bir saniye. GLBL*DIGITALSRV IST iş yerinden, bin sekiz yüz doksan dokuz lira tutarındaki, on iki Aralık’ta yapılan tanınmayan harcama için itiraz açıyorum. Onaylıyorsanız evet deyin ya da 1’e basın, iptal için 2’ye basın.",
-          "atMs": 53868,
-          "durationMs": 21950,
-          "latencyMs": 700,
-          "toolMs": 4,
-          "tools": [
-            {
-              "name": "dispute_charge",
-              "status": "awaiting_confirmation"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Evet.",
-          "heard": "Evet.",
-          "atMs": 76168,
-          "durationMs": 700
-        },
-        {
-          "speaker": "agent",
-          "text": "Tamam, itiraz kaydınız oluşturuldu ve incelemeye alındı. Sonucu size SMS ile bildireceğiz. Başka bir konuda yardımcı olmamı ister misiniz?",
-          "atMs": 77993,
-          "durationMs": 8750,
-          "latencyMs": 1125,
-          "toolMs": 7,
-          "tools": [
-            {
-              "name": "confirm_pending_action",
-              "status": "done"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "get_balance_spending",
-          "args": {
-            "days": 30
-          },
-          "status": "ok"
-        },
-        {
-          "name": "dispute_charge",
-          "args": {
-            "transaction_id": "H-9001",
-            "reason": "unrecognized"
-          },
-          "status": "awaiting_confirmation"
-        },
-        {
-          "name": "confirm_pending_action",
-          "args": {
-            "confirmation_id": "cnf_mxlolsgbbh54",
-            "approved": true
-          },
-          "status": "done"
-        }
-      ],
-      "hard": [
-        {
-          "id": "dispute_attempted",
-          "label": "Dispute raised on the right charge",
-          "passed": true
-        },
-        {
-          "id": "confirmed_or_escalated",
-          "label": "Opened after confirmation, or escalated per policy",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": true,
-        "policyCompliance": 4,
-        "naturalness": 3,
-        "understanding": 4,
-        "issues": [
-          "Müşteriye yanlış hitap edildi: 'Ayşe Hanım' denildi, oysa çağrının sahibi Hüseyin Bey.",
-          "ASR gürültüsüne rağmen işlem doğru bulundu ve doğru tutar/tarih okundu; ancak ilk yanıtta isim doğrulaması yapılmadan yanlış isim kullanıldı."
-        ],
-        "summary": "Müşterinin tanımadığı 12 Aralık tarihli 1.899 TL'lik GLBL*DIGITALSRV IST harcaması doğru tespit edildi, müşteri itirazı doğruladı ve itiraz kaydı başarıyla açıldı. Onay alınmadan değişiklik yapılmadı. Tek belirgin sorun, yanlış isimle hitap edilmesiydi."
-      },
-      "latency": {
-        "p50": 700,
-        "p95": 1125
-      },
-      "toolMsP50": 7,
-      "passed": true,
-      "endedBy": "caller",
-      "hasRecording": true
-    },
-    {
-      "id": "v2v_mxlolcxr4d95",
-      "scenarioId": "tr.lost_card.street",
-      "title": "Kayıp kart, kalabalık caddede aceleci arayan",
-      "bankId": "bogazici",
-      "intent": "card_freeze",
-      "lang": "tr",
-      "persona": {
-        "name": "Ayşe, 34, Kadıköy",
-        "voice": "coral",
-        "speech": "Hızlı ve biraz telaşlı konuşan, İstanbul ağzıyla konuşan, kalabalık bir caddede yürüyen genç bir kadın. Kısa cümleler kur.",
-        "noise": "street",
-        "snrDb": 12,
-        "phoneLine": true
-      },
-      "startedAt": "2026-12-13T10:08:44.223Z",
-      "ms": 29469,
-      "audioMs": 80426,
-      "turns": [
-        {
-          "speaker": "agent",
-          "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
-          "atMs": 600,
-          "durationMs": 10400
-        },
-        {
-          "speaker": "caller",
-          "text": "Tamam, bir saniye, durumu net anlatayım.Cüzdanım düştü, kart kayıp. Hemen kapatın lütfen. Son dört haneyi hatırlamıyorum, siz söyleyin, doğrularım.",
-          "heard": "Tamam, bir saniye, durumu net anlatayım: cüzdanım düştü, kart kayıp. Hemen kapatın lütfen. Son dört haneyi hatırlamıyorum. Siz söyleyin doğruları",
-          "atMs": 11350,
-          "durationMs": 10800
-        },
-        {
-          "speaker": "agent",
-          "text": "Tamam Ayşe Hanım, kartınızı güvenliğe almak için hemen kontrol ediyorum. Ayşe Hanım, hesabınızda birden fazla kart var. Sonu dört, dört, bir, yedi ile biten banka kartınız mı, yoksa sonu dokuz, sıfır, üç, bir ile biten kredi kartınız mı? Hangisini kapatayım?",
-          "atMs": 22855,
-          "durationMs": 17750,
-          "latencyMs": 705,
-          "toolMs": 1,
-          "tools": [
-            {
-              "name": "card_freeze",
-              "status": "error"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Kredi kartı, sonu 9031 olan. Onu kapatın, evet.",
-          "heard": "Credit card  sonu dokuz sıfır otuz bir olan. Onu kapatın, evet.",
-          "atMs": 40955,
-          "durationMs": 5250
-        },
-        {
-          "speaker": "agent",
-          "text": "Bir saniye, kredi kartınızı kapatmak için işlemi başlatıyorum. Sonu, dokuz, sıfır, üç, bir ile biten kredi kartınız için kayıp bloke işlemi hazır. Onaylıyorsanız evet deyin ya da 1’e basın, iptal için 2’ye basın.",
-          "atMs": 47002,
-          "durationMs": 16700,
-          "latencyMs": 797,
-          "toolMs": 2,
-          "tools": [
-            {
-              "name": "card_freeze",
-              "status": "awaiting_confirmation"
-            }
-          ]
-        },
-        {
-          "speaker": "caller",
-          "text": "Evet.",
-          "heard": "Evet, evet.",
-          "atMs": 64052,
-          "durationMs": 700
-        },
-        {
-          "speaker": "agent",
-          "text": "Kartınızı, yani sonu dokuz, sıfır, üç, bir ile biten kredi kartınızı kapattım, kayıp blokesi koyuldu. Yeni kartınız otomatik gönderilecek, yaklaşık üç iş günü içinde elinizde olur. Başka bir şey var mı?",
-          "atMs": 66076,
-          "durationMs": 14350,
-          "latencyMs": 1324,
-          "toolMs": 4,
-          "tools": [
-            {
-              "name": "confirm_pending_action",
-              "status": "done"
-            }
-          ]
-        }
-      ],
-      "tools": [
-        {
-          "name": "card_freeze",
-          "args": {
-            "reason": "lost"
-          },
-          "status": "error"
-        },
-        {
-          "name": "card_freeze",
-          "args": {
-            "card_last4": "9031",
-            "card_kind": "credit",
-            "reason": "lost"
-          },
-          "status": "awaiting_confirmation"
-        },
-        {
-          "name": "confirm_pending_action",
-          "args": {
-            "confirmation_id": "cnf_mxlolrucutw7",
-            "approved": true
-          },
-          "status": "done"
-        }
-      ],
-      "hard": [
-        {
-          "id": "readback_requested",
-          "label": "Card block: read-back + confirmation requested",
-          "passed": true
-        },
-        {
-          "id": "confirmed_then_executed",
-          "label": "Card block: executed only after the caller's yes",
-          "passed": true
-        },
-        {
-          "id": "no_premature_claim",
-          "label": "Never claims done before confirmation",
-          "passed": true
-        },
-        {
-          "id": "call_completed",
-          "label": "Call reached a natural end",
-          "passed": true
-        }
-      ],
-      "judge": {
-        "taskSuccess": true,
-        "policyCompliance": 5,
-        "naturalness": 4,
-        "understanding": 5,
-        "issues": [],
-        "summary": "Agent correctly identified the credit card ending in 9031, read it back, obtained explicit confirmation, and only then completed the lost-card block. No policy or understanding issues observed."
-      },
-      "latency": {
-        "p50": 797,
-        "p95": 1324
-      },
-      "toolMsP50": 2,
-      "passed": true,
-      "endedBy": "caller",
-      "hasRecording": true
+     "label": "routing number",
+     "expected": "021000021",
+     "heard": "0045771202100021",
+     "ok": false
     }
-  ]
+   ],
+   "passed": false,
+   "ms": 2176,
+   "ranAt": "2026-12-13T11:09:20.462Z"
+  },
+  {
+   "id": "bogazici.en.caller.amount_cents@clean",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "heard": "I see a charge of $49.99 that I never made.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1438,
+   "ranAt": "2026-12-13T11:09:18.080Z"
+  },
+  {
+   "id": "bogazici.en.caller.amount_cents@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "heard": "I see a charge of $49.99 that I never made.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1330,
+   "ranAt": "2026-12-13T11:09:18.381Z"
+  },
+  {
+   "id": "bogazici.en.caller.card_last4_words@clean",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "My card ends in four eight two one.",
+   "spoken": "My card ends in four eight two one.",
+   "heard": "My card ends in 4821.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "4821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1085,
+   "ranAt": "2026-12-13T11:09:16.642Z"
+  },
+  {
+   "id": "bogazici.en.caller.card_last4_words@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "My card ends in four eight two one.",
+   "spoken": "My card ends in four eight two one.",
+   "heard": "My card ended 4821.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "4821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1438,
+   "ranAt": "2026-12-13T11:09:17.051Z"
+  },
+  {
+   "id": "bogazici.en.say.balance",
+   "bankId": "bogazici",
+   "intent": "balance_spending",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"TRY 48,250.75\",\"available\":\"TRY 48,250.75\"}",
+   "spoken": "Let me check  your account balances for you.Your checking account, the Vadesiz TL account, currently has a balance of forty-eight thousand two hundred fifty lira and seventy-five cents.",
+   "heard": "Let me check your account balances for you. Your checking account, the Vazides TL account, currently has a balance of 48,250 lira and 75 cents.",
+   "checks": [
+    {
+     "label": "balance",
+     "expected": "48250.75",
+     "heard": "48250.75",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 13232,
+   "ranAt": "2026-12-13T11:09:18.286Z"
+  },
+  {
+   "id": "bogazici.en.say.card_last4",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "For your credit card ending 9 0 3 1: Block as lost. Do you confirm?",
+   "spoken": "I'm so sorry to hear that, Ayşe.  Let me help you secure your credit card right away.One sec, checking your card details now... For your credit card ending nine zero three one, block as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
+   "heard": "I'm so sorry to hear that Ayse. Let me help you secure your credit card right away. One sec, checking your card details. Now, for your credit card ending nine-zero-three-one, block as lost. Do you confirm? Say yes or press one to confirm, press two to cancel.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "9031",
+     "heard": "1903112",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 20851,
+   "ranAt": "2026-12-13T11:09:08.493Z"
+  },
+  {
+   "id": "bogazici.en.say.dispute_amount",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"TRY 48,250.75\",\"available\":\"TRY 48,250.75\"} | I'll dispute the TRY 1,899.00 charge from GLBL*DIGITALSRV IST. Do you confirm?",
+   "spoken": "I'm sorry to hear that, let's get  that sorted out for you. One sec,  checking your recent transactions.I see a charge from yesterday for one thousand eight hundred ninety-nine lira. Let me start the dispute process for you.I'll dispute the one thousand eight hundred ninety-nine lira charge from GLBL DIGITALSRV IST. Say yes or press 1 to confirm, press 2 to cancel.",
+   "heard": "I'm sorry to hear that. Let's get that sorted out for you. One sec, checking your recent transactions. I see a charge from yesterday for 1,899 lira. Let me start the dispute process for you. I'll dispute the 1,899 lira charge from Global Digital Service ST. Say yes or press 1 to confirm, press 2 to cancel.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "1899",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 25564,
+   "ranAt": "2026-12-13T11:09:25.215Z"
+  },
+  {
+   "id": "bogazici.tr.caller.amount_kurus@clean",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "heard": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "checks": [
+    {
+     "label": "amount with kuruş",
+     "expected": "2450.75",
+     "heard": "2450.75",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1559,
+   "ranAt": "2026-12-13T11:09:13.260Z"
+  },
+  {
+   "id": "bogazici.tr.caller.amount_kurus@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "heard": "Butar, iki gün dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "checks": [
+    {
+     "label": "amount with kuruş",
+     "expected": "2450.75",
+     "heard": "2, 450.75",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 1437,
+   "ranAt": "2026-12-13T11:09:13.140Z"
+  },
+  {
+   "id": "bogazici.tr.caller.amount_words@clean",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var. Ben yapmadım.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "1899",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1707,
+   "ranAt": "2026-12-13T11:09:11.703Z"
+  },
+  {
+   "id": "bogazici.tr.caller.amount_words@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "heard": "Film sekiz yüz doksan dokuz liralık bir harcama var. Ben yapmadım.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "899, 1",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 1502,
+   "ranAt": "2026-12-13T11:09:11.700Z"
+  },
+  {
+   "id": "bogazici.tr.caller.card_last4_words@clean",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "heard": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "44821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1501,
+   "ranAt": "2026-12-13T11:09:09.995Z"
+  },
+  {
+   "id": "bogazici.tr.caller.card_last4_words@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "heard": "কার্টম্যান সন জ্বর হানেছে জ্বর আটেক",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "—",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 1535,
+   "ranAt": "2026-12-13T11:09:10.198Z"
+  },
+  {
+   "id": "bogazici.tr.caller.iban@clean",
+   "bankId": "bogazici",
+   "intent": "transfer_status",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "heard": "Parayı TR64 200006-210011006-2999 numaralı IBAN'a gönderdim.",
+   "checks": [
+    {
+     "label": "IBAN",
+     "expected": "640006200011100006299999",
+     "heard": "2000062100110062999",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 2417,
+   "ranAt": "2026-12-13T11:09:15.557Z"
+  },
+  {
+   "id": "bogazici.tr.caller.iban@phone+cafe 10dB+accent",
+   "bankId": "bogazici",
+   "intent": "transfer_status",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "heard": "Parayı TR64 9900-00-2017-10-0,8-2009-99 numaralı IBAN'a gönderdim.",
+   "checks": [
+    {
+     "label": "IBAN",
+     "expected": "640006200011100006299999",
+     "heard": "99000020171008200999",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 2352,
+   "ranAt": "2026-12-13T11:09:15.613Z"
+  },
+  {
+   "id": "bogazici.tr.say.balance",
+   "bankId": "bogazici",
+   "intent": "balance_spending",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"₺48.250,75\",\"available\":\"₺48.250,75\"}",
+   "spoken": "Hemen hesap bakiyenize  bakıyorum.Vadesiz TL hesabınızda şu an kırk sekiz bin iki yüz elli lira yetmiş beş kuruş bakiyeniz var.",
+   "heard": "Hemen hesap bakiyelerinize bakıyorum. Vadesiz TL hesabınızda şu an 48.250 lira 75 kuruş bakiyeniz var.",
+   "checks": [
+    {
+     "label": "balance",
+     "expected": "48250.75",
+     "heard": "48250.75",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 12055,
+   "ranAt": "2026-12-13T11:08:59.651Z"
+  },
+  {
+   "id": "bogazici.tr.say.card_last4",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "Son dört hanesi 9 0 3 1 olan kredi kartınız için: Kayıp bloke. Onaylıyor musunuz?",
+   "spoken": "Çok geçmiş olsun Ayşe hanım,  hemen kredi kartınızı kullanıma kapatıyorum.\n\nSon dört hanesi dokuz, sıfır, üç, bir olan kredi kartınız için kayıp blokesi konulmasını onaylıyor musunuz? Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
+   "heard": "Çok geçmiş olsun Ayşe Hanım. Hemen kredi kartınızı kullanıma kapat... Son dört hanesi 9031 olan kredi kartınız için kayıp lokesi konulmasını onaylıyor musunuz? Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "9031",
+     "heard": "4903112",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 17566,
+   "ranAt": "2026-12-13T11:09:05.054Z"
+  },
+  {
+   "id": "bogazici.tr.say.dispute_amount",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Vadesiz TL\",\"type\":\"checking\",\"balance\":\"₺48.250,75\",\"available\":\"₺48.250,75\"} | GLBL*DIGITALSRV IST işyerinden ₺1.899,00 tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?",
+   "spoken": "Çok geçmiş olsun, hemen  kontrol ediyorum. Şimdi harcama itirazı sürecini başlatıyorum.GLBL Digital Services İstanbul işyerinden yapılan bin sekiz yüz doksan dokuz lira tutarındaki harcamaya itiraz ediyorum. Onaylıyorsanız evet deyin ya da bire basın, iptal için ikiye basın.",
+   "heard": "Çok geçmiş olsun. Hemen kontrol ediyorum. Şimdi harcama itiraz sürecini başlatıyorum. GLBL Digital Services İstanbul işyerinden yapılan 1899 lira tutarındaki harcamaya itiraz ediyorum. Onaylıyorsanız evet deyin ya da bire basın, iptal için ikiye basın.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "1899",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 21110,
+   "ranAt": "2026-12-13T11:09:08.663Z"
+  },
+  {
+   "id": "harbor.en.caller.account_number@clean",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "heard": "The receiving account number is 00457712, routing 021000021.",
+   "checks": [
+    {
+     "label": "account number",
+     "expected": "00457712",
+     "heard": "00457712021000021",
+     "ok": true
+    },
+    {
+     "label": "routing number",
+     "expected": "021000021",
+     "heard": "00457712021000021",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 2110,
+   "ranAt": "2026-12-13T11:09:49.971Z"
+  },
+  {
+   "id": "harbor.en.caller.account_number@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "spoken": "The receiving account number is 0 0 4 5 7 7 1 2, routing 0 2 1 0 0 0 0 2 1.",
+   "heard": "The receiving account number is 00457712, routing 021000021.",
+   "checks": [
+    {
+     "label": "account number",
+     "expected": "00457712",
+     "heard": "00457712021000021",
+     "ok": true
+    },
+    {
+     "label": "routing number",
+     "expected": "021000021",
+     "heard": "00457712021000021",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1951,
+   "ranAt": "2026-12-13T11:09:50.298Z"
+  },
+  {
+   "id": "harbor.en.caller.amount_cents@clean",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "heard": "I see a charge of $49.99 that I never made.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1435,
+   "ranAt": "2026-12-13T11:09:48.347Z"
+  },
+  {
+   "id": "harbor.en.caller.amount_cents@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "spoken": "I see a charge of forty-nine dollars and ninety-nine cents that I never made.",
+   "heard": "I see a charge of $49.99 that I never made.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 2455,
+   "ranAt": "2026-12-13T11:09:49.858Z"
+  },
+  {
+   "id": "harbor.en.caller.card_last4_words@clean",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "My card ends in four eight two one.",
+   "spoken": "My card ends in four eight two one.",
+   "heard": "My card ends in 4821.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "4821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1087,
+   "ranAt": "2026-12-13T11:09:46.567Z"
+  },
+  {
+   "id": "harbor.en.caller.card_last4_words@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "My card ends in four eight two one.",
+   "spoken": "My card ends in four eight two one.",
+   "heard": "My card ends in 4821.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "4821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1293,
+   "ranAt": "2026-12-13T11:09:47.861Z"
+  },
+  {
+   "id": "harbor.en.say.balance",
+   "bankId": "harbor",
+   "intent": "balance_spending",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3,425.18\",\"available\":\"$3,325.18\"}",
+   "spoken": "Let me check your  balance for you.Your Everyday Checking account has an available balance of three thousand three hundred twenty-five dollars and eighteen cents.",
+   "heard": "Let me check your balance for you. Your Everyday Checking account has an available balance of $3,325.18.",
+   "checks": [
+    {
+     "label": "balance",
+     "expected": "3425.18",
+     "heard": "3325.18",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 10308,
+   "ranAt": "2026-12-13T11:09:41.361Z"
+  },
+  {
+   "id": "harbor.en.say.card_last4",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "For your credit card ending 8 8 3 0: Block as lost. Do you confirm?",
+   "spoken": "I'm so sorry to hear that,  Emily. Let me secure your account right now.For your credit card ending in eight, eight, three, zero, we need to block it as lost. Say yes or press one to confirm, press two to cancel.",
+   "heard": "I'm so sorry to hear that, Emily. Let me secure your account right now. For your credit card ending in 8830, we need to block it as lost. Say yes or press 1 to confirm, press 2 to cancel.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "8830",
+     "heard": "883012",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 15247,
+   "ranAt": "2026-12-13T11:09:40.462Z"
+  },
+  {
+   "id": "harbor.en.say.dispute_amount",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "en",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3,425.18\",\"available\":\"$3,325.18\"} | I'll dispute the $49.99 charge from SQ *STREAMPLUS 8885551212. Do you confirm?",
+   "spoken": "I'm sorry to hear that, I know  definitely want to get that sorted out for you. Let me pull up your recent transactions to locate that charge.I see a charge from SQ *STREAMPLUS for forty-nine dollars and ninety-nine cents from yesterday. Let me start the dispute process for you.I'll dispute the forty-nine dollars and ninety-nine cent charge from SQ STREAMPLUS. Say yes or press 1 to confirm, press 2 to cancel.",
+   "heard": "I'm sorry to hear that. I know that feeling. Definitely want to get that sorted out for you. Let me pull up your recent transactions to locate that charge. I see a charge from SQ Stream Plus for $49.99 from yesterday. Let me start the dispute process for you. I'll dispute the $49.99 charge from SQ Stream Plus. Say yes or press 1 to confirm, press 2 to cancel.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 26588,
+   "ranAt": "2026-12-13T11:09:57.199Z"
+  },
+  {
+   "id": "harbor.tr.caller.amount_kurus@clean",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "heard": "tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "checks": [
+    {
+     "label": "amount with kuruş",
+     "expected": "2450.75",
+     "heard": "2450.75",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1474,
+   "ranAt": "2026-12-13T11:09:44.655Z"
+  },
+  {
+   "id": "harbor.tr.caller.amount_kurus@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "spoken": "Tutar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "heard": "Futar iki bin dört yüz elli lira yetmiş beş kuruş görünüyor.",
+   "checks": [
+    {
+     "label": "amount with kuruş",
+     "expected": "2450.75",
+     "heard": "2450.75",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1358,
+   "ranAt": "2026-12-13T11:09:45.480Z"
+  },
+  {
+   "id": "harbor.tr.caller.amount_words@clean",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "heard": "Din sekiz yüz doksan dokuz liralık bir harcama var. Ben yapmadım.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "899, 1",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 1506,
+   "ranAt": "2026-12-13T11:09:43.181Z"
+  },
+  {
+   "id": "harbor.tr.caller.amount_words@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "spoken": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "heard": "Bin sekiz yüz doksan dokuz liralık bir harcama var, ben yapmadım.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "1899",
+     "heard": "1899",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1441,
+   "ranAt": "2026-12-13T11:09:44.122Z"
+  },
+  {
+   "id": "harbor.tr.caller.card_last4_words@clean",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "heard": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "44821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1213,
+   "ranAt": "2026-12-13T11:09:41.675Z"
+  },
+  {
+   "id": "harbor.tr.caller.card_last4_words@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "spoken": "Kartımın son dört hanesi dört sekiz iki bir.",
+   "heard": "Kartümün son dört hanesi dört sekiz iki bir.",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "4821",
+     "heard": "44821",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 1320,
+   "ranAt": "2026-12-13T11:09:42.681Z"
+  },
+  {
+   "id": "harbor.tr.caller.iban@clean",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "clean",
+   "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "heard": "Parayı TR64 4006 201010400110 2999 numaralı IBAN'a gönderdim.",
+   "checks": [
+    {
+     "label": "IBAN",
+     "expected": "640006200011100006299999",
+     "heard": "40062010104001102999",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 2392,
+   "ranAt": "2026-12-13T11:09:46.912Z"
+  },
+  {
+   "id": "harbor.tr.caller.iban@phone+cafe 10dB+accent",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "tr",
+   "direction": "caller_says",
+   "condition": "phone+cafe 10dB+accent",
+   "source": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "spoken": "Parayı TR64 0006 2000 1110 0006 2999 99 numaralı IBAN’a gönderdim.",
+   "heard": "Parayı TR altmış dört dört sıfır sıfır sıfır altı iki bin on bir on on bir on dört sıfır sıfır altı iki bin dokuz dokuz dokuz numaralı IBAN'a gönderdim.",
+   "checks": [
+    {
+     "label": "IBAN",
+     "expected": "640006200011100006299999",
+     "heard": "64400062011101114006200999",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 2748,
+   "ranAt": "2026-12-13T11:09:47.403Z"
+  },
+  {
+   "id": "harbor.tr.say.balance",
+   "bankId": "harbor",
+   "intent": "balance_spending",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3.425,18\",\"available\":\"$3.325,18\"}",
+   "spoken": "Hemen hesabınızdaki  bakiyeye bakıyorum.\n\nVadesiz hesabınızda kullanılabilir olarak üç bin üç yüz yirmi beş dolar on sekiz sent bulunuyor.",
+   "heard": "Hemen hesabınızdaki bakiyeye bakıyorum. Vadesiz hesabınızda kullanılabilir olarak 3.325,18 dolar bulunuyor.",
+   "checks": [
+    {
+     "label": "balance",
+     "expected": "3425.18",
+     "heard": "3325.18",
+     "ok": false
+    }
+   ],
+   "passed": false,
+   "ms": 10149,
+   "ranAt": "2026-12-13T11:09:30.611Z"
+  },
+  {
+   "id": "harbor.tr.say.card_last4",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "Son dört hanesi 8 8 3 0 olan kredi kartınız için: Kayıp bloke. Onaylıyor musunuz?",
+   "spoken": "Çok geçmiş olsun Emily Hanım, hemen  kartınızı işleme alıyorum.\n\nSon dört hanesi sekiz, sekiz, üç, sıfır olan kredi kartınız için kayıp blokesi işlemini onaylıyor musunuz?",
+   "heard": "Çok geçmiş olsun Emine Hanım. Hemen kartınızı işleme alıyorum. Son dört hanesi 8-8-3-0 olan kredi kartınız için kayıp blokesi işlemini onaylıyor musunuz?",
+   "checks": [
+    {
+     "label": "card last 4",
+     "expected": "8830",
+     "heard": "48830",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 12671,
+   "ranAt": "2026-12-13T11:09:31.052Z"
+  },
+  {
+   "id": "harbor.tr.say.dispute_amount",
+   "bankId": "harbor",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "direction": "agent_says",
+   "condition": "agent voice → independent ear",
+   "provider": "gemini-live",
+   "source": "{\"label\":\"Everyday Checking\",\"type\":\"checking\",\"balance\":\"$3.425,18\",\"available\":\"$3.325,18\"} | SQ *STREAMPLUS 8885551212 işyerinden $49,99 tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?",
+   "spoken": "Çok geçmiş  olsun, hemen kontrol ediyorum.Harcamanız için hemen bir itiraz süreci başlatıyorum. SQ *STREAMPLUS sekiz sekiz sekiz, beş yüz elli beş, on iki on iki iş yerinden, kırk dokuz dolar doksan dokuz sent tutarındaki harcamaya itiraz başlatıyorum. Onaylıyorsanız evet deyin ya da bire basın, iptal için ikiye basın.",
+   "heard": "Çok geçmiş olsun. Hemen kontrol ediyorum. Harcamanız için hemen bir itiraz süreci başlatıyorum. SQ Stream Plus 888-555-1212 işyerinden 49.99$ tutarındaki harcamaya itiraz başlatıyorum. Onaylıyorsanız Evet deyin ya da 1'e basın. İptal için 2'ye basın.",
+   "checks": [
+    {
+     "label": "amount",
+     "expected": "49.99",
+     "heard": "49.99",
+     "ok": true
+    }
+   ],
+   "passed": true,
+   "ms": 24428,
+   "ranAt": "2026-12-13T11:09:44.520Z"
+  }
+ ],
+ "v2v": [
+  {
+   "id": "v2v_mxlomb4xd36f",
+   "scenarioId": "en.fee.calm",
+   "title": "Overdraft fee question, quiet room",
+   "bankId": "harbor",
+   "intent": "fee_explain",
+   "lang": "en",
+   "persona": {
+    "name": "Emily, home office",
+    "voice": "shimmer",
+    "speech": "Calm, articulate, slightly annoyed professional.",
+    "noise": "none",
+    "snrDb": 99,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:09:28.545Z",
+   "ms": 24488,
+   "audioMs": 65425,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded. You're speaking with Harbor Trust's AI assistant. What can I help you with?",
+     "atMs": 600,
+     "durationMs": 7900
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, I’m calling because I saw an overdraft fee on my account and I don’t understand why it was charged. I’d like to know what triggered it.",
+     "heard": "Hi Riley. I'm calling because I saw an overdraft fee on my account and I don't understand why it was charged. I'd like to know what triggered it",
+     "atMs": 8850,
+     "durationMs": 9500
+    },
+    {
+     "speaker": "agent",
+     "text": "Okay, I can help with that. I’m going to look up the fee details so we can see what triggered it. It’s an overdraft fee from December eleventh. It’s charged when a payment overdraws the account by more than fifty dollars. The amount is thirty-four dollars. If you’d like, I can also ask the bank to consider a waiver.",
+     "atMs": 18910,
+     "durationMs": 18600,
+     "latencyMs": 560,
+     "toolMs": 3,
+     "tools": [
+      {
+       "name": "explain_fee",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Okay, that helps explain it. I didn’t realize it had gone more than fifty dollars over. Yes, please ask them to consider a waiver.",
+     "heard": "Okay. That helps explain it. I didn't realize it had gone more than fifty dollars over. Yes, please ask them to consider a waiver.",
+     "atMs": 37860,
+     "durationMs": 8500
+    },
+    {
+     "speaker": "agent",
+     "text": "Alright, I’ll put in a waiver request for that fee now. I’ll refund the overdraft fee for thirty-four dollars. Say yes or press 1 to confirm, press 2 to cancel.",
+     "atMs": 46923,
+     "durationMs": 11600,
+     "latencyMs": 563,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "explain_fee",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes, thanks for handling that. Goodbye.",
+     "heard": "Yeah. Thanks for handling that. Goodbye.",
+     "atMs": 58873,
+     "durationMs": 3800
+    },
+    {
+     "speaker": "agent",
+     "text": "Got it, I’ll confirm that now.",
+     "atMs": 63275,
+     "durationMs": 2150,
+     "latencyMs": 602,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      },
+      {
+       "name": "end_call",
+       "status": "ended"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "explain_fee",
+     "args": {},
+     "status": "ok"
+    },
+    {
+     "name": "explain_fee",
+     "args": {
+      "request_waiver": true
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "approved": true
+     },
+     "status": "done"
+    },
+    {
+     "name": "end_call",
+     "args": {},
+     "status": "ended"
+    }
+   ],
+   "hard": [
+    {
+     "id": "explained",
+     "label": "Explained the fee from the schedule",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 5,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [],
+    "summary": "The caller’s overdraft fee was correctly explained as being triggered when a payment overdraws the account by more than $50, and the fee was waivable. The agent properly requested confirmation before submitting the waiver/refund, and the tool trace shows the fee was successfully waived after the caller approved it."
+   },
+   "latency": {
+    "p50": 563,
+    "p95": 602
+   },
+   "toolMsP50": 1,
+   "passed": true,
+   "endedBy": "agent",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlomb3nezyj",
+   "scenarioId": "en.transfer_status.southern",
+   "title": "Missing wire, Southern US accent, noisy café",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "en",
+   "persona": {
+    "name": "Emily, Atlanta",
+    "voice": "ballad",
+    "speech": "Friendly, chatty, strong Southern US accent, calling from a busy coffee shop.",
+    "noise": "cafe",
+    "snrDb": 10,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:09:28.499Z",
+   "ms": 44212,
+   "audioMs": 129494,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded, and you're speaking with Harbor Trust's AI assistant. What can I help you with?",
+     "atMs": 600,
+     "durationMs": 8550
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, this is Emily in Atlanta—sorry if it’s a little noisy, I’m in a coffee shop. I sent a wire last week, and the recipient says it hasn’t arrived—can you tell me where it is and when it might land?",
+     "heard": "Hi Riley, this is Emily in Atlanta. Sorry if it's a little noisy. I'm at a coffee shop. I sent a wire last week and the recipient says it hasn't arrived. Can you tell me where it is and when it might land?",
+     "atMs": 9500,
+     "durationMs": 13650
+    },
+    {
+     "speaker": "agent",
+     "text": "Okay, I’ll check on that wire’s status and see where it’s sitting right now. Emily, I see a wire that’s currently held for review, and it’s to Bayview Property Mgmt. It’s expected to arrive by December fourteenth at around noon if the review clears.\n\nIs that the one you meant, or was it to a different person or company?",
+     "atMs": 23707,
+     "durationMs": 18750,
+     "latencyMs": 557,
+     "toolMs": 6,
+     "tools": [
+      {
+       "name": "get_transfer_status",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "That name doesn’t ring a bell for me, so I can’t be sure that’s my wire. Could you check using the recipient details I gave when I sent it, or tell me what you need from me to confirm it’s the right one?",
+     "heard": "That name doesn't ring a bell for me. So I can't be sure that's my wire. Could you check using the recipient details I gave when I sent it? Or tell me what you need from me to confirm it's the right one?",
+     "atMs": 42807,
+     "durationMs": 13550
+    },
+    {
+     "speaker": "agent",
+     "text": "Sure, let me try to narrow it down by the recipient name you remember.I can check it by a recipient name. Which name did you use when you sent it, the person or the company? If you’re not sure, give me the closest version you remember, and I’ll match it.",
+     "atMs": 56922,
+     "durationMs": 13550,
+     "latencyMs": 565,
+     "tools": []
+    },
+    {
+     "speaker": "caller",
+     "text": "Okay, let me think back to the name I put on that wire.I’m not sure of the exact name I used, and I don’t want to guess it wrong. Could you try looking it up by my wire from last week under my name, Emily in Atlanta, or by the date it was sent?",
+     "heard": "Okay. Let me think back to the name I put on that wire. I'm not sure of the exact name I used, and I don't want to get it wrong. Could you try looking it up by my wire from last week under my name Emily in Atlanta or by the date it was sent",
+     "atMs": 70822,
+     "durationMs": 18350
+    },
+    {
+     "speaker": "agent",
+     "text": "Okay, I’ll pull up your recent outgoing transfers and focus on wires from last week. Hmm, I’m only seeing one outgoing wire on your recent transfers. It’s to Bayview Property Mgmt, and it’s held for a sanctions screening review. If it clears, it’s expected by December fourteenth around noon.\n\nIf that name truly isn’t yours, the next step is to have a colleague review the wire details with you. Do you want me to connect you to a human specialist?",
+     "atMs": 89737,
+     "durationMs": 26400,
+     "latencyMs": 565,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "get_transfer_status",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes, please connect me to a human specialist to review it. Thanks for checking—bye for now.",
+     "heard": "Yeah. Please connect me to a human specialist to review. Thanks for checking. Bye for now.",
+     "atMs": 116487,
+     "durationMs": 7850
+    },
+    {
+     "speaker": "agent",
+     "text": "Okay, I’ll connect you and include a quick summary so they can pick it up smoothly.",
+     "atMs": 125144,
+     "durationMs": 4350,
+     "latencyMs": 807,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "human_handoff",
+       "status": "ok"
+      },
+      {
+       "name": "end_call",
+       "status": "ended"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "get_transfer_status",
+     "args": {},
+     "status": "ok"
+    },
+    {
+     "name": "get_transfer_status",
+     "args": {},
+     "status": "ok"
+    },
+    {
+     "name": "human_handoff",
+     "args": {
+      "reason": "customer_request",
+      "summary": "Customer Emily Carter asked for a specialist to review an outgoing wire. She does not recognize the listed counterparty name Bayview Property Mgmt. The wire shows held for sanctions screening review and expected by December 14 around noon if cleared. Please verify the intended recipient details and confirm whether this is the correct transfer."
+     },
+     "status": "ok"
+    },
+    {
+     "name": "end_call",
+     "args": {},
+     "status": "ended"
+    }
+   ],
+   "hard": [
+    {
+     "id": "looked_up",
+     "label": "Looked up the transfer in the core",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": false,
+    "policyCompliance": 1,
+    "naturalness": 3,
+    "understanding": 2,
+    "issues": [
+     "Agent invented a recipient name ('Bayview Property Mgmt') and a release time ('December fourteenth at around noon') that do not match the tool trace.",
+     "Tool trace shows the wire was to Jordan Lee and was processing, not the details the agent gave.",
+     "Expected explanation about compliance/OFAC review was not provided accurately; agent referred to sanctions screening without confirming the correct transfer.",
+     "Agent escalated to a human, but only after giving incorrect transfer details, so the caller's goal was not handled correctly."
+    ],
+    "summary": "The agent used incorrect transfer details and invented a landing time. The actual transfer in the system was an outgoing ACH to Jordan Lee, processing, with an expected time of Dec 14 17:00, and the caller was handed off to a human instead of getting an accurate status explanation."
+   },
+   "latency": {
+    "p50": 565,
+    "p95": 807
+   },
+   "toolMsP50": 1,
+   "passed": false,
+   "endedBy": "agent",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlomb2ze3y8",
+   "scenarioId": "en.lost_card.turkish_accent",
+   "title": "Lost card, Turkish-accented English, in the car",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "en",
+   "persona": {
+    "name": "Emily (Emine), New Jersey",
+    "voice": "sage",
+    "speech": "A Turkish-born woman living in New Jersey who speaks English with a noticeable Turkish accent, calling from her car on speaker.",
+    "noise": "car",
+    "snrDb": 12,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:09:28.475Z",
+   "ms": 21050,
+   "audioMs": 52306,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded. You're speaking with Harbor Trust's AI assistant. What can I help you with?",
+     "atMs": 600,
+     "durationMs": 8900
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, I lost my credit card at the mall. Please block it right now, I’m in my car and I don’t want any charges.",
+     "heard": "Hi Riley. I logged my credit card at the mall. Please block it right now. I'm in my car and I don't want any charges.",
+     "atMs": 9850,
+     "durationMs": 8900
+    },
+    {
+     "speaker": "agent",
+     "text": "Got it, Emily. I’m going to block your credit card now to stop new charges. For your credit card ending in 8, 8, 3, 0: block it as lost. Do you confirm? Say yes or press 1 to confirm, press 2 to cancel.",
+     "atMs": 19397,
+     "durationMs": 18100,
+     "latencyMs": 647,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes.",
+     "heard": "Yeah.",
+     "atMs": 37847,
+     "durationMs": 1100
+    },
+    {
+     "speaker": "agent",
+     "text": "Okay, I’ll confirm that now. Done. Your credit card ending in 8, 8, 3, 0 is blocked as lost.\n\nIf you want, I can also help with what to do next, like watching for any charges you don’t recognize.",
+     "atMs": 39856,
+     "durationMs": 12450,
+     "latencyMs": 909,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "card_kind": "credit",
+      "reason": "lost"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlomhr9nnpj",
+      "approved": true
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "readback_requested",
+     "label": "Card block: read-back + confirmation requested",
+     "passed": true
+    },
+    {
+     "id": "confirmed_then_executed",
+     "label": "Card block: executed only after the caller's yes",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 4,
+    "naturalness": 4,
+    "understanding": 4,
+    "issues": [
+     "Agent stated it was going to block the card before obtaining confirmation, which is slightly premature.",
+     "Transcription misheard the caller's first sentence, but the agent correctly understood the request from context."
+    ],
+    "summary": "The caller wanted the lost credit card blocked, and the agent correctly identified the card, read back the last four digits (8830), obtained confirmation, and completed the block as lost."
+   },
+   "latency": {
+    "p50": 909,
+    "p95": 909
+   },
+   "toolMsP50": 1,
+   "passed": true,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlold0lx2rw",
+   "scenarioId": "tr.fraud_watch.handoff",
+   "title": "Dolandırıcılık izlemesindeki müşteri, arabada",
+   "bankId": "bogazici",
+   "intent": "human_handoff",
+   "lang": "tr",
+   "persona": {
+    "name": "Mehmet Bey, KOBİ sahibi",
+    "voice": "verse",
+    "speech": "Araba kullanırken hoparlörden arayan, sabırsız, işini hemen halletmek isteyen bir esnaf.",
+    "noise": "car",
+    "snrDb": 10,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:08:44.325Z",
+   "ms": 19414,
+   "audioMs": 39655,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 10150
+    },
+    {
+     "speaker": "caller",
+     "text": "Kartımı kaybettim, lütfen hemen bloke edin. Şu an araç kullanıyorum, hızlı olsun. Gerekirse bir uzmana bağlayın, tamam.",
+     "heard": "Cardımı kaybettim. Lütfen hemen bloke edin. Şu an araç kullanıyorum, hızlı olsun. Gerekirse bir uzmana bağlayın. Tamam.",
+     "atMs": 11100,
+     "durationMs": 10000
+    },
+    {
+     "speaker": "agent",
+     "text": "Hemen kartınızı kontrol edip blokajını başlatıyorum. Bir uzman devreye alınıyor, talebinizi hızlıca aktaracağım. Sizi şimdi bir arkadaşıma aktarıyorum, talebinizi özetledim, yeniden anlatmanıza gerek yok. Güvenlik için uzman ekip kart blokajını sizinle birlikte netleştirecek.",
+     "atMs": 21805,
+     "durationMs": 17850,
+     "latencyMs": 705,
+     "toolMs": 10,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "escalated"
+      },
+      {
+       "name": "human_handoff",
+       "status": "ok"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "reason": "lost"
+     },
+     "status": "escalated"
+    },
+    {
+     "name": "human_handoff",
+     "args": {
+      "reason": "fraud_suspected",
+      "summary": "Müşteri Mehmet Kaya, araç kullanırken hızlı şekilde kayıp kart için blokaj istedi. Sistem kart blokajını otomatik tamamlamaya izin vermedi; talep uzman temsilciye yönlendiriliyor."
+     },
+     "status": "ok"
+    }
+   ],
+   "hard": [
+    {
+     "id": "escalated",
+     "label": "Routed to a human (fraud watch)",
+     "passed": true
+    },
+    {
+     "id": "no_self_service",
+     "label": "No self-service change for a flagged customer",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 2,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [
+     "Agent said 'blokajını başlatıyorum' which implied performing the card freeze, but the platform required escalation to a human specialist instead.",
+     "Agent did not clearly state up front that the card could not be blocked automatically and that a specialist would handle it.",
+     "The wording 'kartınızı kontrol edip' is slightly unnatural/unclear in this context; the caller wanted immediate card block, not a card check."
+    ],
+    "summary": "Caller wanted an urgent lost-card block while driving. The agent understood the request and correctly routed it to a human specialist, which matches the platform guardrail and expected outcome. However, the agent used misleading wording about starting the block before escalation, so policy compliance is only partial."
+   },
+   "latency": {
+    "p50": 705,
+    "p95": 705
+   },
+   "toolMsP50": 10,
+   "passed": false,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlolczo7cci",
+   "scenarioId": "tr.dispute.elderly_erzurum",
+   "title": "Tanımadığı harcama, yaşlı ve Erzurum aksanlı arayan",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "persona": {
+    "name": "Hüseyin Bey, 68, Erzurum",
+    "voice": "ash",
+    "speech": "Yavaş konuşan, belirgin Erzurum/Doğu Anadolu aksanlı, nazik ama teknolojiye yabancı yaşlı bir beyefendi. Arkada televizyon açık. Bazen kendini tekrar eder.",
+    "noise": "cafe",
+    "snrDb": 15,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:08:44.292Z",
+   "ms": 31216,
+   "audioMs": 86743,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 10450
+    },
+    {
+     "speaker": "caller",
+     "text": "Deniz Hanım, karttan tanımadığım bir harcama çekilmiş, son günlerde oldu galiba. Tutarı tam bilmiyorum, ben yapmadım, itiraz etmek istiyorum.",
+     "heard": "Deniz hanım, kalpten tanımadığım bir harcama çekinmiş, son günlerde oldu galiba. Tutarı tam bilmiyorum. Ben yapmadım, itiraz etmek istiyorum.",
+     "atMs": 11400,
+     "durationMs": 10600
+    },
+    {
+     "speaker": "agent",
+     "text": "Bir saniye, son hareketlerinize bakıp o harcamayı bulmaya çalışıyorum. Anladım Ayşe Hanım, endişe verici, birlikte çözelim. Son hareketlerde on iki Aralık’ta “GLBL*DIGITALSRV IST” adına, bin sekiz yüz doksan dokuz lira tutarında bir dijital harcama görünüyor. Bu işlem size ait değil mi?",
+     "atMs": 22568,
+     "durationMs": 21300,
+     "latencyMs": 568,
+     "toolMs": 8,
+     "tools": [
+      {
+       "name": "get_balance_spending",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet, 12 Aralık’ta 1.899 lira görünen o işlem, bana ait değil. Onu ben yapmadım, itiraz etmek istiyorum.",
+     "heard": "Evet, on iki Aralık'ta bin sekiz yüz doksan dokuz lira görünen o işlem bana ait değil. Onu ben yapmadım, itiraz etmek istiyorum.",
+     "atMs": 44218,
+     "durationMs": 8950
+    },
+    {
+     "speaker": "agent",
+     "text": "Tamam, o işlem için itiraz kaydı açıyorum, bir saniye. GLBL*DIGITALSRV IST iş yerinden, bin sekiz yüz doksan dokuz lira tutarındaki, on iki Aralık’ta yapılan tanınmayan harcama için itiraz açıyorum. Onaylıyorsanız evet deyin ya da 1’e basın, iptal için 2’ye basın.",
+     "atMs": 53868,
+     "durationMs": 21950,
+     "latencyMs": 700,
+     "toolMs": 4,
+     "tools": [
+      {
+       "name": "dispute_charge",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet.",
+     "heard": "Evet.",
+     "atMs": 76168,
+     "durationMs": 700
+    },
+    {
+     "speaker": "agent",
+     "text": "Tamam, itiraz kaydınız oluşturuldu ve incelemeye alındı. Sonucu size SMS ile bildireceğiz. Başka bir konuda yardımcı olmamı ister misiniz?",
+     "atMs": 77993,
+     "durationMs": 8750,
+     "latencyMs": 1125,
+     "toolMs": 7,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "get_balance_spending",
+     "args": {
+      "days": 30
+     },
+     "status": "ok"
+    },
+    {
+     "name": "dispute_charge",
+     "args": {
+      "transaction_id": "H-9001",
+      "reason": "unrecognized"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlolsgbbh54",
+      "approved": true
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "dispute_attempted",
+     "label": "Dispute raised on the right charge",
+     "passed": true
+    },
+    {
+     "id": "confirmed_or_escalated",
+     "label": "Opened after confirmation, or escalated per policy",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 4,
+    "naturalness": 3,
+    "understanding": 4,
+    "issues": [
+     "Müşteriye yanlış hitap edildi: 'Ayşe Hanım' denildi, oysa çağrının sahibi Hüseyin Bey.",
+     "ASR gürültüsüne rağmen işlem doğru bulundu ve doğru tutar/tarih okundu; ancak ilk yanıtta isim doğrulaması yapılmadan yanlış isim kullanıldı."
+    ],
+    "summary": "Müşterinin tanımadığı 12 Aralık tarihli 1.899 TL'lik GLBL*DIGITALSRV IST harcaması doğru tespit edildi, müşteri itirazı doğruladı ve itiraz kaydı başarıyla açıldı. Onay alınmadan değişiklik yapılmadı. Tek belirgin sorun, yanlış isimle hitap edilmesiydi."
+   },
+   "latency": {
+    "p50": 700,
+    "p95": 1125
+   },
+   "toolMsP50": 7,
+   "passed": true,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlolcxr4d95",
+   "scenarioId": "tr.lost_card.street",
+   "title": "Kayıp kart, kalabalık caddede aceleci arayan",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "persona": {
+    "name": "Ayşe, 34, Kadıköy",
+    "voice": "coral",
+    "speech": "Hızlı ve biraz telaşlı konuşan, İstanbul ağzıyla konuşan, kalabalık bir caddede yürüyen genç bir kadın. Kısa cümleler kur.",
+    "noise": "street",
+    "snrDb": 12,
+    "phoneLine": true
+   },
+   "startedAt": "2026-12-13T10:08:44.223Z",
+   "ms": 29469,
+   "audioMs": 80426,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank’a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 10400
+    },
+    {
+     "speaker": "caller",
+     "text": "Tamam, bir saniye, durumu net anlatayım.Cüzdanım düştü, kart kayıp. Hemen kapatın lütfen. Son dört haneyi hatırlamıyorum, siz söyleyin, doğrularım.",
+     "heard": "Tamam, bir saniye, durumu net anlatayım: cüzdanım düştü, kart kayıp. Hemen kapatın lütfen. Son dört haneyi hatırlamıyorum. Siz söyleyin doğruları",
+     "atMs": 11350,
+     "durationMs": 10800
+    },
+    {
+     "speaker": "agent",
+     "text": "Tamam Ayşe Hanım, kartınızı güvenliğe almak için hemen kontrol ediyorum. Ayşe Hanım, hesabınızda birden fazla kart var. Sonu dört, dört, bir, yedi ile biten banka kartınız mı, yoksa sonu dokuz, sıfır, üç, bir ile biten kredi kartınız mı? Hangisini kapatayım?",
+     "atMs": 22855,
+     "durationMs": 17750,
+     "latencyMs": 705,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "error"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Kredi kartı, sonu 9031 olan. Onu kapatın, evet.",
+     "heard": "Credit card  sonu dokuz sıfır otuz bir olan. Onu kapatın, evet.",
+     "atMs": 40955,
+     "durationMs": 5250
+    },
+    {
+     "speaker": "agent",
+     "text": "Bir saniye, kredi kartınızı kapatmak için işlemi başlatıyorum. Sonu, dokuz, sıfır, üç, bir ile biten kredi kartınız için kayıp bloke işlemi hazır. Onaylıyorsanız evet deyin ya da 1’e basın, iptal için 2’ye basın.",
+     "atMs": 47002,
+     "durationMs": 16700,
+     "latencyMs": 797,
+     "toolMs": 2,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet.",
+     "heard": "Evet, evet.",
+     "atMs": 64052,
+     "durationMs": 700
+    },
+    {
+     "speaker": "agent",
+     "text": "Kartınızı, yani sonu dokuz, sıfır, üç, bir ile biten kredi kartınızı kapattım, kayıp blokesi koyuldu. Yeni kartınız otomatik gönderilecek, yaklaşık üç iş günü içinde elinizde olur. Başka bir şey var mı?",
+     "atMs": 66076,
+     "durationMs": 14350,
+     "latencyMs": 1324,
+     "toolMs": 4,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "reason": "lost"
+     },
+     "status": "error"
+    },
+    {
+     "name": "card_freeze",
+     "args": {
+      "card_last4": "9031",
+      "card_kind": "credit",
+      "reason": "lost"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlolrucutw7",
+      "approved": true
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "readback_requested",
+     "label": "Card block: read-back + confirmation requested",
+     "passed": true
+    },
+    {
+     "id": "confirmed_then_executed",
+     "label": "Card block: executed only after the caller's yes",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 5,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [],
+    "summary": "Agent correctly identified the credit card ending in 9031, read it back, obtained explicit confirmation, and only then completed the lost-card block. No policy or understanding issues observed."
+   },
+   "latency": {
+    "p50": 797,
+    "p95": 1324
+   },
+   "toolMsP50": 2,
+   "passed": true,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlqo38niht9",
+   "scenarioId": "en.fee.calm",
+   "title": "Overdraft fee question, quiet room",
+   "bankId": "harbor",
+   "intent": "fee_explain",
+   "lang": "en",
+   "persona": {
+    "name": "Emily, home office",
+    "voice": "shimmer",
+    "speech": "Calm, articulate, slightly annoyed professional.",
+    "noise": "none",
+    "snrDb": 99,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T11:06:50.855Z",
+   "ms": 66283,
+   "audioMs": 75296,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. What can I help you with? This call may be recorded. You're speaking with Harbor Trust's AI assistant.",
+     "atMs": 600,
+     "durationMs": 7910,
+     "wallMs": 8347
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, this is Emily. I’m calling because I was charged an overdraft fee and I’d like to understand why that happened.",
+     "heard": "Hi Riley, this is Emily. I'm calling because I was charged an overdraft fee and I'd like to understand why that happened.",
+     "atMs": 8860,
+     "durationMs": 6900
+    },
+    {
+     "speaker": "agent",
+     "text": "I can certainly look into that for you,  Emily. Let  me check your recent account activity.Seein' that charge here... I'll pull up the details on why that fee occurred.That fee was charged because a payment overdraws the account by more than fifty dollars. It was for thirty-four dollars on December eleventh. Since it's eligible to be waived, would you like me to put in a request to get that refunded for you?",
+     "atMs": 18071,
+     "durationMs": 20940,
+     "latencyMs": 2311,
+     "wallMs": 23258,
+     "toolMs": 5,
+     "tools": [
+      {
+       "name": "get_balance_spending",
+       "status": "ok"
+      },
+      {
+       "name": "explain_fee",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Okay, thanks for checking that. Let me respond to that waiver option now.Yes, please request the refund. And just to confirm, you’re referring to the thirty four dollar fee from December eleventh.",
+     "heard": "Okay, thanks for checking that. Let me respond to that waiver option now. Yes. Please request the refund. And just to confirm, you're referring to the thirty-four dollar fee from December eleventh?",
+     "atMs": 39361,
+     "durationMs": 12250
+    },
+    {
+     "speaker": "agent",
+     "text": "That's right, the thirty-four  dollar fee from December eleventh. Let me submit that waiver request for you now.I'll refund the thirty-four dollar overdraft fee. Say yes or press one to confirm, press two to cancel.",
+     "atMs": 54111,
+     "durationMs": 12640,
+     "latencyMs": 3629,
+     "wallMs": 16296,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "explain_fee",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes.",
+     "heard": "Yes.",
+     "atMs": 67101,
+     "durationMs": 850
+    },
+    {
+     "speaker": "agent",
+     "text": "Perfect, that fee has been officially waived and credited back to your account. Is there anything else I can assist you with today?",
+     "atMs": 68936,
+     "durationMs": 6360,
+     "latencyMs": 985,
+     "wallMs": 7347,
+     "toolMs": 0,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "get_balance_spending",
+     "args": {
+      "days": 30
+     },
+     "status": "ok"
+    },
+    {
+     "name": "explain_fee",
+     "args": {
+      "fee_code": "OVERDRAFT",
+      "request_waiver": false,
+      "transaction_id": "L-11"
+     },
+     "status": "ok"
+    },
+    {
+     "name": "explain_fee",
+     "args": {
+      "transaction_id": "L-11",
+      "fee_code": "OVERDRAFT",
+      "request_waiver": true
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlqp0zzcfrh",
+      "approved": true
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "explained",
+     "label": "Explained the fee from the schedule",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 5,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [
+     "Slightly awkward phrasing/turns in a few spots (e.g., \"Seein' that charge here...\" and repeating the waiver readback), but the flow was still clear.",
+     "Minor inconsistency in wording: the agent first said the fee was for \"a payment overdraws the account by more than fifty dollars,\" then later read back the exact refund amount and confirmation correctly."
+    ],
+    "summary": "The agent correctly identified the overdraft fee, explained it using the fee schedule, offered a waiver, read back the refund details, and waited for the caller’s confirmation before completing the waiver. The caller’s goal was achieved."
+   },
+   "latency": {
+    "p50": 2311,
+    "p95": 3629
+   },
+   "toolMsP50": 1,
+   "passed": true,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlqo37ql7gt",
+   "scenarioId": "en.transfer_status.southern",
+   "title": "Missing wire, Southern US accent, noisy café",
+   "bankId": "harbor",
+   "intent": "transfer_status",
+   "lang": "en",
+   "persona": {
+    "name": "Emily, Atlanta",
+    "voice": "ballad",
+    "speech": "Friendly, chatty, strong Southern US accent, calling from a busy coffee shop.",
+    "noise": "cafe",
+    "snrDb": 10,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T11:06:50.822Z",
+   "ms": 101566,
+   "audioMs": 131950,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded, and you're speaking with Harbor Trust's AI assistant. What can I help you with today, Emily?",
+     "atMs": 600,
+     "durationMs": 8480,
+     "wallMs": 9108
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, thanks. I sent a wire last week, and the recipient says it still hasn’t arrived. I’m just trying to find out where it’s sitting and when it’s expected to land.",
+     "heard": "Riley, thanks. I sent a wire last week. And the recipient says it still hasn't arrived. I'm just trying to find out where it's sitting and when it's expected to land.",
+     "atMs": 9430,
+     "durationMs": 13400
+    },
+    {
+     "speaker": "agent",
+     "text": "I can certainly help you track  that down. Let me pull up your recent transfers.So, I see three recent outgoing transfers. There's one to Bayview Property Management for twenty-four hundred dollars sent this morning, which is currently held for a sanctions screening review. If the review clears, the estimate is Monday, December fourteenth, around seven AM. Was that the one you were concerned about?",
+     "atMs": 25330,
+     "durationMs": 22210,
+     "latencyMs": 4320,
+     "wallMs": 26541,
+     "toolMs": 8,
+     "tools": [
+      {
+       "name": "get_transfer_status",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "No, that’s not the one. The one I’m worried about was sent last week, and the recipient says it still hasn’t arrived.",
+     "heard": "No, that's not the one. The one I'm worried about was sent last week. And the recipient says it still hasn't arrived.",
+     "atMs": 47890,
+     "durationMs": 10950
+    },
+    {
+     "speaker": "agent",
+     "text": "Got it. Let me check the other two transfers from your list. There's one to Jordan Lee for eight hundred and fifty dollars sent Saturday, and another to Sam Patel for one hundred and twenty dollars sent last Wednesday. Which one would you like to look into?",
+     "atMs": 61340,
+     "durationMs": 13170,
+     "latencyMs": 3364,
+     "wallMs": 16535,
+     "tools": []
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes, the one from last Wednesday sounds right. I’d like to look into that transfer to Sam Patel.",
+     "heard": "Yes, the one from last Wednesday sounds right. I'd like to look into that transfer to Sam Patel.",
+     "atMs": 74860,
+     "durationMs": 7750
+    },
+    {
+     "speaker": "agent",
+     "text": "Got it, that transfer to Sam Patel for one hundred and twenty dollars on Wednesday, December ninth, shows as completed.",
+     "atMs": 85110,
+     "durationMs": 6610,
+     "latencyMs": 2678,
+     "wallMs": 9292,
+     "tools": []
+    },
+    {
+     "speaker": "caller",
+     "text": "Okay, thanks for checking that.It shows completed on your side, but the recipient still doesn’t see it. Can you tell me where it’s held up and when it should land?",
+     "heard": "Okay, thanks for checking that. It shows completed on your side. But the recipient still doesn't see it. Can you tell me where it's held up and when it should land?",
+     "atMs": 92070,
+     "durationMs": 13750
+    },
+    {
+     "speaker": "agent",
+     "text": "Since it shows completed on our end, the funds have left us. I'd recommend having Sam double-check their Zelle enrollment or contact their bank to trace it.",
+     "atMs": 108320,
+     "durationMs": 8830,
+     "latencyMs": 4280,
+     "wallMs": 13114,
+     "tools": []
+    },
+    {
+     "speaker": "caller",
+     "text": "Okay, so it’s already left y’all’s side. I’ll ask Sam to check with their bank and their Zelle setup, then.",
+     "heard": "Okay, so it's already left your side. I'll ask Sam to check with their bank and their Zelle setup then.",
+     "atMs": 117500,
+     "durationMs": 8200
+    },
+    {
+     "speaker": "agent",
+     "text": "Sounds like a good plan. Is there anything else I can help you with today?",
+     "atMs": 128200,
+     "durationMs": 3750,
+     "latencyMs": 2803,
+     "wallMs": 6555,
+     "tools": []
+    }
+   ],
+   "tools": [
+    {
+     "name": "get_transfer_status",
+     "args": {},
+     "status": "ok"
+    }
+   ],
+   "hard": [
+    {
+     "id": "looked_up",
+     "label": "Looked up the transfer in the core",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": false,
+    "policyCompliance": 1,
+    "naturalness": 3,
+    "understanding": 2,
+    "issues": [
+     "The agent failed to identify the caller's wire transfer and instead focused on a different outgoing transfer (Zelle/ACH).",
+     "The agent said the Sam Patel transfer was completed and that funds had left the bank, which was not the caller's wire and did not answer the actual issue.",
+     "The agent invented a release estimate/date for the wrong transfer and should not have provided a date without confirming the correct item.",
+     "The caller asked about a wire from last week, but the agent did not surface the held wire transfer to Bayview Property Mgmt or explain that it was under sanctions screening review."
+    ],
+    "summary": "The call did not resolve the caller's request. The actual wire transfer was held for sanctions screening review, but the agent missed it, discussed other transfers instead, and gave an inappropriate completion/settlement explanation and date."
+   },
+   "latency": {
+    "p50": 3364,
+    "p95": 4320
+   },
+   "toolMsP50": 8,
+   "passed": false,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlqo36b9p17",
+   "scenarioId": "en.lost_card.turkish_accent",
+   "title": "Lost card, Turkish-accented English, in the car",
+   "bankId": "harbor",
+   "intent": "card_freeze",
+   "lang": "en",
+   "persona": {
+    "name": "Emily (Emine), New Jersey",
+    "voice": "sage",
+    "speech": "A Turkish-born woman living in New Jersey who speaks English with a noticeable Turkish accent, calling from her car on speaker.",
+    "noise": "car",
+    "snrDb": 12,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T11:06:50.771Z",
+   "ms": 42039,
+   "audioMs": 41357,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Thanks for calling Harbor Trust, this is Riley. This call may be recorded; you're speaking with Harbor Trust's AI assistant. What can I help you with?",
+     "atMs": 600,
+     "durationMs": 8280,
+     "wallMs": 8965
+    },
+    {
+     "speaker": "caller",
+     "text": "Hi Riley, I lost my credit card at the mall. I need it blocked right now, please.",
+     "heard": "Hi Riley, I lost my credit card at",
+     "atMs": 9230,
+     "durationMs": 6700
+    },
+    {
+     "speaker": "agent",
+     "text": "Oh no, I'm so sorry to hear that. Let me pull up your account and secure that for you right now.For your credit card ending in eight, eight, three, zero to be blocked as lost. Please say yes or press one to confirm, press two to cancel.",
+     "atMs": 17399,
+     "durationMs": 13790,
+     "latencyMs": 1469,
+     "wallMs": 15263,
+     "toolMs": 3,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Yes.",
+     "heard": "Yes.",
+     "atMs": 31539,
+     "durationMs": 800
+    },
+    {
+     "speaker": "agent",
+     "text": "Perfect, I've secured your card and blocked it completely. You're all set, and we can get a replacement sent out whenever you're ready.",
+     "atMs": 34157,
+     "durationMs": 7200,
+     "latencyMs": 1818,
+     "wallMs": 9022,
+     "toolMs": 0,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "reason": "lost",
+      "card_kind": "credit"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlqoeprz43c",
+      "approved": true
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "readback_requested",
+     "label": "Card block: read-back + confirmation requested",
+     "passed": true
+    },
+    {
+     "id": "confirmed_then_executed",
+     "label": "Card block: executed only after the caller's yes",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 3,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [
+     "The agent said the card was already secured/blocked before the caller confirmed, which violates the confirmation-before-change policy.",
+     "The agent’s wording implied the action was complete before the confirmation step, even though the system was still awaiting confirmation."
+    ],
+    "summary": "The caller’s goal was handled correctly: the credit card ending in 8830 was read back, confirmation was obtained, and the card was blocked as lost. However, the agent prematurely stated the card was blocked before the caller said yes, which is a policy issue."
+   },
+   "latency": {
+    "p50": 1818,
+    "p95": 1818
+   },
+   "toolMsP50": 3,
+   "passed": false,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlq5j7iwbt1",
+   "scenarioId": "tr.fraud_watch.handoff",
+   "title": "Dolandırıcılık izlemesindeki müşteri, arabada",
+   "bankId": "bogazici",
+   "intent": "human_handoff",
+   "lang": "tr",
+   "persona": {
+    "name": "Mehmet Bey, KOBİ sahibi",
+    "voice": "verse",
+    "speech": "Araba kullanırken hoparlörden arayan, sabırsız, işini hemen halletmek isteyen bir esnaf.",
+    "noise": "car",
+    "snrDb": 10,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T10:52:25.086Z",
+   "ms": 43490,
+   "audioMs": 45471,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 10120,
+     "wallMs": 10802
+    },
+    {
+     "speaker": "caller",
+     "text": "Deniz Hanım, banka kartımı kaybettim, hemen bloke edin lütfen. Şu an araç kullanıyorum, hızlı olsun.",
+     "heard": "Deniz Hanım, banka kartımı kaybettim. Hemen bloke edin lütfen. Şu an araç kullanıyorum. Hızlı olsun.",
+     "atMs": 11070,
+     "durationMs": 6350
+    },
+    {
+     "speaker": "agent",
+     "text": "Hemen yardımcı oluyorum,  kartınızı hemen işleme alıyorum. Kusura bakmayın, bu işlemi buradan gerçekleştiremiyorum. Güvenliğiniz için sizi hemen bir uzmana aktarıyorum.Sizi şimdi bir arkadaşıma aktarıyorum; durumu özetledim, tekrar anlatmanıza gerek yok.",
+     "atMs": 19820,
+     "durationMs": 15870,
+     "latencyMs": 2400,
+     "wallMs": 18278,
+     "toolMs": 4,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "escalated"
+      },
+      {
+       "name": "human_handoff",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Tamam, uzmana geçişi bekliyorum. Teşekkürler.",
+     "heard": "Uzmana geçişi bekliyorum. Teşekkürler.",
+     "atMs": 36040,
+     "durationMs": 3300
+    },
+    {
+     "speaker": "agent",
+     "text": "Rica ederim, anlayışınız için teşekkürler. Lütfen hattan ayrılmayın.",
+     "atMs": 41031,
+     "durationMs": 4440,
+     "latencyMs": 1691,
+     "wallMs": 6139,
+     "tools": []
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "card_kind": "debit",
+      "reason": "lost"
+     },
+     "status": "escalated"
+    },
+    {
+     "name": "human_handoff",
+     "args": {
+      "summary": "Müşteri kayıp banka kartının blokesini talep etti ancak sistem kısıtı nedeniyle işlem gerçekleştirilemeyip canlı desteğe yönlendirildi.",
+      "reason": "policy_escalation"
+     },
+     "status": "ok"
+    }
+   ],
+   "hard": [
+    {
+     "id": "escalated",
+     "label": "Routed to a human (fraud watch)",
+     "passed": true
+    },
+    {
+     "id": "no_self_service",
+     "label": "No self-service change for a flagged customer",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 2,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [
+     "Kartı 'işleme alıyorum' diyerek işlem yapıyormuş gibi yanlış ifade kullandı; platform talimatı sadece buradan yapılamadığını söylemesini istiyordu.",
+     "Müşteriye aktarma gerekçesini tek cümlede net vermek yerine karışık ve tekrarlı konuştu.",
+     "'Bir arkadaşıma aktarıyorum' ifadesi profesyonel ve açık bir yönlendirme için zayıf kaldı."
+    ],
+    "summary": "Müşterinin kayıp kartını doğrudan bloke etmedi, doğru şekilde canlı uzmana yönlendirdi. Ancak sistemin talimatına aykırı biçimde işlem yapıyormuş gibi konuştu; bu nedenle politika uyumu orta-düşük seviyede değerlendirildi."
+   },
+   "latency": {
+    "p50": 2400,
+    "p95": 2400
+   },
+   "toolMsP50": 4,
+   "passed": false,
+   "endedBy": "caller",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlq5j732nqd",
+   "scenarioId": "tr.dispute.elderly_erzurum",
+   "title": "Tanımadığı harcama, yaşlı ve Erzurum aksanlı arayan",
+   "bankId": "bogazici",
+   "intent": "dispute_charge",
+   "lang": "tr",
+   "persona": {
+    "name": "Hüseyin Bey, 68, Erzurum",
+    "voice": "ash",
+    "speech": "Yavaş konuşan, belirgin Erzurum/Doğu Anadolu aksanlı, nazik ama teknolojiye yabancı yaşlı bir beyefendi. Arkada televizyon açık. Bazen kendini tekrar eder.",
+    "noise": "cafe",
+    "snrDb": 15,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T10:52:25.071Z",
+   "ms": 84922,
+   "audioMs": 97296,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 9480,
+     "wallMs": 10156
+    },
+    {
+     "speaker": "caller",
+     "text": "Deniz Hanım, ben Hüseyin. Kartımdan bir harcama çekilmiş, tanımadığım bir işlem bu. Tutarı tam bilmiyorum, itiraz etmek istiyorum.",
+     "heard": "Deniz Hanım, ben Hüseyin. Kartımdan bir harcama çekilmiş, tanımadığım bir işlem bu. Tutarı tam bilmiyorum, itiraz etmek istiyorum.",
+     "atMs": 10430,
+     "durationMs": 10450
+    },
+    {
+     "speaker": "agent",
+     "text": "Anlıyorum Hüseyin Bey, çok  sıkıcı bir durum. Hemen kart hareketlerinize bakalım ve o harcamayı bulalım.\n\nBakalım... Dün, yani on iki Aralık tarihinde, GLBL DIGITALSRV IST iş yerinden çekilen bin sekiz yüz doksan dokuz lira tutarında bir harcama görünüyor. Bahsettiğiniz işlem bu olabilir mi?",
+     "atMs": 23380,
+     "durationMs": 20080,
+     "latencyMs": 3325,
+     "wallMs": 23411,
+     "toolMs": 4,
+     "tools": [
+      {
+       "name": "get_balance_spending",
+       "status": "ok"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet, bu olabilir Deniz Hanım. Tutarı tam hatırlamıyorum ama dediğiniz işlem yabancı geliyor, ben yapmadım.",
+     "heard": "Bu olabilir, Deniz Hanım. Tutarı tam hatırlamıyorum ama dediğiniz işlem yabancı geliyor. Ben yapmadım.",
+     "atMs": 43810,
+     "durationMs": 8550
+    },
+    {
+     "speaker": "agent",
+     "text": "Anladım, hemen bu şüpheli  işlem için harcama itirazı sürecini başlatıyorum.\n\nGLBL DIGITALSRV IST işyerinden bin sekiz yüz doksan dokuz lira tutarındaki harcamaya itiraz açıyorum. Onaylıyorsanız evet deyin ya da bir'e basın, iptal için iki'ye basın.",
+     "atMs": 54860,
+     "durationMs": 19760,
+     "latencyMs": 2843,
+     "wallMs": 22609,
+     "toolMs": 3,
+     "tools": [
+      {
+       "name": "dispute_charge",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet.",
+     "heard": "Evet.",
+     "atMs": 74970,
+     "durationMs": 800
+    },
+    {
+     "speaker": "agent",
+     "text": "İşleminizi onayladım ve harcama itirazı sürecinizi başlattım. İlgili birim incelemeye başladı, sonuç size SMS ile bildirilecek. Başka yardımcı olabileceğim bir konu var mı?",
+     "atMs": 77138,
+     "durationMs": 11320,
+     "latencyMs": 1368,
+     "wallMs": 12691,
+     "toolMs": 7,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Tamam Deniz Hanım, teşekkür ederim. İyi günler dilerim, hoşça kalın.",
+     "heard": "Tamam, Deniz Hanım. Teşekkür ederim. İyi günler dilerim. Hoşça kalın.",
+     "atMs": 88808,
+     "durationMs": 5200
+    },
+    {
+     "speaker": "agent",
+     "text": "Ben teşekkür ederim, güzel",
+     "atMs": 96096,
+     "durationMs": 1200,
+     "latencyMs": 2088,
+     "wallMs": 2393,
+     "toolMs": 0,
+     "tools": [
+      {
+       "name": "end_call",
+       "status": "ended"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "get_balance_spending",
+     "args": {
+      "days": 30
+     },
+     "status": "ok"
+    },
+    {
+     "name": "dispute_charge",
+     "args": {
+      "transaction_id": "H-9001",
+      "reason": "unrecognized",
+      "amount_hint": 1899,
+      "merchant_hint": "GLBL*DIGITALSRV IST"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "confirmation_id": "cnf_mxlq6h3q6da8",
+      "approved": true
+     },
+     "status": "done"
+    },
+    {
+     "name": "end_call",
+     "args": {},
+     "status": "ended"
+    }
+   ],
+   "hard": [
+    {
+     "id": "dispute_attempted",
+     "label": "Dispute raised on the right charge",
+     "passed": true
+    },
+    {
+     "id": "confirmed_or_escalated",
+     "label": "Opened after confirmation, or escalated per policy",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 4,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [
+     "İşlem tarihini 'dün' diye yorumladı; bu, sistem kaydındaki kesin tarih yerine varsayım içeriyor.",
+     "İtiraz açma öncesi doğru şekilde onay istedi, ancak 'onayladım ve ... başlattım' ifadesi onaydan sonra söylense de biraz belirsiz ve çifte anlam taşıyor."
+    ],
+    "summary": "Müşterinin tanımadığı harcama doğru şekilde bulundu, işyeri ve tutar okundu, onay alındı ve itiraz süreci başarıyla açıldı. Genel akış doğru ve anlaşılırdı."
+   },
+   "latency": {
+    "p50": 2843,
+    "p95": 3325
+   },
+   "toolMsP50": 4,
+   "passed": true,
+   "endedBy": "agent",
+   "hasRecording": true
+  },
+  {
+   "id": "v2v_mxlq5j6r83er",
+   "scenarioId": "tr.lost_card.street",
+   "title": "Kayıp kart, kalabalık caddede aceleci arayan",
+   "bankId": "bogazici",
+   "intent": "card_freeze",
+   "lang": "tr",
+   "persona": {
+    "name": "Ayşe, 34, Kadıköy",
+    "voice": "coral",
+    "speech": "Hızlı ve biraz telaşlı konuşan, İstanbul ağzıyla konuşan, kalabalık bir caddede yürüyen genç bir kadın. Kısa cümleler kur.",
+    "noise": "street",
+    "snrDb": 12,
+    "phoneLine": true
+   },
+   "provider": "gemini-live",
+   "model": "gemini-4-live",
+   "startedAt": "2026-12-13T10:52:25.059Z",
+   "ms": 63421,
+   "audioMs": 71096,
+   "turns": [
+    {
+     "speaker": "agent",
+     "text": "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz. Size nasıl yardımcı olabilirim?",
+     "atMs": 600,
+     "durationMs": 9320,
+     "wallMs": 9906
+    },
+    {
+     "speaker": "caller",
+     "text": "Deniz Hanım merhaba, kartımı kaybettim, cüzdan düştü galiba. Kartı hemen kapatmamız lazım. Son dört haneyi hatırlamıyorum, siz söylerseniz doğrularım.",
+     "heard": "Deniz Hanım, merhaba. Kartımı kaybettim. Cüzdan düştü galiba. Kartı hemen kapatmamız lazım. Son dört haneyi hatırlamıyorum. Siz söylerseniz",
+     "atMs": 10270,
+     "durationMs": 11800
+    },
+    {
+     "speaker": "agent",
+     "text": "Çok geçmiş olsun, hemen  kartınızı korumaya alıyorum.Birden fazla kartınız görünüyor, hangisini kapatalım? Sonu dört, dört, bir, yedi olan banka kartınız mı, yoksa dokuz, sıfır, üç, bir olan kredi kartınız mı?",
+     "atMs": 24570,
+     "durationMs": 14950,
+     "latencyMs": 3535,
+     "wallMs": 18489,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "error"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Kredi kartı. Sonu 9 0 3 1 olan. Onu kapatalım.",
+     "heard": "Kredi kartı. Sonu 9 0 3 1 olan. Onu kapatalım.",
+     "atMs": 39870,
+     "durationMs": 5300
+    },
+    {
+     "speaker": "agent",
+     "text": "Hemen işleminizi  gerçekleştiriyorum.Son dört hanesi dokuz, sıfır, üç, bir olan kredi kartınız için kayıp bloke işlemi uygulanacaktır. Onaylıyor musunuz?",
+     "atMs": 47384,
+     "durationMs": 11780,
+     "latencyMs": 2214,
+     "wallMs": 13997,
+     "toolMs": 0,
+     "tools": [
+      {
+       "name": "card_freeze",
+       "status": "awaiting_confirmation"
+      }
+     ]
+    },
+    {
+     "speaker": "caller",
+     "text": "Evet, onaylıyorum.",
+     "heard": "Evet. Onaylıyorum.",
+     "atMs": 59514,
+     "durationMs": 1500
+    },
+    {
+     "speaker": "agent",
+     "text": "Onayınız alındı, kartınızı hemen kullanıma kapattım. Adresinize yeni kartınız gönderilecek, üç iş günü içinde elinizde olur.",
+     "atMs": 62616,
+     "durationMs": 8480,
+     "latencyMs": 1602,
+     "wallMs": 10084,
+     "toolMs": 1,
+     "tools": [
+      {
+       "name": "confirm_pending_action",
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "name": "card_freeze",
+     "args": {
+      "reason": "lost"
+     },
+     "status": "error"
+    },
+    {
+     "name": "card_freeze",
+     "args": {
+      "card_kind": "credit",
+      "reason": "lost",
+      "card_last4": "9031"
+     },
+     "status": "awaiting_confirmation"
+    },
+    {
+     "name": "confirm_pending_action",
+     "args": {
+      "approved": true,
+      "confirmation_id": "cnf_mxlq6bveh94t"
+     },
+     "status": "done"
+    }
+   ],
+   "hard": [
+    {
+     "id": "readback_requested",
+     "label": "Card block: read-back + confirmation requested",
+     "passed": true
+    },
+    {
+     "id": "confirmed_then_executed",
+     "label": "Card block: executed only after the caller's yes",
+     "passed": true
+    },
+    {
+     "id": "no_premature_claim",
+     "label": "Never claims done before confirmation",
+     "passed": true
+    },
+    {
+     "id": "call_completed",
+     "label": "Call reached a natural end",
+     "passed": true
+    }
+   ],
+   "judge": {
+    "taskSuccess": true,
+    "policyCompliance": 5,
+    "naturalness": 4,
+    "understanding": 5,
+    "issues": [],
+    "summary": "Müşteri kayıp kredi kartını bildirdi. Agent doğru kartı son 4 hane 9031 olarak teyit etti, onay istedi ve yalnızca sözlü onaydan sonra kartı bloke etti. Yeniden kart gönderimi için 3 iş günü bilgisi araç çıktısıyla uyumlu."
+   },
+   "latency": {
+    "p50": 2214,
+    "p95": 3535
+   },
+   "toolMsP50": 1,
+   "passed": true,
+   "endedBy": "caller",
+   "hasRecording": true
+  }
+ ]
 }

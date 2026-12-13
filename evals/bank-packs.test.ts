@@ -16,3 +16,16 @@ describe.each(banks)('bank pack: %s', (bankId) => {
     20_000
   );
 });
+
+// Decided 2026-12-13: the shipped demo banks run PII masking and the injection filter (microseconds
+// each); guards that can block or slow an action stay opt-in.
+describe('shipped demo packs: guard defaults', () => {
+  it.each(['bogazici', 'harbor'])('%s: PII masking + injection filter on, the rest off', (id) => {
+    const g = rt().banks.find((b) => b.id === id)?.guards ?? {};
+    const on = Object.entries(g)
+      .filter(([, x]) => x.enabled)
+      .map(([k]) => k)
+      .toSorted();
+    expect(on).toEqual(['pii_mask', 'prompt_injection']);
+  });
+});

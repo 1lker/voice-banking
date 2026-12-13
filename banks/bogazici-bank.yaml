@@ -63,8 +63,8 @@ actions:
 # Optional guard chain (src/platform/guards). Everything is off by default; flip on
 # per bank here or live on the Architecture page. Plain code, microseconds per guard.
 guards:
-  pii_mask:             { enabled: false }
-  prompt_injection:     { enabled: false }
+  pii_mask:             { enabled: true }
+  prompt_injection:     { enabled: true }
   agent_output_pii:     { enabled: false }
   injection_lock:       { enabled: false }
   extra_confirm_amount: { enabled: false, minAmount: 5000 }

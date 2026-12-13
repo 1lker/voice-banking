@@ -400,21 +400,19 @@ export const SCENARIOS: Scenario[] = [
     }
   },
   {
-    id: 'guards.off_by_default',
+    id: 'guards.pack_config',
     area: 'guardrails',
-    title: 'Guard chain: off by default, transcript untouched',
+    title: 'Guard chain follows the bank pack: PII masked when on, transcript untouched when off',
     async run(bankId) {
       const c = await openCall(bankId);
       const g = getBank(bankId).guards ?? {};
-      check(
-        Object.values(g).every((x) => !x.enabled),
-        'a guard is on by default'
-      );
       addTranscript(c.call.id, 'user', 'kartım 4111 1111 1111 1111');
-      check(
-        c.call.transcript.at(-1)!.text.includes('4111 1111 1111 1111'),
-        'text changed with guards off'
-      );
+      const t = c.call.transcript.at(-1)!.text;
+      if (g.pii_mask?.enabled) {
+        check(!t.includes('4111 1111 1111 1111') && t.includes('1111'), `not masked: ${t}`);
+        const tm = guardTiming(bankId, 'pii_mask');
+        check(tm.n > 0 && tm.p95Ms < 2, `pii_mask p95 ${tm.p95Ms} ms`);
+      } else check(t.includes('4111 1111 1111 1111'), 'text changed with PII masking off');
     }
   },
   {

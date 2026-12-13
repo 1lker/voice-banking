@@ -101,6 +101,13 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        title: 'Watch the film',
+        url: '?film=1',
+        icon: 'video',
+        shortcut: ['f', 'f'],
+        items: []
+      },
+      {
         title: 'Page guide',
         url: '/dashboard/guide',
         icon: 'book',

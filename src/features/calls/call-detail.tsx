@@ -191,7 +191,9 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
       <Card>
         <CardHeader>
           <CardTitle className='flex flex-wrap items-center gap-2 text-base'>
-            Call with {call.customerName}
+            {call.simulated
+              ? `Simulated caller · ${call.simPersona ?? call.customerName}`
+              : `Call with ${call.customerName}`}
             {call.simulated && (
               <Badge variant='outline' className='text-[10px]'>
                 {call.simSlice === 'mix' ? 'simulated · routine mix' : 'simulated · stress test'}

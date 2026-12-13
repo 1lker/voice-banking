@@ -8,7 +8,13 @@ export interface PersonaJudge {
   consistency: number;
   policy: number;
   tone: number;
-  issues: { severity: Severity; category: string; turn?: number; quote?: string; why: string }[];
+  issues: {
+    severity: Severity;
+    category: string;
+    turn?: number;
+    quote?: string;
+    why: string;
+  }[];
   summary: string;
 }
 
@@ -18,6 +24,8 @@ export interface PersonaRun {
   title: string;
   category: PersonaCategory;
   lang: 'tr' | 'en';
+  /** Phone-line level the caller's words went through (clean = no ASR noise). */
+  line?: 'clean' | 'light' | 'noisy' | 'bad';
   bankId: string;
   customerIndex: number;
   /** Which repetition of this persona in its job (same persona runs vary). */
@@ -62,7 +70,12 @@ export interface RankedFailure {
   score: number;
   runs: number;
   personas: string[];
-  examples: { runId: string; personaId: string; quote?: string; detail?: string }[];
+  examples: {
+    runId: string;
+    personaId: string;
+    quote?: string;
+    detail?: string;
+  }[];
 }
 
 export interface PersonaReport {

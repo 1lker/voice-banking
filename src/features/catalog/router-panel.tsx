@@ -36,7 +36,7 @@ interface Decision {
   confidence: number;
   decidedBy: StageName;
   reason: string;
-  signal?: 'abuse' | null;
+  signal?: 'abuse' | 'injection' | 'crisis' | null;
   stages: Stage[];
   hits: Hit[];
 }
@@ -265,7 +265,7 @@ export function RouterPanel({
               <p className='text-xs'>
                 {res.reason}
                 {!routed &&
-                  res.signal !== 'abuse' &&
+                  !res.signal &&
                   ' The agent answers from its instructions or hands off; nothing is gated on a guess.'}
                 {routed &&
                   res.signal === 'abuse' &&

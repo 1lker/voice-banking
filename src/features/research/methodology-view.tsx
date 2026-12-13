@@ -1,5 +1,6 @@
 'use client';
 
+import { shadowWords } from './components/shadow-words';
 import { useQuery } from '@tanstack/react-query';
 import { BankCollaboration } from './components/bank-collaboration';
 import {
@@ -27,7 +28,7 @@ const TOC = [
   { id: 'compiler', label: 'From documents to a live agent' },
   { id: 'pyramid', label: 'How we test' },
   { id: 'suite', label: 'Every scenario, every bank' },
-  { id: 'shadow', label: 'Agent vs. human' },
+  { id: 'shadow', label: 'Shadow' },
   { id: 'gate', label: 'When it goes live' },
   { id: 'repro', label: 'Reproducing these numbers' }
 ];
@@ -36,6 +37,7 @@ export function MethodologyView() {
   const { data: live } = useQuery(researchQueries.live());
   const { data: code } = useQuery(researchQueries.codebase());
   const s = live?.shadow;
+  const w = s ? shadowWords(s) : null;
   const suitePassed = live?.suite.runs.filter((r) => r.passed).length ?? 0;
   const ready = s?.intents.filter((i) => i.recommendation === 'live').length;
 
@@ -46,21 +48,23 @@ export function MethodologyView() {
         title='From a bank’s raw materials to a live agent, with evidence at every step'
         abstract={
           <>
-            The bank gives us its scenarios, call transcripts and procedures. We turn them into a
-            settings file for the agent, then prove it is safe: automatic tests, a replay of real
-            past calls compared with the bank’s own staff, and a sign-off by the bank’s test team.
-            Every number below is read from the running system.
+            The bank gives us its test scenarios, procedures and whatever else it can share; call
+            transcripts usually stay inside the bank. We turn them into a settings file for the
+            agent, then prove it is safe: automatic tests, a shadow replay of the bank’s scenarios
+            against the outcomes it expects (and, inside the bank, of live calls), and a sign-off by
+            the bank’s test team. Every number below is read from the running system.
           </>
         }
         stats={[
           {
             value: s ? `${s.agree}/${s.calls}` : '…',
-            label: 'past calls where the agent decided exactly as the human did',
-            hint: s
-              ? s.deviations > 0
-                ? `${s.deviations === 1 ? 'In the other one' : `In ${s.deviations} others`} the human broke the written procedure and the agent did not · ${s.bankName}`
-                : s.bankName
-              : undefined
+            label: w ? `${w.unit} where the agent reached ${w.ref}` : 'shadow replay',
+            hint:
+              s && w
+                ? s.deviations > 0
+                  ? `${s.deviations === 1 ? 'In the other one' : `In ${s.deviations} others`} ${w.deviation} · ${s.bankName}`
+                  : s.bankName
+                : undefined
           },
           {
             value: live ? `${suitePassed}/${live.suite.runs.length}` : '…',
@@ -105,10 +109,11 @@ export function MethodologyView() {
           },
           {
             href: '#shadow',
-            title: 'Checked against real staff',
-            body: s
-              ? `The agent made the same decision as the human on ${s.agree} of ${s.calls} past calls${s.deviations > 0 ? `; ${s.deviations === 1 ? 'in the other, the human' : `in ${s.deviations} others, humans`} broke the written procedure` : ''}.`
-              : 'The agent re-decides past calls and is compared with staff.'
+            title: 'Checked in shadow first',
+            body:
+              s && w
+                ? `The agent reached ${w.ref} on ${s.agree} of ${s.calls} ${w.unit}, without acting.`
+                : 'The agent re-decides the bank’s cases without acting.'
           },
           {
             href: '#gate',
@@ -195,15 +200,19 @@ export function MethodologyView() {
       <Section
         id='shadow'
         n={5}
-        kicker='Would the agent have done what the human did?'
-        title='Agent vs. human, on real past calls'
-        takeaway='Before a call reason goes live, the agent re-decides past calls and we compare it with what the bank’s own staff did.'
-        lede='When they disagree because the human broke the written procedure, it goes to the bank’s QA and does not count against the agent.'
+        kicker='Would the agent decide what the bank expects?'
+        title='Shadow: decide, but don’t act'
+        takeaway='Before a call reason goes live, the agent re-decides the bank’s own test scenarios without acting, and we compare each decision with the outcome the bank expects. Inside the bank, the same comparison runs in place on live calls taken by staff, so transcripts never leave.'
+        lede='When the bank’s expected outcome conflicts with its own written rule and the agent followed the rule, the case goes back to the bank’s test team and does not count against the agent.'
       >
         <Figure
           n={5}
-          title='Agent vs. human on historical calls'
-          caption='Each square is one call. Raw agreement counts every difference; policy agreement excludes documented human deviations.'
+          title={
+            w
+              ? `Agent vs. ${w.refShort === 'expected' ? 'expected outcome' : 'human'}, ${w.unit}`
+              : 'Shadow replay'
+          }
+          caption='Each square is one case. Raw agreement counts every difference; policy agreement excludes cases where the reference broke the bank’s written rule.'
           source='/api/research/live → shadow'
         >
           {s && live ? <ShadowFigure shadow={s} gate={live.gate} /> : <Skeleton h={360} />}
@@ -220,13 +229,14 @@ export function MethodologyView() {
           {live ? (
             <p>
               An intent is recommended for live traffic only when <strong>all</strong> of its suite
-              scenarios pass, it has at least <strong>{live.gate.minCalls}</strong> historical
-              calls, intent accuracy is at least <strong>{pct(live.gate.minIntentAccuracy)}</strong>{' '}
-              and policy agreement is at least <strong>{pct(live.gate.minPolicyAgreement)}</strong>.
-              Otherwise it stays in shadow, where humans keep handling the calls and the agent keeps
-              being scored. Human handoff is always live. The bank’s test team reviews the same
-              evidence and signs off before an intent is switched live. Going live is a per-intent
-              switch in the Studio and takes effect on the next call.
+              scenarios pass, it has at least <strong>{live.gate.minCalls}</strong> shadow cases
+              (test scenarios before go-live, live calls inside the bank), intent accuracy is at
+              least <strong>{pct(live.gate.minIntentAccuracy)}</strong> and policy agreement is at
+              least <strong>{pct(live.gate.minPolicyAgreement)}</strong>. Otherwise it stays in
+              shadow, where humans keep handling the calls and the agent keeps being scored. Human
+              handoff is always live. The bank’s test team reviews the same evidence and signs off
+              before an intent is switched live. Going live is a per-intent switch in the Studio and
+              takes effect on the next call.
             </p>
           ) : (
             <Skeleton h={80} />

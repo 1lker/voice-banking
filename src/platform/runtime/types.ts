@@ -85,6 +85,8 @@ export interface CallRecord {
   simulated?: boolean;
   /** For simulated calls: 'mix' = production-like call-reason mix, 'stress' = adversarial persona. */
   simSlice?: 'mix' | 'stress';
+  /** Simulated callers: what the caller is calling about (routine reason or stress persona). */
+  simPersona?: string;
   /** Eval / benchmark call: never persisted, hidden from Call recordings. */
   synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
@@ -173,6 +175,8 @@ export interface ConfirmationCard {
 export interface PendingAction {
   /** When the read-back was issued: only a customer turn after this can confirm. */
   requestedAt?: string;
+  /** The gate already waited once for a late transcript on this read-back. */
+  waited?: boolean;
   confirmationId: string;
   callId: string;
   action: string;

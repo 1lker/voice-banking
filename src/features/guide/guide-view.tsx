@@ -117,7 +117,7 @@ export const GROUPS: Group[] = [
         url: '/dashboard/studio#shadow',
         icon: 'eye',
         purpose:
-          'Replays the bank’s past calls through the agent without acting, and compares its decision to the human’s.',
+          'Replays the bank’s test scenarios through the agent without acting, and compares each decision with the outcome the bank expects. Inside the bank, shadow runs on live calls in place.',
         use: [
           'Press Evaluate after compiling.',
           'Read the agreement rate; the disagreement rows are the interesting ones (a deliberate human exception).'
@@ -247,6 +247,18 @@ export const GROUPS: Group[] = [
     intro: 'For the technical audience: how it is built and how we know it works.',
     pages: [
       {
+        title: 'Watch the film',
+        url: '?film=1',
+        icon: 'video',
+        shortcut: 'f f',
+        purpose: 'The 16-second intro film, in a player on top of whatever page you are on.',
+        use: [
+          'Click "Watch the film" in the sidebar, or press f f, or open it from Cmd+K.',
+          'Use the player for play, pause, sound and full screen; Esc closes it and you stay on the page.'
+        ],
+        watch: 'It starts with sound. Check the room volume before playing it to an audience.'
+      },
+      {
         title: 'Architecture',
         url: '/dashboard/architecture',
         icon: 'layers',
@@ -261,7 +273,7 @@ export const GROUPS: Group[] = [
         icon: 'checks',
         shortcut: 'm m',
         purpose:
-          'How quality is measured: test layers, agent vs. human on past calls, limitations.',
+          'How quality is measured: test layers, shadow replay against the bank’s expected outcomes, limitations.',
         use: ['Use it to answer "how do you know it works?"']
       }
     ]

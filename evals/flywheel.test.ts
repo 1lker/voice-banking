@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { compileBankPack } from '@/platform/studio/compile';
 import { flywheelView } from '@/platform/studio/flywheel';
 import { humanTotal } from '@/platform/studio/flywheel-types';
+import { feeKind, fold } from '@/platform/studio/scenarios';
 import { clearLedgerMemory, ledgerNow } from '@/platform/studio/ledger';
 import {
   deploy,
@@ -35,6 +36,25 @@ async function goLive(id: string, reviewer: string) {
   signoff({ intent: 'card_freeze', reviewer, status: 'approved', comment: '' });
   return { pending, scenarios: studio().scenarios };
 }
+
+describe('template keys do not depend on how a compile spells things', () => {
+  it('the same fee maps to one kind whatever code the model chose', () => {
+    const kind = (code: string, tr = '') => feeKind({ code, name: { tr } });
+    expect(kind('EFT_UCRETI')).toBe('EFT');
+    expect(kind('EFT')).toBe('EFT');
+    expect(kind('FEE_03', 'EFT ücreti')).toBe('EFT');
+    expect(kind('FAST_UCRETI')).toBe('FAST');
+    expect(kind('KART_AIDAT')).toBe('CARD_ANNUAL');
+    expect(kind('YILLIK_UCRET', 'Kredi kartı yıllık ücreti')).toBe('CARD_ANNUAL');
+    expect(kind('HAVALE_UCRETI')).toBe('HAVALE');
+    expect(kind('KIRALIK_KASA')).toBe('KIRALIK_KASA');
+  });
+
+  it('trigger phrases fold spelling variants together', () => {
+    expect(fold('şikâyet edeceğim')).toBe(fold('Şikayet edeceğim'));
+    expect(fold('BDDK')).toBe('bddk');
+  });
+});
 
 describe('deployment flywheel', () => {
   beforeAll(() => clearLedgerMemory());

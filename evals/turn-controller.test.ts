@@ -51,7 +51,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       });
       expect(r.status).toBe('awaiting_confirmation');
       expect(r.phase).toBe('awaiting_confirmation');
-      expect(r.not_done).toBe(true);
+      expect(r.not_done).toBeUndefined(); // a parked change is a normal step, not a failure
       expect(r.say_mode).toBe('verbatim');
       expect(r.say).toContain(r.card.spoken);
       expect(r.say).not.toMatch(/\d{2}/); // digits are spoken as words
@@ -257,6 +257,64 @@ describe('transfer lookup: code decides whether the transfer is identified', () 
       const r = await c.tool('get_transfer_status', {});
       expect(r.match).toBe('single');
       expect(r.transfers[0].counterparty).toBe('Bayview Property Mgmt');
+    }));
+});
+
+describe('stacks that post the agent line late (ElevenLabs)', () => {
+  it('a customer yes well after the read-back request confirms even without an agent transcript', () =>
+    withIsolatedRuntime(async () => {
+      const before = confirmGate.readbackMinMs;
+      confirmGate.readbackMinMs = 60;
+      try {
+        const c = await open('harbor');
+        const r = await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+        c.user('I lost it at the mall'); // late STT of the request: too early to be an answer
+        expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe(
+          'awaiting_confirmation'
+        );
+        await new Promise((res) => setTimeout(res, 90));
+        c.user('Yes, go ahead');
+        expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe('done');
+        expect(await cardStatus(c, r.card.lines[0].value.slice(-4))).toBe('blocked_lost');
+      } finally {
+        confirmGate.readbackMinMs = before;
+      }
+    }));
+
+  it('a model that retries confirm in the same breath is refused at once, without waiting', () =>
+    withIsolatedRuntime(async () => {
+      const wait = confirmGate.waitMs;
+      confirmGate.waitMs = 2000;
+      try {
+        const c = await open('harbor');
+        await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+        const t0 = Date.now();
+        for (let i = 0; i < 4; i++)
+          expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe(
+            'awaiting_confirmation'
+          );
+        expect(Date.now() - t0).toBeLessThan(1500);
+      } finally {
+        confirmGate.waitMs = wait;
+      }
+    }));
+
+  it('a handoff right after the read-back (model reading "awaiting" as a failure) returns the read-back', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('harbor');
+      const r = await c.tool('card_freeze', { reason: 'lost', card_kind: 'credit' });
+      const h = await c.tool('human_handoff', {
+        reason: 'out_of_scope',
+        summary: 'issue blocking card'
+      });
+      expect(h.status).toBe('awaiting_confirmation');
+      expect(h.say).toContain(r.card.spoken);
+      expect(c.call.handoff).toBeUndefined();
+      // once the customer has spoken, asking for a person works as always
+      c.agent(r.say);
+      c.user('I want to talk to a person');
+      const h2 = await c.tool('human_handoff', { reason: 'customer_request', summary: 'asked' });
+      expect(h2.status).toBe('transferred');
     }));
 });
 

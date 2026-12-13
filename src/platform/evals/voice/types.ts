@@ -15,7 +15,10 @@ export type EvalIntent =
   | 'balance_spending'
   | 'transfer_status'
   | 'fee_explain'
-  | 'human_handoff';
+  | 'human_handoff'
+  | 'card_debt'
+  | 'card_limit'
+  | 'password_reset';
 
 export interface RoundTripCase {
   id: string;

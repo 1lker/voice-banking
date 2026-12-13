@@ -1,4 +1,5 @@
 'use client';
+import { shadowWords } from './shadow-words';
 
 import type { LiveFacts } from '../api/types';
 import { Legend, VIZ } from './editorial';
@@ -13,7 +14,7 @@ export function BankCollaboration({ live }: { live: LiveFacts }) {
   const stages = [
     {
       title: 'Bring materials',
-      bank: 'Scenarios, call transcripts, procedures, core API or sandbox',
+      bank: 'Test scenarios, procedures, call reasons, core API or sandbox; transcripts stay inside',
       us: s
         ? `Read ${s.materials.files} files and list what is missing`
         : 'Read the materials and list what is missing'
@@ -34,10 +35,10 @@ export function BankCollaboration({ live }: { live: LiveFacts }) {
     },
     {
       title: 'Shadow',
-      bank: 'QA reviews every case where the agent and a human disagreed',
+      bank: 'Test team reviews every disagreement; shadow on live calls runs inside the bank',
       us: s
-        ? `Replay ${s.calls} real calls and compare decisions`
-        : 'Replay real calls and compare decisions'
+        ? `Replay ${s.calls} ${shadowWords(s).unit} and compare decisions`
+        : 'Replay the bank’s scenarios and compare decisions'
     },
     {
       title: 'Go live',

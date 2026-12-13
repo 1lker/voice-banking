@@ -1,4 +1,5 @@
 'use client';
+import { shadowWords } from './shadow-words';
 
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -59,7 +60,7 @@ export function CompilerPipeline({ live }: { live: LiveFacts }) {
       title: 'Shadow',
       metric: s ? `${s.agree}/${s.calls}` : '…',
       detail: s
-        ? `Replays ${s.calls} historical calls; ${s.agree} decided as the human did${s.deviations > 0 ? `, ${s.deviations} where the human broke procedure` : ''}`
+        ? `Replays ${s.calls} ${shadowWords(s).unit} without acting; ${s.agree} reached ${shadowWords(s).ref}`
         : '',
       href: '/dashboard/studio#shadow'
     },
@@ -356,11 +357,12 @@ export function ShadowFigure({
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const c = hover !== null ? shadow.cases[hover] : null;
+  const w = shadowWords(shadow);
   return (
     <div className='space-y-6'>
       <div className='space-y-2'>
         <div className='text-muted-foreground text-xs'>
-          {shadow.calls} historical calls of {shadow.bankName}, in date order. Hover a call.
+          {shadow.calls} {w.unit} of {shadow.bankName}. Hover one.
         </div>
         <div className='flex flex-wrap gap-[3px]'>
           {shadow.cases.map((x, i) => (
@@ -379,10 +381,12 @@ export function ShadowFigure({
         </div>
         <Legend
           items={[
-            { color: VIZ.pass, label: `Agent = human (${shadow.agree})` },
+            { color: VIZ.pass, label: `Agent = ${w.refShort} (${shadow.agree})` },
             {
               color: VIZ.human,
-              label: `Human deviated from written procedure (${shadow.deviations})`
+              label: w.scenarios
+                ? `Expected outcome conflicts with the written rule (${shadow.deviations})`
+                : `Human deviated from written procedure (${shadow.deviations})`
             },
             { color: VIZ.fail, label: `Agent error (${shadow.mismatches})` }
           ]}
@@ -391,8 +395,8 @@ export function ShadowFigure({
           {c && (
             <>
               <span className='text-foreground font-medium'>
-                {c.callId} · {c.language.toUpperCase()} · human {c.humanIntent}/{c.humanDecision},
-                agent {c.agentIntent}/{c.agentDecision}.
+                {c.callId} · {c.language.toUpperCase()} · {w.refShort} {c.humanIntent}/
+                {c.humanDecision}, agent {c.agentIntent}/{c.agentDecision}.
               </span>{' '}
               {c.explanation}
             </>

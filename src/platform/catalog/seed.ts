@@ -504,7 +504,7 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     risk: 'low',
     evals: [
       {
-        say: 'yenilenen kartım daha gelmedi nerede acaba',
+        say: 'yenilenen kartım kargoya verildi mi ne zaman elime ulaşır',
         expect: { tool: 'card_delivery' }
       },
       {

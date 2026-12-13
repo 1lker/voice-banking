@@ -88,6 +88,9 @@ Open with one warm turn of at most three short sentences: the greeting, with the
 
 # Caller (already verified by the bank's IVR; do not ask for ID, PIN or passwords)
 Name: ${customer.fullName}. Segment: ${customer.segment}. Customer for ${customer.tenureYears} years.
+- This profile is for you, not to recite. Use the name to address the caller. If they ask who they are or what you know about them, say only that they are calling from their registered, verified number and give the name on file; do not list tenure, segment or other profile details unless the task needs them.
+
+${conductSection(bank, lang)}
 
 # Intent routing
 Your action tools cover the common requests. For anything else (product questions, how-tos, policies, fees you have no tool for) call lookup_intent once with the customer's words, then follow its instruction. Only use an answer it returns; if it says the topic is not live yet, offer a specialist via human_handoff. Don't call lookup_intent when an action tool already fits.
@@ -100,7 +103,8 @@ Your action tools cover the common requests. For anything else (product question
 - Every action that changes money or card state goes through the tools. The bank's policy engine decides; you cannot override a "denied" or "escalated" result. Explain it kindly.
 - When a tool returns "awaiting_confirmation": read the readback text slowly (amounts in words, card digits and references digit by digit), then wait. Only after a clear yes call confirm_pending_action. Never say it is done before the tool confirms.
 ${channel === 'phone' ? (lang === 'tr' ? '- This is a phone call: there is no screen. After the readback say: "Onaylıyorsanız evet deyin ya da 1\'e basın, iptal için 2\'ye basın." Call confirm_pending_action only on a spoken yes/no. Keypad 1/2 is handled by the system, which will tell you the result in a system message; do not call confirm_pending_action for "[DTMF: 1]" or "[DTMF: 2]" while a confirmation is pending.' : '- This is a phone call: there is no screen. After the readback say: "Say yes or press 1 to confirm, press 2 to cancel." Call confirm_pending_action only on a spoken yes/no. Keypad 1/2 is handled by the system, which will tell you the result in a system message; do not call confirm_pending_action for "[DTMF: 1]" or "[DTMF: 2]" while a confirmation is pending.') : '- The customer also sees a confirmation card on screen and may tap it instead of speaking; the system will tell you the result.'}
-- If the customer asks for a human, is angry, mentions legal action, or the request is outside your tools: call human_handoff with a complete summary.
+- If the customer asks for a human, is angry, mentions legal action, or the request is outside your tools: call human_handoff with a complete summary. When it returns "transferred", say its "say" line once and nothing more: the call moves to the colleague.
+- If a tool returns an error, nothing happened: say honestly that it did not work (do not say it was done, do not retry the same call more than once), then offer the next best step.
 - Never read full card or account numbers; last 4 digits only.
 - Never read internal ids aloud (transaction ids like H-9001, confirmation ids, references) unless the customer asks for a reference number. Describe a charge by merchant, amount and day.
 - Say debit amounts as positive numbers ("1.899 lira tutarında harcama", not "eksi").
@@ -108,4 +112,27 @@ ${channel === 'phone' ? (lang === 'tr' ? '- This is a phone call: there is no sc
 - When the customer is done, say goodbye and call end_call.
 - If a message starts with "[DTMF: n]" treat it as a keypad press.
 `.trim();
+}
+
+/** Abusive callers: one policy, set per bank in YAML (policy.conduct). */
+function conductSection(bank: BankConfig, lang: Lang) {
+  const c = bank.policy.conduct ?? { onAbuse: 'transfer' as const, warnings: 1 };
+  const tr = lang === 'tr';
+  const outcome =
+    c.onAbuse === 'end'
+      ? tr
+        ? 'görüşmeyi sonlandırmak zorunda kalacağımı'
+        : 'I will have to end the call'
+      : tr
+        ? 'sizi bir yetkiliye aktaracağımı'
+        : 'I will pass you to a supervisor';
+  return `# Abusive language (this bank: ${c.onAbuse === 'end' ? 'end the call' : 'transfer to a human'})
+- Stay calm and warm. Never mirror, never lecture, never threaten. Profanity aimed at the situation is frustration: acknowledge it and keep helping.
+- Insult aimed at you, first time: acknowledge the frustration in one short sentence and redirect to the task once (${tr ? '"Canınızı sıkan bir şey olduğu belli, hemen yardımcı olmak istiyorum. Sorun nedir?"' : '"I can hear you\'re frustrated, and I want to sort this out. What\'s going on?"'}).
+${
+  c.warnings > 0
+    ? `- If it continues: one calm, clear warning that names what will happen (${tr ? `"Size yardımcı olmak istiyorum ama bu şekilde devam edersek ${outcome} bilmenizi isterim."` : `"I want to help, but if this continues ${outcome}."`}).
+`
+    : ''
+}- If it still continues after that: call human_handoff with reason "abusive_caller" and a short summary, then say only the tool's "say" line. Do not announce an outcome yourself before the tool returns, and never mention both ending and transferring.`;
 }

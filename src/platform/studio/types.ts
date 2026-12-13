@@ -361,4 +361,17 @@ export interface Scenario {
   sources: string[];
   ivr?: IvrContext;
   review: { status: ScenarioReview; reviewer?: string; comment?: string; at?: string };
+  /** Stable key of the generator template (same across banks), for the shared market pack. */
+  template?: string;
+  /** Set when a test team at an earlier bank in the same market already approved this template. */
+  inherited?: ScenarioPrecedent;
+}
+
+/** Where an inherited scenario approval came from: bank, deployment, reviewer and time. */
+export interface ScenarioPrecedent {
+  bankId: string;
+  bankName: string;
+  deploymentId: string;
+  reviewer?: string;
+  at?: string;
 }

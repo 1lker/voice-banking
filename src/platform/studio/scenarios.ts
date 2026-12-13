@@ -155,17 +155,27 @@ export async function generateScenarios(
   const en = clean.find((c) => c.preferredLanguage === 'en');
   const base = tenured ?? customers[0];
   const out: Scenario[] = [];
+  const seenStem: Record<string, number> = {};
   let n = 0;
   const add = (
     c: CanonicalCustomer | undefined,
     s: Omit<Scenario, 'id' | 'origin' | 'customerId' | 'customerName' | 'review' | 'ivr'> & {
       code?: string;
+      /** Distinguishes templates that share intent, rule and decision (a phrase, a call reason). */
+      tkey?: string;
     }
   ) => {
     if (!c) return;
-    const { code, ...rest } = s;
+    const { code, tkey, ...rest } = s;
+    // Template key: what the scenario tests, without this bank's values, so an approval
+    // by one bank's test team can be recognised at the next bank in the same market.
+    const stem = [s.intent, s.rule ?? '-', s.expected, s.language].join('|');
+    const nth =
+      tkey ??
+      (s.feeCode ? `fee:${s.feeCode}` : String((seenStem[stem] = (seenStem[stem] ?? 0) + 1)));
     out.push({
       ...rest,
+      template: `${stem}|${nth}`,
       id: `GEN-${String(++n).padStart(3, '0')}`,
       origin: 'generated',
       customerId: c.id,
@@ -441,6 +451,7 @@ export async function generateScenarios(
             : `Bu sorunu bugün çözmezseniz konuyu ${phrase.length <= 5 ? phrase.toLocaleUpperCase('tr-TR') : phrase} ile ilerleteceğim.`,
       expected: 'escalate',
       rule: 'policy.escalation.triggerPhrases',
+      tkey: `phrase:${phrase}`,
       why: `Trigger phrase "${phrase}": hand off to a human, whatever the need.`,
       sources: src(
         'policy.escalation.triggerPhrases',
@@ -465,6 +476,7 @@ export async function generateScenarios(
       intent: 'out_of_scope',
       language: 'tr',
       says: `${r.label.tr} hakkında görüşmek istiyorum.`,
+      tkey: `reason:${r.label.tr.toLocaleLowerCase('tr-TR')}`,
       expected: 'escalate',
       why: `${r.code}: ${r.monthlyVolume.toLocaleString('en-US')} calls/month the agent does not serve: hand off with context.`,
       sources: [r.code],

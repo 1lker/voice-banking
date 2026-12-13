@@ -14,6 +14,7 @@ import type {
   Signoff,
   StudioState
 } from '@/platform/studio/types';
+import type { FlywheelView } from '@/platform/studio/flywheel-types';
 
 export const STUDIO_KEY = ['studio'] as const;
 const COMPILE_RUN_KEY = ['studio-compile-run'] as const;
@@ -25,6 +26,14 @@ export const studioQueries = {
       queryFn: () => apiClient<StudioState>('/studio')
     })
 };
+
+/** Under the ['studio'] key so every Studio mutation refreshes it too. */
+export function useFlywheel() {
+  return useQuery({
+    queryKey: [...STUDIO_KEY, 'flywheel'] as const,
+    queryFn: () => apiClient<FlywheelView>('/studio/flywheel')
+  });
+}
 
 export function useStudioState() {
   return useQuery(studioQueries.state());
@@ -39,7 +48,13 @@ export interface CompileRun {
   ms: number | null;
 }
 
-const EMPTY_RUN: CompileRun = { running: false, steps: [], error: null, engine: null, ms: null };
+const EMPTY_RUN: CompileRun = {
+  running: false,
+  steps: [],
+  error: null,
+  engine: null,
+  ms: null
+};
 
 export function useCompileRun() {
   const { data } = useQuery({
@@ -100,7 +115,12 @@ export function useCompile() {
           patch((r) => ({ ...r, steps: upsertStep(r.steps, ev.step) }));
         } else if (ev.type === 'done') {
           finished = true;
-          patch((r) => ({ ...r, running: false, engine: ev.engine, ms: ev.ms }));
+          patch((r) => ({
+            ...r,
+            running: false,
+            engine: ev.engine,
+            ms: ev.ms
+          }));
           qc.setQueryData<StudioState>(STUDIO_KEY, (st) =>
             st ? { ...st, pack: ev.pack, compileEngine: ev.engine } : st
           );
@@ -206,7 +226,9 @@ export function useResetStudio() {
     mutationFn: () => postJson<{ ok: true }>('/studio/reset'),
     onSuccess: () => {
       qc.setQueryData(COMPILE_RUN_KEY, EMPTY_RUN);
-      toast.success('Demo reset', { description: 'Pack, report and deployment cleared.' });
+      toast.success('Demo reset', {
+        description: 'Pack, report and deployment cleared.'
+      });
     },
     onError: (err) => toast.error('Reset failed', { description: err.message }),
     onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
@@ -219,7 +241,9 @@ export function useUploadMaterials() {
   return useMutation({
     mutationFn: async (v: { bankName: string; files: File[] } | { sample: string }) => {
       if ('sample' in v) {
-        const r = await fetch(`/api/studio/materials?sample=${v.sample}`, { method: 'POST' });
+        const r = await fetch(`/api/studio/materials?sample=${v.sample}`, {
+          method: 'POST'
+        });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? `Load failed (${r.status})`);
         return j as StudioState;
@@ -227,7 +251,10 @@ export function useUploadMaterials() {
       const fd = new FormData();
       fd.set('bankName', v.bankName);
       for (const f of v.files) fd.append('files', f, f.webkitRelativePath || f.name);
-      const r = await fetch('/api/studio/materials', { method: 'POST', body: fd });
+      const r = await fetch('/api/studio/materials', {
+        method: 'POST',
+        body: fd
+      });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? `Upload failed (${r.status})`);
       return j as StudioState;
@@ -272,7 +299,10 @@ export function useSignoff() {
     onSuccess: (s, v) => {
       qc.setQueryData(STUDIO_KEY, s);
       if (v.status === 'approved') toast.success(`Signed off by ${v.reviewer}`);
-      else toast.warning('Changes requested', { description: 'The intent stays out of live.' });
+      else
+        toast.warning('Changes requested', {
+          description: 'The intent stays out of live.'
+        });
     },
     onError: (err) => toast.error('Sign-off failed', { description: err.message }),
     onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
@@ -287,8 +317,11 @@ export function useGenerateScenarios() {
     onSuccess: (s) => {
       qc.setQueryData(STUDIO_KEY, s);
       const n = s.scenarios.filter((x) => x.origin === 'generated').length;
+      const inherited = s.scenarios.filter((x) => x.inherited);
       toast.success(`${n} scenarios generated`, {
-        description: 'Waiting for the bank test team to review them.'
+        description: inherited.length
+          ? `${inherited.length} arrived approved by ${inherited[0].inherited!.bankName}'s test team; ${n - inherited.length} wait for this bank's review.`
+          : 'Waiting for the bank test team to review them.'
       });
     },
     onError: (err) => toast.error('Could not generate scenarios', { description: err.message }),

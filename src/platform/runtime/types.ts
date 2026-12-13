@@ -164,6 +164,8 @@ export interface ConfirmationCard {
   title: string;
   lines: { label: string; value: string }[];
   readback: string;
+  /** The read-back as it should be SPOKEN (digits as words). The screen shows `readback`. */
+  spoken?: string;
 }
 
 export interface PendingAction {

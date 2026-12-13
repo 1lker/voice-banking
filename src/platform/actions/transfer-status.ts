@@ -16,6 +16,26 @@ const P = z.object({
     .describe('Recipient or sender name the customer mentioned')
 });
 
+const RAIL_WORDS: [RegExp, z.infer<typeof P>['rail']][] = [
+  [/\bwires?\b|\bwired\b/i, 'WIRE'],
+  [/\bzelle\b/i, 'ZELLE'],
+  [/\bach\b/i, 'ACH'],
+  [/\bswift\b/i, 'SWIFT'],
+  [/\bfast\b/i, 'FAST'],
+  [/\beft\b/i, 'EFT'],
+  [/havale/i, 'HAVALE']
+];
+
+/** The rail the customer named most recently, if exactly one kind was named in that utterance. */
+function railSaid(utterances: string[]) {
+  for (const u of [...utterances].reverse()) {
+    const hits = RAIL_WORDS.filter(([re]) => re.test(u)).map(([, r]) => r);
+    if (hits.length === 1) return hits[0];
+    if (hits.length > 1) return undefined;
+  }
+  return undefined;
+}
+
 export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
   name: 'get_transfer_status',
   intent: 'transfer_status',
@@ -40,8 +60,10 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
       list = list.filter((x) =>
         x.counterparty.toLowerCase().includes(p.counterparty_hint!.toLowerCase())
       );
-    // A filter that matches nothing must not hide the customer's transfers: fall back to the full list.
-    if (p.rail && list.some((x) => x.rail === p.rail)) list = list.filter((x) => x.rail === p.rail);
+    // The kind of transfer is read from the customer's own words in code, so it does not depend on the
+    // model passing `rail`. A filter that matches nothing must not hide transfers: fall back to the list.
+    const rail = p.rail ?? railSaid(ctx.utterances);
+    if (rail && list.some((x) => x.rail === rail)) list = list.filter((x) => x.rail === rail);
     const tz = bankTimeZone(ctx.bank.country);
     const names = list.map((x) => x.counterparty).join(', ');
     return {

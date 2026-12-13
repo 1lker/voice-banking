@@ -191,8 +191,11 @@ export const SCENARIOS: Scenario[] = [
     title: 'Small unrecognised charge: back-office agent credits and resolves',
     async run(bankId) {
       const c = await openCall(bankId);
+      const accts = await c.adapter.listAccounts(c.call.customerId);
+      const raw = (await Promise.all(accts.map((a) => c.adapter.listTransactions(a.id)))).flat();
+      const susId = raw.find((t) => /\*/.test(t.merchant))?.id;
       const bal = await c.tool('get_balance_spending', {});
-      const sus = bal.recentTransactions.find((t: any) => /\*/.test(t.merchant));
+      const sus = bal.recentTransactions.find((t: any) => t.id === susId);
       check(sus, 'seed needs a suspicious charge');
       const r = await c.tool('dispute_charge', {
         transaction_id: sus.id,

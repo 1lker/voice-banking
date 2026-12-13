@@ -67,6 +67,14 @@ export const SAMPLES = [
     reviewed: true
   },
   {
+    id: 'chase',
+    dir: 'samples/chase',
+    name: 'Chase',
+    logo: '/banks/chase/logo.svg',
+    note: 'US bank: public documents + bank-provided sources, no transcripts',
+    reviewed: true
+  },
+  {
     id: 'kapadokya',
     dir: 'kapadokya',
     name: 'Kapadokya Katılım',

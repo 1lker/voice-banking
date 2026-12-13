@@ -32,6 +32,8 @@ export interface AgentTurn {
   /** Platform tool time in this turn, ms. */
   toolMs: number;
   ended: boolean;
+  /** The turn in order: what the agent said in each model response, then the tools that response called. */
+  segments: { text: string; tools: ToolStep[] }[];
 }
 
 export const toolStatus = (r: any) =>
@@ -289,6 +291,7 @@ export async function openAgent(
     let elapsed = 0;
     let toolMs = 0;
     let corrected = false;
+    const segments: { text: string; tools: ToolStep[] }[] = [];
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const t0 = Date.now();
       const r = await t.respond();
@@ -297,6 +300,8 @@ export async function openAgent(
       elapsed += Date.now() - t0;
       if (r.audio.length) audio.push(r.audio);
       let correction: string | undefined;
+      const seg = { text: r.transcript ?? '', tools: [] as ToolStep[] };
+      segments.push(seg);
       if (r.transcript) {
         transcript += (transcript ? ' ' : '') + r.transcript;
         correction = addTranscript(call.id, 'agent', r.transcript).correction;
@@ -336,6 +341,7 @@ export async function openAgent(
           else ended = true;
         }
         steps.push({ name: fc.name, args: fc.args, result });
+        seg.tools.push({ name: fc.name, args: fc.args, result });
         outs.push({
           id: fc.id,
           name: fc.name,
@@ -348,6 +354,7 @@ export async function openAgent(
       // (the live clients hang up in code the same way).
       if (closing) {
         const last = await t.respond();
+        segments.push({ text: last.transcript ?? '', tools: [] });
         if (last.audio.length) audio.push(last.audio);
         if (last.transcript) {
           transcript += (transcript ? ' ' : '') + last.transcript;
@@ -364,7 +371,8 @@ export async function openAgent(
       tools: steps,
       firstAudioMs,
       toolMs,
-      ended
+      ended,
+      segments
     };
   }
 

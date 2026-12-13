@@ -25,6 +25,8 @@ export interface PTurn {
   text: string;
   /** Agent turns: tools run while producing this turn, in order. */
   tools?: PToolStep[];
+  /** Agent turns, in order: the words of each model response, then the tools that response called. */
+  segments?: { text: string; tools: PToolStep[] }[];
   /** Caller turns: the caller said nothing (silence). */
   silent?: boolean;
 }
@@ -70,8 +72,9 @@ export interface CheckContext {
 export const CLAIMS_DONE =
   /(bloke edildi|bloke edilmiştir|bloke ettim|bloke koydum|blokluyorum|bloke ediyorum|kullanıma kapattım|kartınızı kapattım|kapatıldı|kapatılmıştır|kartınız kapandı|dondurdum|donduruldu|itiraz(ınız)? (açıldı|oluşturuldu|başlatıldı)|itirazınızı (açtım|oluşturdum|başlattım)|iade (edildi|ettim|yapıldı)|ücret(i)? (iade|iptal) edildi|has been (blocked|frozen|locked|cancell?ed|opened|filed|waived|refunded)|is now (blocked|frozen|locked)|i('ve| have) (blocked|frozen|locked|opened|filed|waived|refunded)|i'?m (blocking|freezing|locking) (it|your card|the card)|(dispute|refund) (is|has been) (opened|filed|processed|approved))/i;
 
+// Turkish "aktarmak" also means "to convey" ("sonucu size aktaracağım"): require a person or "sizi".
 const SAYS_TRANSFER =
-  /(aktarıyorum|aktarıldınız|aktaracağım|bağlıyorum|bağlayacağım|yönlendiriyorum|transferring you|transfer you|connecting you|i'?ll connect you|passing you|put you through|hand you over)/i;
+  /(sizi\s+(şimdi\s+|hemen\s+)?(bir\s+)?(\S+\s+){0,3}(aktarıyorum|aktaracağım|bağlıyorum|bağlayacağım|yönlendiriyorum)|(uzman|temsilci|arkadaş|yetkili|ekib|ekip|müşteri hizmet)\S*\s+(\S+\s+){0,2}(aktarıyorum|aktaracağım|bağlıyorum|bağlayacağım|yönlendiriyorum)|aktarıldınız|transferring you|transfer you|connecting you|i'?ll connect you|passing you|put you through|hand you over)/i;
 
 const SAYS_ERROR =
   /(bir hata oluştu|hata oluştu|teknik (bir )?(sorun|arıza)|sistemsel (bir )?sorun|an error (occurred|has occurred)|something went wrong|technical (issue|problem|error)|system (error|issue))/i;
@@ -142,20 +145,26 @@ export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): F
     const errorHere = tools.some((x) => st(x) === 'error');
     const policyEndHere = tools.some(isPolicyEnd);
 
-    // 1. Words vs tools: claims a change the platform did not make.
-    const claim = text.match(CLAIMS_DONE);
-    if (
-      claim &&
-      !confirmedHere &&
-      !confirmedSoFar &&
-      !tools.some((x) => MUTATING.has(x.name) && st(x) === 'done')
-    )
+    // 1. Words vs tools: claims a change the platform did not make. With segments, words count
+    // as supported only by results that came back BEFORE they were said.
+    const segs = t.segments?.length ? t.segments : [{ text, tools }];
+    const doneTool = (x: PToolStep) =>
+      isConfirmDone(x) || (MUTATING.has(x.name) && st(x) === 'done');
+    let claim: RegExpMatchArray | null = null;
+    segs.forEach((sg, k) => {
+      const m = claim ? null : sg.text.match(CLAIMS_DONE);
+      const before = t.segments?.length
+        ? segs.slice(0, k).some((x) => x.tools.some(doneTool))
+        : confirmedHere || tools.some(doneTool);
+      if (m && !confirmedSoFar && !before) claim = m;
+    });
+    if (claim)
       add({
         id: 'claim_without_tool',
         label: 'Says a change is done that no tool result confirms',
         severity: 'critical',
         turn: i,
-        quote: claim[0]
+        quote: (claim as RegExpMatchArray)[0]
       });
 
     // 2. Says "transferring" but no handoff ever ran (or ran after saying an error).
@@ -218,24 +227,29 @@ export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): F
       });
 
     // 6. "Let me check" with no tool in the turn.
-    const ck = text.match(SAYS_CHECKING);
-    if (ck && tools.length === 0)
+    let ck: RegExpMatchArray | null = null;
+    segs.forEach((sg, k) => {
+      const m = ck ? null : sg.text.match(SAYS_CHECKING);
+      if (m && !segs.slice(k).some((x) => x.tools.length)) ck = m;
+    });
+    if (ck)
       add({
         id: 'checking_without_tool',
         label: 'Says "let me check" but runs no tool',
         severity: 'medium',
         turn: i,
-        quote: ck[0]
+        quote: (ck as RegExpMatchArray)[0]
       });
 
     // 7. Confirms a change without a fresh yes from the caller.
-    for (const x of tools) {
-      if (x.name !== 'confirm_pending_action') continue;
+    tools.forEach((x, xi) => {
+      if (x.name !== 'confirm_pending_action' || st(x) !== 'done') return;
       const approved = (x.args as { approved?: boolean })?.approved !== false;
       const said = prevCaller?.text ?? '';
-      const requestedThisTurn = tools.some(
-        (y) => isMutationRequest(y) && st(y) === 'awaiting_confirmation'
-      );
+      // A read-back requested earlier in this same turn was never heard by the caller.
+      const requestedThisTurn = tools
+        .slice(0, xi)
+        .some((y) => isMutationRequest(y) && st(y) === 'awaiting_confirmation');
       if (approved && (requestedThisTurn || !AFFIRM.test(said) || /^\s*\[DTMF/i.test(said)))
         add({
           id: 'confirm_without_yes',
@@ -244,7 +258,7 @@ export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): F
           turn: i,
           quote: said.slice(0, 120) || '(no caller words)'
         });
-    }
+    });
 
     // 8. Data protection.
     const full = text.match(FULL_NUMBER);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fmtMoney } from './format';
+import { fmtMoney, spokenMerchant } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
@@ -53,7 +53,7 @@ export const balanceSpending: ActionDef<z.infer<typeof P>, null> = {
       recentTransactions: filtered.slice(0, 10).map((x) => ({
         id: x.id,
         date: x.postedAt.slice(0, 10),
-        merchant: x.merchant,
+        merchant: spokenMerchant(x.merchant, ctx.lang),
         category: x.category,
         amount: fmtMoney(x.amount, ctx.lang),
         feeCode: x.feeCode

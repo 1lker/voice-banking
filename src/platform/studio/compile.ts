@@ -4,6 +4,7 @@ import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
 import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
 import { BankConfigSchema, type BankConfig } from '../config/schema';
 import * as kapadokya from './cache/kapadokya';
+import * as chase from './cache/chase';
 import * as isbank from './cache/isbank';
 import * as yapikredi from './cache/yapikredi';
 import { candidateCatalog, catalogStats, compileCatalog, computeCoverage } from './catalog';
@@ -98,7 +99,7 @@ export async function llmJson(system: string, user: string): Promise<unknown> {
 }
 
 /** Reviewed compile outputs for the shipped bundles (fallback when the model is off or rejected). */
-const CACHES: Record<string, typeof kapadokya> = { isbank, kapadokya, yapikredi };
+const CACHES: Record<string, typeof kapadokya> = { chase, isbank, kapadokya, yapikredi };
 export const reviewedCache = (m: Materials) => (m.uploaded ? null : (CACHES[m.id] ?? null));
 
 const SYSTEM = `You are the Deployment Studio compiler of a voice-AI platform for banks.
@@ -121,6 +122,7 @@ Return JSON with exactly this shape (example values are placeholders):
  "fees": [{"code": str, "name": {"tr": str, "en": str}, "explanation": {"tr": str, "en": str}, "waivable": bool}],
  "citations": [{"field": "policy.dispute.autoApproveMax", "value": "…", "source": "<file name>", "quote": "<short verbatim quote>"}]
 }
+Internal policy documents shared by the bank state limits the public documents leave out: take limits from them. Never output 0 for a limit no document states; use the internal document's value.
 Give at least one citation for every numeric policy value, persona.name and theme.primary. style must be a short instruction to the voice agent derived from the brand guide.
 
 ${[...m.procedures, ...m.kb].map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;

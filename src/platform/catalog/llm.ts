@@ -194,6 +194,7 @@ export async function judgeJson(system: string, user: string, timeoutMs: number)
         if ((e as { status?: number }).status !== 400 || noThink.has(model)) throw e;
         noThink.add(model);
         j = await call(`models/${model}:generateContent`, req(false), timeoutMs);
+        state.lastError = undefined;
       }
       const text = (
         (j.candidates?.[0]?.content?.parts ?? []) as { text?: string; thought?: boolean }[]

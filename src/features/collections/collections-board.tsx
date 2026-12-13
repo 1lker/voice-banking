@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyPanel } from '@/components/empty-panel';
 import { Icons } from '@/components/icons';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import type { Delinquency, Disposition } from '@/platform/domain/types';
@@ -240,9 +241,11 @@ export function CollectionsBoard() {
                       ))}
                     </ul>
                     {rawFor === c.customerId && (
-                      <pre className='bg-muted mt-3 max-h-72 overflow-auto rounded p-2 text-[11px]'>
-                        {JSON.stringify(board.raw[c.customerId], null, 2)}
-                      </pre>
+                      <CodeView
+                        lang='json'
+                        text={JSON.stringify(board.raw[c.customerId] ?? null)}
+                        className='mt-3 max-h-72'
+                      />
                     )}
                   </div>
                 ))}

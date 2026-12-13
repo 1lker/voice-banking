@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Icons } from '@/components/icons';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { tenantOrigin, useBanks, type BankSummary } from '@/features/platform/use-platform';
 import { useEffect, useRef, useState } from 'react';
@@ -29,16 +30,7 @@ interface Detail {
 const FLAG: Record<string, string> = { TR: '🇹🇷', US: '🇺🇸' };
 
 function Code({ children, className }: { children: string; className?: string }) {
-  return (
-    <pre
-      className={cn(
-        'bg-muted max-h-[480px] overflow-auto rounded-md p-3 text-[11px] leading-relaxed',
-        className
-      )}
-    >
-      {children}
-    </pre>
-  );
+  return <CodeView text={children} className={cn('max-h-[480px]', className)} />;
 }
 
 const STEPS = [

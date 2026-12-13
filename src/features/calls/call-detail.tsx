@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { useEvents } from '@/features/platform/use-platform';
 import type { AuditEvent, CallRecord, PolicyRuleResult } from '@/platform/runtime/types';
@@ -352,9 +353,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                 {r.result !== undefined && (
                   <details className='mt-1'>
                     <summary className='text-muted-foreground cursor-pointer'>result</summary>
-                    <pre className='overflow-x-auto whitespace-pre-wrap'>
-                      {JSON.stringify(r.result, null, 2)}
-                    </pre>
+                    <CodeView
+                      lang='json'
+                      lineNumbers={false}
+                      text={JSON.stringify(r.result)}
+                      className='mt-1 max-h-72'
+                    />
                   </details>
                 )}
               </div>
@@ -383,9 +387,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                     </span>{' '}
                     [{e.source}] {e.type}
                   </summary>
-                  <pre className='overflow-x-auto whitespace-pre-wrap'>
-                    {JSON.stringify(e.data, null, 2)}
-                  </pre>
+                  <CodeView
+                    lang='json'
+                    lineNumbers={false}
+                    text={JSON.stringify(e.data ?? null)}
+                    className='my-1 max-h-72'
+                  />
                 </details>
               ))}
             </div>

@@ -7,6 +7,7 @@ import { FALLBACK_TINT, toCallBank, type BankApiShape } from '@/features/call/li
 import type { CallBank, CallLang } from '@/features/call/lib/types';
 import { useAgentSession, type VoiceProvider } from '@/platform/voice/use-agent-session';
 import { KIOSK_JOBS, tellerRequest, type KioskCustomer } from './kiosk-copy';
+import { pickUtterance, screenItems } from './screen-items';
 
 type Step = 'welcome' | 'session' | 'teller' | 'done';
 
@@ -161,6 +162,18 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
       setAnswering(false);
     }
   };
+
+  // Records from the latest lookup go on the screen; several of them become a touch choice.
+  const items = useMemo(() => {
+    const last = [...v.toolEvents].reverse().find((e) => e.result !== undefined);
+    return last ? screenItems(last.result, lang) : [];
+  }, [v.toolEvents, lang]);
+  // What the agent handed to the human queue with the transfer.
+  const tellerBrief = useMemo(() => {
+    const h = [...v.toolEvents].reverse().find((e) => e.name === 'human_handoff');
+    const s = (h?.args as { summary?: unknown } | undefined)?.summary;
+    return typeof s === 'string' && s.trim() ? s.trim() : null;
+  }, [v.toolEvents]);
 
   const lines = v.transcript.filter((l) => l.role !== 'system' && l.text.trim());
   const agentLine = [...lines].reverse().find((l) => l.role === 'agent')?.text;
@@ -355,6 +368,35 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                       {userLine}
                     </p>
                   ) : null}
+                  {items.length > 0 ? (
+                    <div className='animate-in fade-in slide-in-from-bottom-2 grid gap-3 duration-300 sm:grid-cols-2'>
+                      {items.map((it) => (
+                        <button
+                          key={it.position}
+                          type='button'
+                          disabled={!live || items.length < 2}
+                          onClick={() => v.sendText(pickUtterance(it.position, lang))}
+                          className='rounded-2xl bg-white p-5 text-left text-black transition enabled:hover:bg-white/90 enabled:active:scale-[0.98]'
+                        >
+                          <dl className='space-y-1.5'>
+                            {it.fields.map((f, n) => (
+                              <div key={f.label} className='flex justify-between gap-4'>
+                                <dt className='text-sm text-black/55'>{f.label}</dt>
+                                <dd
+                                  className={`text-right ${n === 0 ? 'text-lg font-semibold' : 'font-mono text-sm font-medium'}`}
+                                >
+                                  {f.value}
+                                </dd>
+                              </div>
+                            ))}
+                          </dl>
+                          {items.length > 1 ? (
+                            <p className='mt-3 text-sm font-semibold'>Tap to choose this one</p>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -428,7 +470,14 @@ function Kiosk({ bank, initialLang }: { bank: KioskBank; initialLang: CallLang }
                 <dd className='text-right font-semibold'>Your request and the full transcript</dd>
               </div>
             </dl>
-            {agentLine ? (
+            {tellerBrief ? (
+              <div className='mt-4 rounded-2xl bg-black/5 p-4'>
+                <p className='text-sm font-semibold tracking-wide text-black/55 uppercase'>
+                  Summary handed to the teller
+                </p>
+                <p className='mt-1 text-lg'>{tellerBrief}</p>
+              </div>
+            ) : agentLine ? (
               <p className='mt-4 text-base text-black/60 italic'>“{agentLine}”</p>
             ) : null}
           </div>

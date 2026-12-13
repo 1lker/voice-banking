@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
-import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PersonaEvals } from './persona-evals';
 import { VoiceEvals } from './voice-evals';
 
@@ -18,6 +18,33 @@ interface R {
   ms: number;
   error?: string;
 }
+
+interface Run {
+  id: string;
+  trigger: 'manual' | 'deploy' | 'scheduled' | 'pack-change' | 'gate';
+  at: string;
+  ms: number;
+  passed: number;
+  total: number;
+  version?: string;
+  detail?: R[];
+}
+
+const TRIGGER: Record<Run['trigger'], string> = {
+  manual: 'run by hand',
+  deploy: 'after deploy',
+  scheduled: 'scheduled',
+  'pack-change': 'after a pack change',
+  gate: 'release gate'
+};
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 
 /** The eval pyramid, cheap to expensive. Every layer reports per intent into the go-live gate. */
 const LAYERS_OF_QUALITY = [
@@ -45,17 +72,23 @@ const LAYERS_OF_QUALITY = [
 
 export function EvalsView() {
   const { data } = useBanks();
-  const [results, setResults] = useState<R[] | null>(null);
-  const [ms, setMs] = useState(0);
-  const [busy, setBusy] = useState(false);
-
-  const run = async () => {
-    setBusy(true);
-    const r = await (await fetch('/api/evals', { method: 'POST' })).json();
-    setResults(r.results);
-    setMs(r.ms);
-    setBusy(false);
-  };
+  const qc = useQueryClient();
+  // Every real run of the suite (by hand, after each deploy, after pack changes), newest first.
+  const { data: history } = useQuery({
+    queryKey: ['evals', 'suite-runs'],
+    queryFn: async () => ((await (await fetch('/api/evals')).json()) as { runs: Run[] }).runs ?? []
+  });
+  const mutation = useMutation({
+    mutationFn: async () => (await fetch('/api/evals', { method: 'POST' })).json(),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['evals', 'suite-runs'] })
+  });
+  const busy = mutation.isPending;
+  const run = () => mutation.mutate();
+  const latest = history?.[0];
+  const results: R[] | null = mutation.data?.results ?? latest?.detail ?? null;
+  const ms: number = mutation.data?.ms ?? latest?.ms ?? 0;
+  const ranAt: string | undefined = mutation.data?.run?.at ?? latest?.at;
+  const ranBy = mutation.data?.run?.trigger ?? latest?.trigger;
 
   const banks = data?.banks ?? [];
   const scenarios = results ? [...new Map(results.map((r) => [r.scenario, r])).values()] : [];
@@ -81,6 +114,13 @@ export function EvalsView() {
             <CardDescription>
               Each scenario runs in a fresh, isolated copy of the bank’s core. Live demo state is
               not touched.
+              {ranAt && (
+                <>
+                  {' '}
+                  Showing the run of {when(ranAt)}
+                  {ranBy ? ` (${TRIGGER[ranBy as Run['trigger']] ?? ranBy})` : ''}.
+                </>
+              )}
             </CardDescription>
           </div>
           <div className='flex items-center gap-3'>
@@ -105,10 +145,27 @@ export function EvalsView() {
           </div>
         </CardHeader>
         <CardContent>
+          {history && history.length > 1 && (
+            <div className='mb-4 flex flex-wrap items-center gap-1.5 text-xs'>
+              <span className='text-muted-foreground mr-1'>Last {history.length} runs:</span>
+              {history.map((h) => (
+                <span
+                  key={h.id}
+                  title={`${when(h.at)} · ${TRIGGER[h.trigger] ?? h.trigger} · ${h.passed}/${h.total} · ${h.ms} ms`}
+                  className={cn(
+                    'rounded border px-1.5 py-0.5 tabular-nums',
+                    h.passed === h.total ? 'text-call-accept-pressed' : 'text-destructive'
+                  )}
+                >
+                  {h.passed}/{h.total}
+                </span>
+              ))}
+            </div>
+          )}
           {!results ? (
             <p className='text-muted-foreground text-sm'>
-              Press run. Same scenarios, every bank: that is how one solution scales to many banks
-              without re-testing by hand.
+              No run recorded yet. Press run: same scenarios, every bank. The suite also runs by
+              itself after every deploy and every pack change, and each run is kept here.
             </p>
           ) : (
             <table className='w-full text-sm'>

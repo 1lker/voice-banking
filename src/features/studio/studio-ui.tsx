@@ -35,14 +35,23 @@ export type Tone = keyof typeof tone;
 export function ToneBadge({
   t,
   className,
-  children
+  children,
+  title
 }: {
   t: Tone;
   className?: string;
   children: React.ReactNode;
+  /** Hover text that explains the status */
+  title?: string;
 }) {
+  // Status labels, not chips: squarer corners and a default cursor so they don't read as
+  // buttons or filters (pill-shaped outlined badges looked clickable in the QA click-through).
   return (
-    <Badge variant='outline' className={cn(tone[t].badge, className)}>
+    <Badge
+      variant='outline'
+      title={title}
+      className={cn('cursor-default rounded-md select-none', tone[t].badge, className)}
+    >
       {children}
     </Badge>
   );

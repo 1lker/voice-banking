@@ -44,6 +44,9 @@ const JOB_STYLE: Record<OutboundJob['status'], string> = {
   blocked: 'bg-red-500/15 text-red-600'
 };
 
+/** Core product names in the bank's own language, shown in English on the console. */
+const PRODUCT_EN: Record<string, string> = { 'Kredi Kartı': 'Credit card' };
+
 const GOOD = new Set(['PROMISE_TO_PAY', 'PAYMENT_PLAN', 'ALREADY_PAID']);
 
 const money = (m: { amount: number; currency: string }) =>
@@ -74,7 +77,8 @@ export function CollectionsBoard() {
   const [rawFor, setRawFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const q = new URLSearchParams({ bankId: current, lang, ...(clock ? { at: clock } : {}) });
+    // The console is in English; the call language only affects the call itself.
+    const q = new URLSearchParams({ bankId: current, lang: 'en', ...(clock ? { at: clock } : {}) });
     const r = await fetch(`/api/collections?${q}`, { cache: 'no-store' });
     const d = await r.json();
     if (!r.ok) {
@@ -84,7 +88,7 @@ export function CollectionsBoard() {
       setError(null);
       setBoard(d as Board);
     }
-  }, [current, lang, clock]);
+  }, [current, clock]);
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -205,7 +209,7 @@ export function CollectionsBoard() {
                           </span>
                         </div>
                         <div className='text-muted-foreground text-sm'>
-                          {c.product} •••• {c.cardLast4} · past due{' '}
+                          {PRODUCT_EN[c.product] ?? c.product} •••• {c.cardLast4} · past due{' '}
                           <span className='text-foreground font-medium'>{money(c.overdue)}</span> ·{' '}
                           {c.daysPastDue} days · balance {money(c.totalBalance)}
                         </div>

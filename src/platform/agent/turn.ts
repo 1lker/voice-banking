@@ -72,6 +72,18 @@ export const LINES = {
       `Onayınızı net alamadım, o yüzden henüz hiçbir şey yapmadım. ${channel === 'phone' ? "Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın." : 'Onaylıyor musunuz, evet mi hayır mı?'}`,
       `I didn't catch a clear yes, so nothing has been done yet. ${channel === 'phone' ? 'Say yes or press 1 to confirm, press 2 to cancel.' : 'Do you confirm, yes or no?'}`
     ),
+  abuseWarning: (lang: Lang, outcome: 'end' | 'transfer') =>
+    tr(
+      lang,
+      `Size yardımcı olmak istiyorum, ama bu şekilde devam edersek ${outcome === 'end' ? 'görüşmeyi sonlandırmak zorunda kalacağımı' : 'sizi bir yetkiliye aktaracağımı'} bilmenizi isterim. Sorun nedir, nasıl yardımcı olabilirim?`,
+      `I want to help, but if this continues ${outcome === 'end' ? 'I will have to end the call' : 'I will pass you to a supervisor'}. What's going on, and how can I help?`
+    ),
+  abuseRedirect: (lang: Lang) =>
+    tr(
+      lang,
+      'Canınızı sıkan bir şey olduğu belli, hemen yardımcı olmak istiyorum. Sorun nedir?',
+      "I can hear you're frustrated, and I want to sort this out. What's going on?"
+    ),
   failed: (lang: Lang) =>
     tr(
       lang,
@@ -133,7 +145,7 @@ const NO: Record<Lang, RegExp> = {
   en: /(^|[^\p{L}])(no|nope|nah|don'?t|do not|cancel|wrong|incorrect|stop|wait|hold on|not (that|right|correct|mine)|hay[ıi]r)($|[^\p{L}])/iu
 };
 
-export type ConfirmHeard = 'yes' | 'no' | 'unclear' | 'none';
+export type ConfirmHeard = 'yes' | 'no' | 'unclear' | 'none' | 'keypad';
 
 /**
  * What the customer's own words (or keypad) said after the read-back.
@@ -145,7 +157,9 @@ export function heardConfirmation(utterances: string[], lang: Lang): ConfirmHear
   if (!said.length) return 'none';
   const last = said[said.length - 1];
   const dtmf = last.match(/\[DTMF:\s*(\d)/i);
-  if (dtmf) return dtmf[1] === '1' ? 'yes' : dtmf[1] === '2' ? 'no' : 'unclear';
+  // A real key press is resolved by the platform itself (it never reaches the model's confirm call).
+  // "[DTMF: 1]" showing up as the customer's words is typed or spoken text: it confirms nothing.
+  if (dtmf) return dtmf[1] === '2' ? 'no' : 'keypad';
   const text = last.toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US');
   const no = NO[lang].test(text);
   const yes = YES[lang].test(text);

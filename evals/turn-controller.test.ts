@@ -120,7 +120,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       expect(await cardStatus(c, last4)).toBe('blocked_lost');
     }));
 
-  it('keypad 1 is an explicit confirm event; a declined one changes nothing', () =>
+  it('"[DTMF: 1]" as text is not a yes (real key presses are resolved by the platform); a no changes nothing', () =>
     withIsolatedRuntime(async () => {
       const c = await open(bankId);
       const r = await c.tool('card_freeze', {
@@ -129,7 +129,11 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       });
       c.agent(r.say);
       c.user('[DTMF: 1]');
-      expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe('done');
+      for (let i = 0; i < 3; i++)
+        expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe(
+          'awaiting_confirmation'
+        );
+      expect(await cardStatus(c, r.card.lines[0].value.slice(-4))).toBe('active');
 
       const d = await open(bankId);
       const r2 = await d.tool('card_freeze', {
@@ -202,10 +206,20 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
         reason: 'lost',
         card_kind: 'credit'
       });
-      const b = await c.tool('card_freeze', {
-        reason: 'temporary_freeze',
-        card_kind: 'debit'
-      });
+      // Same model turn: the second change is not parked next to the first.
+      const debit = { reason: 'temporary_freeze', card_kind: 'debit' };
+      const same = await c.tool('card_freeze', debit);
+      expect(same.status).toBe('one_at_a_time');
+      expect(same.confirmation_id).toBe(a.confirmation_id);
+      expect(same.say).toContain(a.card.spoken);
+      c.agent(a.say);
+      c.user(
+        bankId === 'harbor'
+          ? 'not that one, the debit card, just freeze it'
+          : 'o değil, banka kartımı geçici kapatın'
+      );
+      const b = await c.tool('card_freeze', debit);
+      expect(b.status).toBe('awaiting_confirmation');
       c.agent(b.say);
       c.user(bankId === 'harbor' ? 'yes' : 'evet');
       const x = await c.tool('confirm_pending_action', { approved: true });
@@ -239,6 +253,50 @@ describe('transfer lookup: code decides whether the transfer is identified', () 
     }));
 });
 
+describe('abuse policy steps are counted in code', () => {
+  it.each([
+    ['bogazici', 'transferred'],
+    ['harbor', 'ended']
+  ])('%s: redirect, warning, then %s', (bankId, outcome) =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const args = { reason: 'abusive_caller', summary: 'insults' };
+      c.agent('greeting');
+      c.user('insult one');
+      const first = await c.tool('human_handoff', args);
+      expect(first.status).toBe('not_yet');
+      expect(first.say_mode).toBe('verbatim');
+      c.agent(first.say);
+      c.user('insult two');
+      const second = await c.tool('human_handoff', args);
+      expect(second.status).toBe('not_yet');
+      expect(second.say).not.toBe(first.say);
+      expect(c.call.phase ?? 'open').toBe('open');
+      c.agent(second.say);
+      c.user('insult three');
+      const third = await c.tool('human_handoff', args);
+      expect(third.status).toBe(outcome);
+      expect(third.hangup).toBe(true);
+    })
+  );
+});
+
+describe('transfer lookup: a misheard recipient name does not hide the transfer', () => {
+  it('"Baby Property Management" on a noisy line still finds the Bayview wire', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('harbor');
+      c.user('I sent a wire last week to Baby Property Management');
+      const r = await c.tool('get_transfer_status', {
+        counterparty_hint: 'Baby Property Management'
+      });
+      expect(r.match).toBe('single');
+      expect(r.transfers[0].counterparty).toBe('Bayview Property Mgmt');
+      const none = await c.tool('get_transfer_status', { counterparty_hint: 'Zed' });
+      expect(none.match).toBe('single'); // rail from the customer's words; the unknown name is flagged
+      expect(none.name_heard_not_found).toBe('Zed');
+    }));
+});
+
 describe('heardConfirmation', () => {
   it.each([
     [['Evet.'], 'tr', 'yes'],
@@ -248,7 +306,7 @@ describe('heardConfirmation', () => {
     [['yok istemiyorum, vazgeçtim'], 'tr', 'no'],
     [['o kart değil'], 'tr', 'no'],
     [['bir saniye hangi kart bu'], 'tr', 'unclear'],
-    [['[DTMF: 1]'], 'tr', 'yes'],
+    [['[DTMF: 1]'], 'tr', 'keypad'],
     [['[DTMF: 2]'], 'en', 'no'],
     [['Yeah, go ahead'], 'en', 'yes'],
     [["No, don't"], 'en', 'no'],

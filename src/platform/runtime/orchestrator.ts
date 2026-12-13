@@ -200,15 +200,17 @@ export async function handleToolCall(
         detail:
           heard === 'unspoken'
             ? 'the read-back has not been spoken yet'
-            : heard === 'none'
-              ? 'no customer turn after the read-back was spoken'
-              : heard === 'no'
-                ? 'customer declined after the read-back'
-                : heard === 'yes'
-                  ? 'customer said yes after the read-back'
-                  : sttSilent
-                    ? 'read-back spoken twice, transcriber silent (model heard a yes)'
-                    : 'customer answered after the read-back (model judged it a yes)'
+            : heard === 'keypad'
+              ? 'keypad text is not a spoken yes (a real key press is resolved by the platform)'
+              : heard === 'none'
+                ? 'no customer turn after the read-back was spoken'
+                : heard === 'no'
+                  ? 'customer declined after the read-back'
+                  : heard === 'yes'
+                    ? 'customer said yes after the read-back'
+                    : sttSilent
+                      ? 'read-back spoken twice, transcriber silent (model heard a yes)'
+                      : 'customer answered after the read-back (model judged it a yes)'
       };
       rec.rules = [rule];
       rec.decision = rule.passed ? 'allow' : 'confirm';
@@ -405,6 +407,55 @@ export async function handleToolCall(
       )
     });
   }
+  // Abuse policy steps are counted in code: redirect, then the bank's warnings, only then the outcome.
+  if (
+    name === 'human_handoff' &&
+    (parsed.data as { reason?: string }).reason === 'abusive_caller'
+  ) {
+    const conduct = bank.policy.conduct ?? { onAbuse: 'transfer' as const, warnings: 1 };
+    const firstUser = call.transcript.findIndex((x) => x.role === 'user');
+    const spoken =
+      firstUser === -1
+        ? 0
+        : call.transcript.slice(firstUser + 1).filter((x) => x.role === 'agent').length;
+    const needed = 1 + conduct.warnings;
+    if (spoken < needed) {
+      rec.decision = 'deny';
+      const warn = spoken >= 1 && conduct.warnings > 0;
+      emit({
+        ...base,
+        type: 'policy.decision',
+        layer: 'policy',
+        data: {
+          toolCallId,
+          name,
+          decision: 'deny',
+          rules: [
+            {
+              id: 'conduct.steps_before_outcome',
+              passed: false,
+              detail: `${spoken} of ${needed} calming turns spoken (redirect + ${conduct.warnings} warning)`
+            }
+          ],
+          reason: 'Abuse outcome needs the redirect and the warning first'
+        }
+      });
+      return finish(
+        rec,
+        started,
+        seal(
+          call.lang,
+          call.phase ?? 'open',
+          { status: 'not_yet', not_done: true },
+          {
+            say: warn
+              ? LINES.abuseWarning(call.lang, conduct.onAbuse === 'end' ? 'end' : 'transfer')
+              : LINES.abuseRedirect(call.lang)
+          }
+        )
+      );
+    }
+  }
   if (verdict.decision === 'escalate') {
     const result = (
       name === 'human_handoff' ? await action.execute(ctx, parsed.data, prep.facts) : undefined
@@ -490,6 +541,37 @@ export async function handleToolCall(
     );
   }
   if (verdict.decision === 'confirm' && prep.card) {
+    // One change at a time: while a read-back is open and the customer has not spoken since, a further
+    // change request is not parked next to it (three waivers in one model turn left three open changes
+    // and a "yes" nobody could attribute). The open read-back is returned again instead.
+    const open = [...rt().pending.values()].filter((x) => x.callId === callId).at(-1);
+    if (
+      open &&
+      !call.transcript.some((x) => x.role === 'user' && x.at >= (open.requestedAt ?? ''))
+    ) {
+      rec.decision = 'confirm';
+      return finish(
+        rec,
+        started,
+        seal(
+          call.lang,
+          'awaiting_confirmation',
+          {
+            status: 'one_at_a_time',
+            not_done: true,
+            confirmation_id: open.confirmationId,
+            detail: t(
+              call.lang,
+              'Bu yeni istek ALINMADI: önce açık olan onay sonuçlanmalı. Açık onayı oku; sonuçlanınca diğer isteği yeniden çağır.',
+              'This new request was NOT taken: the open confirmation must be settled first. Read the open one; call the other request again once it is settled.'
+            )
+          },
+          {
+            say: `${open.card.spoken ?? open.card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+          }
+        )
+      );
+    }
     // The call id rides in the confirmation id, so a fresh instance can find and restore it.
     const confirmationId = `${newId('cnf')}.${callId}`;
     const card = { id: confirmationId, ...prep.card };

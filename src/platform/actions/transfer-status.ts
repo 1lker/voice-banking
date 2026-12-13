@@ -56,10 +56,19 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
   async execute(ctx, p) {
     let list = await ctx.adapter.listTransfers(ctx.customer.id);
     if (p.reference) list = list.filter((x) => x.reference.includes(p.reference!));
-    if (p.counterparty_hint)
-      list = list.filter((x) =>
-        x.counterparty.toLowerCase().includes(p.counterparty_hint!.toLowerCase())
-      );
+    // A name heard over a noisy line ("Baby Property" for Bayview Property Mgmt) must not make the
+    // customer's transfers disappear: match on any solid word, and if nothing matches keep the list.
+    let hintMissed = false;
+    if (p.counterparty_hint) {
+      const hint = p.counterparty_hint.toLowerCase();
+      const words = hint.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4);
+      const byName = list.filter((x) => {
+        const name = x.counterparty.toLowerCase();
+        return name.includes(hint) || words.some((w) => name.includes(w));
+      });
+      if (byName.length) list = byName;
+      else hintMissed = list.length > 0;
+    }
     // The kind of transfer is read from the customer's own words in code, so it does not depend on the
     // model passing `rail`. A filter that matches nothing must not hide transfers: fall back to the list.
     const rail = p.rail ?? railSaid(ctx.utterances);
@@ -69,6 +78,16 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
     return {
       // Code decides whether the transfer is identified; the model never picks one of several on its own.
       match: list.length === 1 ? 'single' : list.length ? 'multiple' : 'none',
+      ...(hintMissed
+        ? {
+            name_heard_not_found: p.counterparty_hint,
+            name_note: t(
+              ctx.lang,
+              'Müşteriden duyulan alıcı adı kayıtlarda aynen yok (hat gürültülü olabilir). Kayıttaki alıcı adını söyle ve bunun o transfer olup olmadığını sor; "bulamadım" deme.',
+              'The recipient name heard from the customer is not in the records as such (the line may be noisy). Say the recipient name on record and ask whether that is the one; do not say you cannot find it.'
+            )
+          }
+        : {}),
       ...(list.length > 1
         ? {
             ask: t(

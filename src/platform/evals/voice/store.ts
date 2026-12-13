@@ -140,7 +140,10 @@ export function startVoiceJob(opts: {
       const picks: { sc: (typeof V2V_SCENARIOS)[number]; bankId: string }[] = [];
       // Each scenario runs on a bank native to its language when one is selected
       // (tr.* on the TR bank, en.* on the US bank): the scenarios' facts live there.
-      const native = (lang: string) => banks.some((x) => x.defaultLanguage === lang);
+      // Native = some available bank speaks this language by default (not only the selected ones),
+      // so a single-bank run of the TR bank never picks up en.* scenarios written for the US bank.
+      const all = availableBanks();
+      const native = (lang: string) => all.some((x) => x.defaultLanguage === lang);
       for (const b of banks) {
         const candidates = V2V_SCENARIOS.filter(
           (x) =>

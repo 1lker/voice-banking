@@ -292,6 +292,8 @@ async function runAgentSays(
   return withIsolatedRuntime(async () => {
     const a = await openAgent(bankId, 0, spec.lang, provider);
     base.provider = a.provider;
+    // One result per stack: agent speech differs per provider, so the id carries it.
+    base.id = `${base.id}@${a.provider}`;
     try {
       a.say(spec.ask);
       const turn = await a.turn();

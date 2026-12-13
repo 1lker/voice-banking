@@ -246,6 +246,12 @@ export function VoiceEvals() {
   const gating = conclusive.filter((c) => c.direction === 'agent_says' || c.condition === 'clean');
   const noisy = conclusive.filter((c) => !gating.includes(c));
   const rtPassed = gating.filter((c) => c.passed).length;
+  const callerClean = gating.filter((c) => c.direction === 'caller_says');
+  const agentRtMap = new Map<string, RoundTripCase[]>();
+  for (const c of gating)
+    if (c.direction === 'agent_says')
+      agentRtMap.set(c.provider ?? '?', [...(agentRtMap.get(c.provider ?? '?') ?? []), c]);
+  const agentRt = [...agentRtMap];
   const noisyPassed = noisy.filter((c) => c.passed).length;
   const v2v = data?.v2v ?? [];
   // Honest per-provider numbers: the latest run of each scenario on each bank and stack.
@@ -319,14 +325,24 @@ export function VoiceEvals() {
 
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           <Stat
-            label='Round-trip entities'
-            value={gating.length ? `${rtPassed}/${gating.length}` : '–'}
-            sub={
-              noisy.length
-                ? `agent speech + clean line (gate) · noisy accented line ${noisyPassed}/${noisy.length}`
-                : 'agent speech + clean line (gate)'
+            label='Round-trip: caller speech'
+            value={
+              callerClean.length
+                ? `${callerClean.filter((c) => c.passed).length}/${callerClean.length}`
+                : '–'
             }
-            t={!gating.length ? undefined : rtPassed === gating.length ? 'success' : 'danger'}
+            sub={`clean line (gate) · noisy lines ${noisyPassed}/${noisy.length} · agent speech ${
+              agentRt
+                .map(([p, cs]) => `${p} ${cs.filter((c) => c.passed).length}/${cs.length}`)
+                .join(' · ') || '–'
+            }`}
+            t={
+              !callerClean.length
+                ? undefined
+                : callerClean.every((c) => c.passed)
+                  ? 'success'
+                  : 'warning'
+            }
           />
           {[...byProvider].map(([p, rs]) => {
             const ok = rs.filter((r) => r.passed).length;

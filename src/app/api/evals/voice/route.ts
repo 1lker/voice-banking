@@ -1,5 +1,6 @@
 import { hydrateVoiceResults, persistence } from '@/platform/evals/voice/results';
 import { scenarioCatalog, startVoiceJob, voiceState } from '@/platform/evals/voice/store';
+import { AGENT_PROVIDERS } from '@/platform/evals/voice/agent';
 export const dynamic = 'force-dynamic';
 
 /** Voice eval layers (round-trip + voice-to-voice): latest results, per-intent summary, running job. */
@@ -26,10 +27,7 @@ export async function POST(req: Request) {
       bankIds: body.bankIds,
       sample: body.sample ? Math.max(1, Math.min(12, Number(body.sample))) : undefined,
       scenarioIds: body.scenarioIds,
-      provider:
-        body.provider === 'gemini-live' || body.provider === 'openai-realtime'
-          ? body.provider
-          : undefined
+      provider: AGENT_PROVIDERS.find((p) => p === body.provider)
     });
     return Response.json({ job });
   } catch (e) {

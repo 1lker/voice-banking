@@ -17,6 +17,7 @@ export interface BankApiShape {
   persona?: { name?: string };
   demoCustomers?: { id: string; name: string; phone: string }[];
   voice?: { provider?: string };
+  logo?: string;
 }
 
 /** Mixes a hex colour toward black, for the bottom of the call background. */
@@ -40,7 +41,8 @@ export function toCallBank(b: BankApiShape): CallBank {
     accent: b.theme?.accent ?? '#2EC4B6',
     defaultLanguage: (def ?? (b.country === 'TR' ? 'tr' : 'en')) as CallLang,
     customerId: b.demoCustomers?.[0]?.id,
-    voiceProvider: b.voice?.provider
+    voiceProvider: b.voice?.provider,
+    logo: b.logo
   };
 }
 

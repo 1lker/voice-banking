@@ -504,7 +504,7 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     risk: 'low',
     evals: [
       {
-        say: 'yenilenen kartım daha gelmedi nerede acaba',
+        say: 'yenilenen kartım kargoya verildi mi ne zaman elime ulaşır',
         expect: { tool: 'card_delivery' }
       },
       {
@@ -517,8 +517,8 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
       'yeni kartım kargoda mı',
       'kart teslimatı ne durumda',
       'kurye kartımı getirmedi',
-      'kartım hâlâ gelmedi',
-      'yenilenen kartım ne zaman elime ulaşır',
+      'yenilenen kartım daha gelmedi',
+      'yeni kartım hâlâ elime ulaşmadı',
       'when will my new card arrive',
       'where is my card delivery',
       'track my new card',

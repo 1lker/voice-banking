@@ -349,6 +349,21 @@ export function RolloutPanel({ state }: { state: StudioState }) {
             );
           })}
         </div>
+        {(state.pack?.studio.platform?.length ?? 0) > 0 && (
+          <div className='text-muted-foreground mt-4 rounded-lg border border-dashed p-3 text-xs leading-relaxed'>
+            <span className='text-foreground font-medium'>
+              Platform servicing tools, in shadow:{' '}
+            </span>
+            {state.pack!.studio.platform!.map((p, n) => (
+              <span key={p.capability}>
+                {n > 0 && ', '}
+                {p.capability.replace(/_/g, ' ')} ({p.monthlyVolume.toLocaleString('en-US')}/mo)
+              </span>
+            ))}
+            . The bank’s call reasons route to them and the pack enables them; they go live once the
+            bank’s test team has scenarios and signs them off.
+          </div>
+        )}
       </CardContent>
     </Card>
   );

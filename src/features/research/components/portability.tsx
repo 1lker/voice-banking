@@ -8,7 +8,7 @@ const ROWS: { label: string; get: (b: BankFact) => string }[] = [
   { label: 'Languages', get: (b) => b.languages.join(', ') },
   { label: 'Core adapter', get: (b) => b.adapter },
   { label: 'Persona', get: (b) => b.persona },
-  { label: 'Voice', get: (b) => `${b.voice.model} · ${b.voice.voice}` },
+  { label: 'Voice (default)', get: (b) => b.voice.label },
   {
     label: 'Dispute auto-approve up to',
     get: (b) => `${b.policy.disputeAutoApproveMax.toLocaleString('en-US')} ${b.currency}`
@@ -24,7 +24,10 @@ const ROWS: { label: string; get: (b: BankFact) => string }[] = [
   { label: 'Tools the model sees', get: (b) => String(b.context.tools) },
   {
     label: 'Pack origin',
-    get: (b) => (b.source === 'studio' ? 'compiled by Studio' : 'hand-written YAML')
+    get: (b) =>
+      b.source === 'studio'
+        ? 'compiled by Studio'
+        : 'seeded by hand, recompiled by Studio from sources'
   }
 ];
 

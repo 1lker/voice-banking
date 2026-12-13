@@ -10,7 +10,13 @@ import * as kapadokya from './cache/kapadokya';
 import * as chase from './cache/chase';
 import * as isbank from './cache/isbank';
 import * as yapikredi from './cache/yapikredi';
-import { candidateCatalog, catalogStats, compileCatalog, computeCoverage } from './catalog';
+import {
+  candidateCatalog,
+  catalogStats,
+  compileCatalog,
+  computeCoverage,
+  SERVICING
+} from './catalog';
 import { IntentPartSchema, PolicyPartSchema, type IntentPart, type PolicyPart } from './parts';
 import type {
   BankPack,
@@ -633,7 +639,11 @@ export async function compileBankPack(
       costPerMinuteUsd: 0.06
     },
     persona: policyPart.persona,
-    actions: Object.fromEntries(intentPart.intents.map((i) => [i.key, { enabled: true }])),
+    actions: Object.fromEntries([
+      ...intentPart.intents.map((i) => [i.key, { enabled: true }]),
+      // Platform servicing tools (password reset, card debt, …): bank-agnostic, policy defaults apply.
+      ...SERVICING.map((c) => [c, { enabled: true }])
+    ]),
     policy: policyPart.policy,
     fees: policyPart.fees,
     benchmarks: { humanCostPerCallUsd: 2.4, humanAvgHandleMinutes: 6.5 },
@@ -696,7 +706,16 @@ ${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keyw
   const draft: BankPack = { config, studio, yaml };
   studio.catalog = compileCatalog(m, draft);
   studio.catalogStats = catalogStats(candidateCatalog(draft));
-  if (m.dispositions.length) studio.coverage = computeCoverage(draft, m.dispositions);
+  if (m.dispositions.length) {
+    studio.coverage = computeCoverage(draft, m.dispositions);
+    const vol = (c: string) =>
+      studio
+        .coverage!.reasons.filter((r) => r.capability === c)
+        .reduce((n, r) => n + r.monthlyVolume, 0);
+    studio.platform = SERVICING.map((c) => ({ capability: c, monthlyVolume: vol(c) })).filter(
+      (p) => p.monthlyVolume > 0
+    );
+  }
   const cs = studio.catalogStats;
   const cov = studio.coverage;
   emit({

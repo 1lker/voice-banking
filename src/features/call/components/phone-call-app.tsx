@@ -9,7 +9,7 @@ import { FALLBACK_TINT, ringRegion, toCallBank, type BankApiShape } from '../lib
 import { formatDuration } from '../lib/format';
 import { isIOS, isStandalone, unlockAudio } from '../lib/tones';
 import type { CallBank, CallLang } from '../lib/types';
-import type { VoiceProvider } from '@/platform/voice/use-agent-session';
+import { VOICE_PROVIDERS, type VoiceProvider } from '@/platform/voice/use-agent-session';
 import { CallAvatar } from './call-avatar';
 import { CallBackdrop } from './call-backdrop';
 import { Captions } from './captions';
@@ -42,14 +42,8 @@ export function PhoneCallApp({
             (x) => x.id === bankParam || x.country.toLowerCase() === bankParam.toLowerCase()
           )
         : undefined;
-      // The voice server answers as the active bank, so a ?bank= link switches it.
-      if (wanted && wanted.id !== d.activeId) {
-        await fetch('/api/banks/active', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: wanted.id })
-        });
-      }
+      // The bank travels with each call (bankId), so opening a phone link never
+      // switches the dashboard's active bank for everyone else.
       const b = wanted ?? d.banks.find((x) => x.id === d.activeId) ?? d.banks[0];
       if (alive && b) setBank(toCallBank(b));
     })().catch(() => {});
@@ -73,6 +67,10 @@ export function PhoneCallApp({
       provider={pickProvider(providerParam, bank.voiceProvider)}
     />
   );
+}
+
+function providerLabel(p: VoiceProvider) {
+  return VOICE_PROVIDERS.find((x) => x.id === p)?.label ?? p;
 }
 
 function pickProvider(param?: string, pack?: string): VoiceProvider {
@@ -149,6 +147,7 @@ function CallFlow({
     customerId: job?.customerId ?? bank.customerId,
     outboundHint: job ? t.collectionsHint : t.outboundHint,
     outboundId: job?.id,
+    bankId: bank.id,
     provider
   });
   const [panelState, setPanel] = useState<'controls' | 'keypad'>('controls');
@@ -260,7 +259,9 @@ function CallFlow({
       <Shell tint={tint} accent={accent}>
         <div className='animate-in fade-in flex flex-1 flex-col items-center px-8 pt-10 text-center duration-500'>
           <p className='text-[15px] text-white/60'>{t.incomingLabel}</p>
-          <h1 className='mt-1 text-[38px] leading-tight font-normal tracking-tight'>{title}</h1>
+          <h1 className='text-white mt-1 text-[38px] leading-tight font-normal tracking-tight'>
+            {title}
+          </h1>
           <div className='mt-10'>
             <CallAvatar
               name={bank.name}
@@ -268,6 +269,7 @@ function CallFlow({
               live={false}
               size={120}
               colors={avatarColors}
+              logo={bank.logo}
             />
           </div>
         </div>
@@ -324,12 +326,18 @@ function CallFlow({
             live={false}
             size={136}
             colors={avatarColors}
+            logo={bank.logo}
           />
           <div>
-            <h1 className='text-[34px] font-normal tracking-tight'>{title}</h1>
+            <h1 className='text-white text-[34px] font-normal tracking-tight'>{title}</h1>
             <p className='mt-0.5 text-[17px] text-white/70'>{t.customerService}</p>
             <p className='mt-0.5 text-[15px] text-white/50 tabular-nums'>
               {t.mobile} · {bank.phone}
+            </p>
+            {/* Which voice stack this call will use, so the presenter can check before dialing. */}
+            <p className='mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/60 backdrop-blur-xl'>
+              <span className='bg-call-accept size-1.5 rounded-full' />
+              {t.voice}: {providerLabel(provider)}
             </p>
           </div>
         </div>
@@ -397,8 +405,15 @@ function CallFlow({
           <BackLink label={t.back} />
         </div>
         <div className='animate-in fade-in flex flex-1 flex-col items-center pt-5 text-center duration-500'>
-          <CallAvatar name={bank.name} stream={null} live={false} size={96} colors={avatarColors} />
-          <h1 className='mt-4 text-[30px] font-normal tracking-tight'>{title}</h1>
+          <CallAvatar
+            name={bank.name}
+            stream={null}
+            live={false}
+            size={96}
+            colors={avatarColors}
+            logo={bank.logo}
+          />
+          <h1 className='text-white mt-4 text-[30px] font-normal tracking-tight'>{title}</h1>
           <p className={`mt-1 text-[17px] ${failed ? 'text-call-error' : 'text-white/70'}`}>
             {status}
             {!failed && call.elapsed > 0 && ` · ${formatDuration(call.elapsed)}`}
@@ -475,10 +490,11 @@ function CallFlow({
             live={connected && !call.onHold}
             size={104}
             colors={avatarColors}
+            logo={bank.logo}
           />
         </div>
         <h1
-          className={`leading-tight font-normal tracking-tight transition-all ${showDigits ? 'text-[36px] tabular-nums' : 'text-[34px]'}`}
+          className={`text-white leading-tight font-normal tracking-tight transition-all ${showDigits ? 'text-[36px] tabular-nums' : 'text-[34px]'}`}
         >
           {showDigits ? call.dialed : title}
         </h1>
@@ -563,6 +579,7 @@ function CallFlow({
           item={call.pendingConfirmation}
           bankName={bank.name}
           colors={avatarColors}
+          logo={bank.logo}
           t={t}
           onAnswer={(ok) => void call.confirm(ok)}
         />

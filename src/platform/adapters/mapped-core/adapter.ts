@@ -11,6 +11,7 @@ import type {
   Transfer
 } from '../../domain/types';
 import type { CoreBankingAdapter } from '../types';
+import { SandboxCardServicing, SandboxCredentials } from '../sandbox-servicing';
 import { mapRecord, reverseRule, type AdapterMapping, type RuleCtx } from './mapping';
 
 type Rec = Record<string, unknown>;
@@ -30,6 +31,9 @@ export class MappedCoreAdapter implements CoreBankingAdapter {
   private ctx: RuleCtx;
   private disputes: Dispute[] = [];
   private seq = 1;
+  /** Card system + login/PIN over the mapped sandbox (see sandbox-servicing.ts for the rules). */
+  readonly cardServicing: SandboxCardServicing;
+  readonly credentials: SandboxCredentials;
 
   constructor(
     private mapping: AdapterMapping,
@@ -53,6 +57,11 @@ export class MappedCoreAdapter implements CoreBankingAdapter {
       minorUnits: mapping.amountsInMinorUnits,
       shiftMs: at ? Date.now() - new Date(at).getTime() : 0
     };
+    this.cardServicing = new SandboxCardServicing(this, {
+      country: currency === 'TRY' ? 'TR' : 'US',
+      currency: currency as Money['currency']
+    });
+    this.credentials = new SandboxCredentials(this);
   }
 
   private e(name: keyof AdapterMapping['entities']) {
@@ -117,6 +126,8 @@ export class MappedCoreAdapter implements CoreBankingAdapter {
     const st = reverseRule(this.e('card').f.status);
     copy[st.field] = st.toNative('active');
     rows.push(copy);
+    const old = this.card(r);
+    this.cardServicing.recordShipment(old.customerId, String(copy[keyOf('id')]), last4, 3);
     return { newCardLast4: last4, etaBusinessDays: 3 };
   }
   async listTransactions(accountId: string, opts?: { days?: number }) {

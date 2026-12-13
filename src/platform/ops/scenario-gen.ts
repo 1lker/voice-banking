@@ -4,7 +4,7 @@ import { disputeCharge } from '../actions/dispute-charge';
 import { feeExplain } from '../actions/fee-explain';
 import type { ActionContext, ActionDef } from '../actions/types';
 import type { BankConfig } from '../config/schema';
-import type { Customer, Transaction } from '../domain/types';
+import type { Card, Customer, Transaction } from '../domain/types';
 import { lineHash, ruleLineFor } from '../agent/rule-lines';
 import { evaluatePolicy } from '../policy/engine';
 
@@ -49,6 +49,17 @@ const CUSTOMER: Customer = {
   segment: 'retail',
   tenureYears: 3,
   flags: []
+};
+
+/** A clean, active card owned by the scenario customer: gate scenarios never touch live customers. */
+const CARD: Card = {
+  id: 'CARD-SCN',
+  customerId: CUSTOMER.id,
+  accountId: 'ACC-SCN',
+  last4: '0000',
+  brand: 'visa',
+  kind: 'debit',
+  status: 'active'
 };
 
 function tx(bank: BankConfig, amount: number, opts: Partial<Transaction> = {}): Transaction {
@@ -214,7 +225,7 @@ function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
         expect: 'escalate',
         action: cardFreeze,
         params: { card_last4: '0000', reason: 'temporary_freeze' },
-        facts: () => ({}),
+        facts: () => ({ card: CARD, candidates: [CARD] }),
         utterances: [`Bakın ${phrase}, kartımı hemen dondurun`]
       },
       {
@@ -226,7 +237,7 @@ function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
         expect: 'confirm',
         action: cardFreeze,
         params: { card_last4: '0000', reason: 'temporary_freeze' },
-        facts: () => ({}),
+        facts: () => ({ card: CARD, candidates: [CARD] }),
         utterances: ['Kartımı dondurmak istiyorum']
       }
     ];

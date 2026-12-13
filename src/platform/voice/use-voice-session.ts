@@ -38,6 +38,8 @@ export interface UseVoiceSessionOptions {
   lang: 'tr' | 'en';
   channel: 'phone' | 'web';
   customerId?: string;
+  /** Bank for this call only. Unset: tenant host, then the global active bank. */
+  bankId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
   /** Outbound job from the console (collections mode): the server picks customer, tools and prompt. */
@@ -406,7 +408,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           mode: o.mode,
           channel: o.channel,
           customerId: o.customerId,
-          outboundId: o.outboundId
+          outboundId: o.outboundId,
+          bankId: o.bankId
         })
       });
       const data = await r.json();

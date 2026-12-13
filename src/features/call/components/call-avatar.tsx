@@ -10,9 +10,12 @@ export function CallAvatar({
   stream,
   size = 112,
   live,
-  colors
+  colors,
+  logo
 }: {
   name: string;
+  /** Bank logo under /public; shown on a white disc, like a contact photo. */
+  logo?: string;
   colors?: [string, string];
   stream: MediaStream | null;
   size?: number;
@@ -55,17 +58,29 @@ export function CallAvatar({
         className='absolute inset-0 rounded-full bg-white/40 opacity-0 transition-[opacity] will-change-transform'
         aria-hidden
       />
-      <div
-        className='from-call-avatar-from to-call-avatar-to relative grid size-full place-items-center rounded-full bg-gradient-to-b text-white shadow-2xl ring-1 ring-white/15'
-        style={{
-          fontSize: size * 0.36,
-          ...(colors && {
-            backgroundImage: `linear-gradient(160deg, ${colors[1]} -20%, ${colors[0]} 90%)`
-          })
-        }}
-      >
-        <span className='font-normal tracking-tight'>{initials(name)}</span>
-      </div>
+      {logo ? (
+        <div className='relative grid size-full place-items-center rounded-full bg-white shadow-2xl ring-1 ring-white/20'>
+          {/* oxlint-disable-next-line nextjs/no-img-element -- local SVG, any aspect ratio */}
+          <img
+            src={logo}
+            alt={name}
+            className='h-auto max-h-[46%] w-[68%] object-contain'
+            draggable={false}
+          />
+        </div>
+      ) : (
+        <div
+          className='from-call-avatar-from to-call-avatar-to relative grid size-full place-items-center rounded-full bg-gradient-to-b text-white shadow-2xl ring-1 ring-white/15'
+          style={{
+            fontSize: size * 0.36,
+            ...(colors && {
+              backgroundImage: `linear-gradient(160deg, ${colors[1]} -20%, ${colors[0]} 90%)`
+            })
+          }}
+        >
+          <span className='font-normal tracking-tight text-white'>{initials(name)}</span>
+        </div>
+      )}
     </div>
   );
 }

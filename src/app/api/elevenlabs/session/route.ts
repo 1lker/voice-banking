@@ -1,5 +1,6 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
+import { resolveRequestBankId } from '@/platform/runtime/tenant';
 import {
   conversationToken,
   elevenCallPrompt,
@@ -18,8 +19,12 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   if (!process.env.ELEVENLABS_API_KEY)
     return Response.json({ error: 'ELEVENLABS_API_KEY is not set on the server' }, { status: 503 });
+  // Request-scoped bank, same rule as the OpenAI route: body.bankId, tenant host, active bank.
+  const target = resolveRequestBankId(req, body.bankId);
+  if ('error' in target) return Response.json({ error: target.error }, { status: 400 });
   try {
     const { call, bank, instructions, tools } = await startCall({
+      bankId: target.bankId,
       outboundId: typeof body.outboundId === 'string' ? body.outboundId : undefined,
       customerId: body.customerId,
       lang: body.lang,

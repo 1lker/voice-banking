@@ -104,9 +104,9 @@ function BankPicker({ state, disabled }: { state: StudioState; disabled: boolean
                 active ? tone.brand.box : 'hover:bg-muted/60'
               )}
             >
-              <span className='bg-background flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border px-1'>
+              <span className='flex h-9 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-white px-1'>
                 {busy ? (
-                  <Icons.spinner className='size-4 animate-spin' />
+                  <Icons.spinner className='text-brand size-4 animate-spin' />
                 ) : s.logo ? (
                   <Image
                     src={s.logo}
@@ -348,7 +348,7 @@ export function MaterialsPanel({
                   width={80}
                   height={20}
                   unoptimized
-                  className='h-5 w-auto'
+                  className='h-6 w-auto rounded-sm bg-white px-1 py-0.5'
                 />
               )}
               <span className='text-foreground font-medium'>{m.bankName}</span>

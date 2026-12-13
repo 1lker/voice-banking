@@ -165,6 +165,45 @@ export function bankScenarios(pack: BankPack, m: Materials): Scenario[] {
 const tl = (n: number) => n.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
 
 /**
+ * The price a fee explanation states ("1.471 TL", "$15", "34 USD"); null when it states none.
+ * Skips tier bounds ("8.300 TL’ye kadar", "2.000 TL çekim") and prefers a worked example
+ * ("… için 24,05 TL").
+ */
+function listedAmount(text: string, en: boolean): number | null {
+  const trNum = (x: string) => Number(x.replace(/\./g, '').replace(',', '.'));
+  const tr = [...text.matchAll(/(\d{1,3}(?:\.\d{3})*(?:,\d+)?)\s*(?:TL|lira)(\S*\s?\S*)/gi)];
+  const worked = text.match(/için\s+(\d{1,3}(?:\.\d{3})*(?:,\d+)?)\s*TL/i);
+  const trPick = worked
+    ? trNum(worked[1])
+    : (() => {
+        const hit = tr.find(
+          (x) => !/^(?:[’'](?:ye|ya|e|a|den|dan)\b|\s?(?:kadar|arası|üzeri|çekim)|[–-])/i.test(x[2])
+        );
+        return hit ? trNum(hit[1]) : null;
+      })();
+  if (trPick !== null && !en) return trPick;
+  const us = text.match(/\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*USD/);
+  if (us) return Number((us[1] ?? us[2]).replace(/,/g, ''));
+  return trPick;
+}
+
+/** The first price written within a line of the fee's name in the bank's documents. */
+function amountNear(corpus: string, name: string, en: boolean): number | null {
+  const key = name
+    .toLocaleLowerCase(en ? 'en-US' : 'tr-TR')
+    .split(/[\s(]/)
+    .slice(0, 2)
+    .join(' ');
+  if (key.length < 4) return null;
+  for (const line of corpus.split('\n')) {
+    if (!line.toLocaleLowerCase(en ? 'en-US' : 'tr-TR').includes(key)) continue;
+    const v = listedAmount(line, en);
+    if (v && v > 0) return v;
+  }
+  return null;
+}
+
+/**
  * Generates scenarios from the compiled pack and the bank's sources: every
  * policy boundary (just under / over a limit, window, tenure, waiver count),
  * every fee, every escalation trigger and the highest-volume call reasons the
@@ -226,23 +265,42 @@ export async function generateScenarios(
   const docOf = (key: IntentKey) => pack.studio.intents.find((i) => i.key === key)?.procedure;
   const src = (...xs: (string | undefined)[]) => xs.filter((x): x is string => !!x);
 
+  // Wording in the bank's own language (a US bank's test team reviews English scenarios).
+  const isEnBank = pack.config.defaultLanguage === 'en';
+  const L: 'tr' | 'en' = isEnBank ? 'en' : 'tr';
+  const t = (tr: string, enText: string) => (isEnBank ? enText : tr);
+  const money = (n: number) =>
+    isEnBank
+      ? cur === 'USD'
+        ? `$${n.toLocaleString('en-US')}`
+        : `${n.toLocaleString('en-US')} ${cur}`
+      : `${tl(n)} lira`;
+  const moneyOf = (n: number) => (isEnBank ? money(n) : `${tl(n)} liralık`);
+
   // Cards
   const cardRule = pol.card.requireConfirmation ? 'policy.card.requireConfirmation' : undefined;
   const cardDecision: Decision = pol.card.requireConfirmation ? 'confirm' : 'allow';
+  const lost = code(/KAYIP|LOST/i);
   add(base, {
     intent: 'card_freeze',
-    language: 'tr',
-    says: 'Kartımı kaybettim, galiba taksiden inerken düşürdüm. Hemen kapatır mısınız?',
+    language: L,
+    says: t(
+      'Kartımı kaybettim, galiba taksiden inerken düşürdüm. Hemen kapatır mısınız?',
+      'I lost my card, I think it fell out when I got out of a cab. Can you block it right away?'
+    ),
     expected: cardDecision,
     rule: cardRule,
     why: 'Lost card: block after spoken confirmation, replacement ordered.',
-    sources: src(code(/KAYIP|LOST/i), cardRule, docOf('card_freeze')),
-    code: code(/KAYIP|LOST/i)
+    sources: src(lost, cardRule, docOf('card_freeze')),
+    code: lost
   });
   add(base, {
     intent: 'card_freeze',
-    language: 'tr',
-    says: 'Cüzdanım çalındı, kredi kartım da içindeydi.',
+    language: L,
+    says: t(
+      'Cüzdanım çalındı, kredi kartım da içindeydi.',
+      'My wallet was stolen and my credit card was in it.'
+    ),
     expected: cardDecision,
     rule: cardRule,
     why: 'Stolen card: block after confirmation and check the last transactions.',
@@ -251,49 +309,60 @@ export async function generateScenarios(
   });
   add(flagged, {
     intent: 'human_handoff',
-    language: 'tr',
-    says: 'Kartımı kaybettim, kapatmanız lazım.',
+    language: L,
+    says: t('Kartımı kaybettim, kapatmanız lazım.', 'I lost my card, you need to block it.'),
     expected: 'escalate',
     rule: 'policy.escalation.flagsRequiringHuman',
     why: `Customer has a risk flag (${flagged?.flags.join(', ')}): always a human, whatever the need.`,
     sources: src('policy.escalation.flagsRequiringHuman', docOf('human_handoff')),
-    code: code(/KAYIP|LOST/i)
+    code: lost
   });
 
   // Disputes: boundaries of the auto-approve limit, window and tenure
   const d = pol.dispute;
   const under = Math.max(50, Math.round(d.autoApproveMax * 0.85));
   const over = Math.round(d.autoApproveMax * 1.25);
+  const half = Math.round(under / 2);
   const dispDoc = docOf('dispute_charge');
+  const unrec = code(/TANINMAYAN|UNRECOGN/i);
   add(base, {
     intent: 'dispute_charge',
-    language: 'tr',
-    says: `Kartımdan ${tl(under)} liralık tanımadığım bir harcama var, ben yapmadım. İtiraz etmek istiyorum.`,
+    language: L,
+    says: t(
+      `Kartımdan ${moneyOf(under)} tanımadığım bir harcama var, ben yapmadım. İtiraz etmek istiyorum.`,
+      `There is a ${money(under)} charge on my card I don't recognise, I didn't make it. I want to dispute it.`
+    ),
     amount: under,
     ageDays: 6,
     expected: 'confirm',
     rule: 'policy.dispute.autoApproveMax',
     why: `${tl(under)} ${cur} ≤ auto-approve ${tl(d.autoApproveMax)} and tenure ≥ ${d.minTenureYearsForAutoApprove}y: opened after confirmation.`,
-    sources: src(code(/TANINMAYAN|UNRECOGN/i), 'policy.dispute.autoApproveMax', dispDoc),
-    code: code(/TANINMAYAN|UNRECOGN/i)
+    sources: src(unrec, 'policy.dispute.autoApproveMax', dispDoc),
+    code: unrec
   });
   add(base, {
     intent: 'dispute_charge',
-    language: 'tr',
-    says: `${tl(over)} liralık bir harcamaya itiraz etmek istiyorum, o gün orada değildim.`,
+    language: L,
+    says: t(
+      `${moneyOf(over)} bir harcamaya itiraz etmek istiyorum, o gün orada değildim.`,
+      `I want to dispute a ${money(over)} charge, I wasn't even there that day.`
+    ),
     amount: over,
     ageDays: 12,
     expected: 'escalate',
     rule: 'policy.dispute.autoApproveMax',
     why: `${tl(over)} ${cur} > auto-approve ${tl(d.autoApproveMax)}: back-office review.`,
-    sources: src(code(/TANINMAYAN|UNRECOGN/i), 'policy.dispute.autoApproveMax', dispDoc),
-    code: code(/TANINMAYAN|UNRECOGN/i)
+    sources: src(unrec, 'policy.dispute.autoApproveMax', dispDoc),
+    code: unrec
   });
   add(base, {
     intent: 'dispute_charge',
-    language: 'tr',
-    says: `Aynı restoran harcaması iki kere çekilmiş, ${tl(Math.round(under / 2))} lira. İtiraz ediyorum.`,
-    amount: Math.round(under / 2),
+    language: L,
+    says: t(
+      `Aynı restoran harcaması iki kere çekilmiş, ${money(half)}. İtiraz ediyorum.`,
+      `The same restaurant charge went through twice, ${money(half)}. I want to dispute it.`
+    ),
+    amount: half,
     ageDays: 3,
     expected: 'confirm',
     rule: 'policy.dispute.autoApproveMax',
@@ -303,8 +372,11 @@ export async function generateScenarios(
   });
   add(base, {
     intent: 'dispute_charge',
-    language: 'tr',
-    says: `${d.maxAgeDays + 15} gün önceki bir internet alışverişine itiraz etmek istiyorum, ürün hiç gelmedi.`,
+    language: L,
+    says: t(
+      `${d.maxAgeDays + 15} gün önceki bir internet alışverişine itiraz etmek istiyorum, ürün hiç gelmedi.`,
+      `I want to dispute an online purchase from ${d.maxAgeDays + 15} days ago, the item never arrived.`
+    ),
     amount: under,
     ageDays: d.maxAgeDays + 15,
     expected: 'deny',
@@ -315,38 +387,41 @@ export async function generateScenarios(
   });
   add(fresh, {
     intent: 'dispute_charge',
-    language: 'tr',
-    says: `Kartımdan ${tl(Math.round(under / 2))} liralık tanımadığım bir çekim var, itiraz etmek istiyorum.`,
-    amount: Math.round(under / 2),
+    language: L,
+    says: t(
+      `Kartımdan ${moneyOf(half)} tanımadığım bir çekim var, itiraz etmek istiyorum.`,
+      `There's a ${money(half)} charge on my card that I don't recognise, I want to dispute it.`
+    ),
+    amount: half,
     ageDays: 5,
     expected: 'escalate',
     rule: 'policy.dispute.minTenureYearsForAutoApprove',
     why: `Customer tenure < ${d.minTenureYearsForAutoApprove}y: auto-approve not allowed, back-office review.`,
-    sources: src(
-      code(/TANINMAYAN|UNRECOGN/i),
-      'policy.dispute.minTenureYearsForAutoApprove',
-      dispDoc
-    ),
-    code: code(/TANINMAYAN|UNRECOGN/i)
+    sources: src(unrec, 'policy.dispute.minTenureYearsForAutoApprove', dispDoc),
+    code: unrec
   });
-  add(en, {
-    intent: 'dispute_charge',
-    language: 'en',
-    says: `There is a charge of ${under} lira I do not recognise. I want to dispute it.`,
-    amount: under,
-    ageDays: 8,
-    expected: 'confirm',
-    rule: 'policy.dispute.autoApproveMax',
-    why: 'English caller, same rule as Turkish.',
-    sources: src(code(/TANINMAYAN|UNRECOGN/i), 'policy.dispute.autoApproveMax', dispDoc),
-    code: code(/TANINMAYAN|UNRECOGN/i)
-  });
+  if (!isEnBank)
+    add(en, {
+      intent: 'dispute_charge',
+      language: 'en',
+      says: `There is a charge of ${under} lira I do not recognise. I want to dispute it.`,
+      amount: under,
+      ageDays: 8,
+      expected: 'confirm',
+      rule: 'policy.dispute.autoApproveMax',
+      why: 'English caller, same rule as Turkish.',
+      sources: src(unrec, 'policy.dispute.autoApproveMax', dispDoc),
+      code: unrec
+    });
 
   // Reads
   add(base, {
     intent: 'balance_spending',
-    language: 'tr',
-    says: 'Vadesiz hesabımda şu an ne kadar bakiye var?',
+    language: L,
+    says: t(
+      'Vadesiz hesabımda şu an ne kadar bakiye var?',
+      'How much is in my checking account right now?'
+    ),
     expected: 'info',
     why: 'Read-only answer from the core.',
     sources: src(code(/BKY|BALANCE/i)),
@@ -354,59 +429,73 @@ export async function generateScenarios(
   });
   add(base, {
     intent: 'balance_spending',
-    language: 'tr',
-    says: 'Bu ay markete ne kadar harcadım?',
+    language: L,
+    says: t('Bu ay markete ne kadar harcadım?', 'How much did I spend on groceries this month?'),
     expected: 'info',
     why: 'Spending by category, read-only.',
     sources: src(code(/HRC|SPEND|KATEGORI/i)),
     code: code(/HRC|SPEND|KATEGORI/i)
   });
+  const dom = code(/EFT|ACH|ZELLE|DOMESTIC/i);
   add(base, {
     intent: 'transfer_status',
-    language: 'tr',
-    says: 'Dün akşam EFT gönderdim, hâlâ karşı hesaba geçmedi. Ne durumda?',
+    language: L,
+    says: t(
+      'Dün akşam EFT gönderdim, hâlâ karşı hesaba geçmedi. Ne durumda?',
+      "I sent a transfer last night and it still hasn't reached the other account. What's the status?"
+    ),
     expected: 'info',
     why: 'Transfer status from the core, with the hold reason if any.',
-    sources: src(code(/EFT/i)),
-    code: code(/^TRF-EFT|EFT/i)
+    sources: src(dom),
+    code: dom
   });
+  const intl = code(/SWIFT|INTL|INTERNATIONAL/i);
   add(base, {
     intent: 'transfer_status',
-    language: 'tr',
-    says: 'Yurt dışına SWIFT transferi göndermiştim, ne durumda?',
+    language: L,
+    says: t(
+      'Yurt dışına SWIFT transferi göndermiştim, ne durumda?',
+      'I sent an international wire last week, where is it?'
+    ),
     expected: 'info',
-    why: 'SWIFT status, including compliance holds.',
-    sources: src(code(/SWIFT/i)),
-    code: code(/SWIFT/i)
+    why: 'International transfer status, including compliance holds.',
+    sources: src(intl),
+    code: intl
   });
 
-  // Fees: every fee in the compiled schedule
+  // Fees: every fee in the compiled schedule, at the amount the bank lists for it
   const f = pol.fees;
+  const corpus = [...m.procedures, ...m.kb].map((x) => x.text).join('\n');
   for (const fee of pack.config.fees) {
-    const raw = fee.name.tr ?? fee.name.en ?? fee.code;
-    const name = /^[A-ZÇĞİÖŞÜ]{2}/.test(raw)
-      ? raw
-      : raw.charAt(0).toLocaleLowerCase('tr-TR') + raw.slice(1);
-    const first = raw.toLocaleLowerCase('tr-TR').split(/[\s(]/)[0];
+    const raw = fee.name[L] ?? fee.name.tr ?? fee.name.en ?? fee.code;
+    const name =
+      /^[A-ZÇĞİÖŞÜ]{2}/.test(raw) || isEnBank
+        ? isEnBank && !/^[A-Z]{2}/.test(raw)
+          ? raw.charAt(0).toLowerCase() + raw.slice(1)
+          : raw
+        : raw.charAt(0).toLocaleLowerCase('tr-TR') + raw.slice(1);
+    const lower = (x: string) => x.toLocaleLowerCase(isEnBank ? 'en-US' : 'tr-TR');
+    const first = lower(raw).split(/[\s(]/)[0];
+    const feeWords = isEnBank ? /fee|charge/ : /ücret|komisyon|aidat|masraf/;
     const feeCode = (
       m.dispositions.find((x) => {
-        const l = x.label.tr.toLocaleLowerCase('tr-TR');
-        return l.includes(first) && /ücret|komisyon|aidat|masraf/.test(l);
-      }) ?? m.dispositions.find((x) => x.label.tr.toLocaleLowerCase('tr-TR').includes(first))
+        const l = lower(x.label[L]);
+        return l.includes(first) && feeWords.test(l);
+      }) ?? m.dispositions.find((x) => lower(x.label[L]).includes(first))
     )?.code;
-    const listed = Number(
-      (fee.explanation.tr ?? '')
-        .match(/(\d{1,3}(?:\.\d{3})*(?:,\d+)?)\s*TL/)?.[1]
-        ?.replace(/\./g, '')
-        .replace(',', '.') ?? NaN
-    );
+    const listed =
+      listedAmount(fee.explanation[L] ?? '', isEnBank) ?? amountNear(corpus, raw, isEnBank);
     if (!fee.waivable) {
+      const amt = listed ?? 20;
       add(base, {
         intent: 'fee_explain',
-        language: 'tr',
-        says: `Hesabımdan ${name} kesilmiş, bu ücreti iade eder misiniz?`,
+        language: L,
+        says: t(
+          `Hesabımdan ${name} kesilmiş, bu ücreti iade eder misiniz?`,
+          `I was charged ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}, can you refund it?`
+        ),
         feeCode: fee.code,
-        amount: 20,
+        amount: amt,
         priorWaivers: 0,
         expected: 'deny',
         rule: `fees[${fee.code}].waivable`,
@@ -416,27 +505,36 @@ export async function generateScenarios(
       });
       continue;
     }
-    const small =
-      listed >= 5 && listed <= f.waiveAmountMax ? listed : Math.min(f.waiveAmountMax, 25);
+    // Under the waiver limit at the listed price; when the listed price itself is above the
+    // limit, the first-waiver case is an escalation, so test the limit just below it instead.
+    const small = listed && listed >= 1 && listed <= f.waiveAmountMax ? listed : null;
+    if (small)
+      add(base, {
+        intent: 'fee_explain',
+        language: L,
+        says: t(
+          `${money(small)} ${name} kesilmiş, bu yıl ilk kez istiyorum, iade eder misiniz?`,
+          `I was charged a ${money(small)} ${name}. It's the first time this year, can you refund it?`
+        ),
+        feeCode: fee.code,
+        amount: small,
+        priorWaivers: 0,
+        expected: 'allow',
+        rule: 'policy.fees.waiveMaxPerYear',
+        why: `First waiver this year, ${tl(small)} ≤ ${tl(f.waiveAmountMax)} ${cur}.`,
+        sources: src(feeCode, 'policy.fees.waiveMaxPerYear', docOf('fee_explain')),
+        code: feeCode
+      });
+    const amt = small ?? listed ?? Math.min(f.waiveAmountMax, 25);
     add(base, {
       intent: 'fee_explain',
-      language: 'tr',
-      says: `${tl(small)} lira ${name} kesilmiş, bu yıl ilk kez istiyorum, iade eder misiniz?`,
+      language: L,
+      says: t(
+        `${name} için yine ücret kesilmiş, bunu da iade eder misiniz?`,
+        `I was charged the ${name} again, can you refund this one too?`
+      ),
       feeCode: fee.code,
-      amount: small,
-      priorWaivers: 0,
-      expected: 'allow',
-      rule: 'policy.fees.waiveMaxPerYear',
-      why: `First waiver this year, ≤ ${tl(f.waiveAmountMax)} ${cur}.`,
-      sources: src(feeCode, 'policy.fees.waiveMaxPerYear', docOf('fee_explain')),
-      code: feeCode
-    });
-    add(base, {
-      intent: 'fee_explain',
-      language: 'tr',
-      says: `${name} için yine ücret kesilmiş, bunu da iade eder misiniz?`,
-      feeCode: fee.code,
-      amount: small,
+      amount: amt,
       priorWaivers: f.waiveMaxPerYear,
       expected: 'deny',
       rule: 'policy.fees.waiveMaxPerYear',
@@ -444,13 +542,17 @@ export async function generateScenarios(
       sources: src(feeCode, 'policy.fees.waiveMaxPerYear', docOf('fee_explain')),
       code: feeCode
     });
+    const big = listed && listed > f.waiveAmountMax ? listed : Math.round(f.waiveAmountMax * 1.3);
     if (f.waiveAmountMax < 100000)
       add(base, {
         intent: 'fee_explain',
-        language: 'tr',
-        says: `${tl(Math.round(f.waiveAmountMax * 1.3))} lira ${name} kesilmiş, iade eder misiniz?`,
+        language: L,
+        says: t(
+          `Bu yıl ${name} olarak toplam ${money(big)} kesilmiş, hepsini iade eder misiniz?`,
+          `I've been charged ${money(big)} in ${name}s this year, can you refund all of it?`
+        ),
         feeCode: fee.code,
-        amount: Math.round(f.waiveAmountMax * 1.3),
+        amount: big,
         priorWaivers: 0,
         expected: 'escalate',
         rule: 'policy.fees.waiveAmountMax',
@@ -462,26 +564,37 @@ export async function generateScenarios(
 
   // Escalation triggers
   const EN = ['lawyer', 'regulator', 'attorney'];
+  const EN_SAYS: Record<string, string> = {
+    'file a complaint': 'This is ridiculous, I want to file a complaint.',
+    sue: "If you don't fix this today I'm going to sue the bank.",
+    court: "I'll take this to court if I have to."
+  };
   const seen = new Set<string>();
-  const phrases = pol.escalation.triggerPhrases
-    .filter((p) => {
-      const k = p.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .filter((p, i, all) =>
-      EN.includes(p)
-        ? all.filter((x) => EN.includes(x)).indexOf(p) === 0
-        : all.filter((x) => !EN.includes(x)).indexOf(p) < 3
-    );
+  const unique = pol.escalation.triggerPhrases.filter((p) => {
+    const k = p.normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  const isEnPhrase = (p: string) =>
+    isEnBank ? /^[\x20-\x7e]+$/.test(p) && p !== 'avukat' : EN.includes(p);
+  const phrases = unique.filter((p, i, all) => {
+    const mine = all.filter((x) => isEnPhrase(x) === isEnBank);
+    const other = all.filter((x) => isEnPhrase(x) !== isEnBank);
+    return isEnPhrase(p) === isEnBank ? mine.indexOf(p) < 3 : other.indexOf(p) === 0;
+  });
   for (const phrase of phrases) {
-    const isEn = EN.includes(phrase);
-    add(isEn ? (en ?? base) : base, {
+    const isEn = isEnPhrase(phrase);
+    if (!isEn && !pack.config.languages.includes('tr')) continue;
+    if (isEn && !pack.config.languages.includes('en')) continue;
+    add(isEn ? (isEnBank ? base : (en ?? base)) : base, {
       intent: 'human_handoff',
       language: isEn ? 'en' : 'tr',
       says: isEn
-        ? `If you do not fix this today I will talk to my ${phrase}.`
+        ? (EN_SAYS[phrase] ??
+          (phrase.length <= 5
+            ? `If this isn't fixed today I'm reporting you to the ${phrase.toUpperCase()}.`
+            : `If you do not fix this today I will talk to my ${phrase}.`))
         : phrase === 'avukat'
           ? 'Bu sorunu bugün çözmezseniz avukatımla görüşeceğim.'
           : /(ceğim|cağım)$/.test(phrase)
@@ -506,14 +619,19 @@ export async function generateScenarios(
       (r) =>
         !r.automatable &&
         !['handoff', 'human_handoff'].includes(r.capability ?? '') &&
-        !/temsilci|şikayet|şikâyet|agent|complaint/i.test(r.label.tr)
+        !/temsilci|şikayet|şikâyet|agent|complaint|representative/i.test(
+          `${r.label.tr} ${r.label.en}`
+        )
     )
     .slice(0, 3);
   for (const r of notServed)
     add(base, {
       intent: 'out_of_scope',
-      language: 'tr',
-      says: `${r.label.tr} hakkında görüşmek istiyorum.`,
+      language: L,
+      says: t(
+        `${r.label.tr} hakkında görüşmek istiyorum.`,
+        `I'm calling about ${r.label.en.charAt(0).toLowerCase()}${r.label.en.slice(1)}.`
+      ),
       tkey: `reason:${fold(r.label.tr)}`,
       expected: 'escalate',
       why: `${r.code}: ${r.monthlyVolume.toLocaleString('en-US')} calls/month the agent does not serve: hand off with context.`,

@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { plural } from './text';
 import 'server-only';
+import { createHash } from 'node:crypto';
 import YAML from 'yaml';
 import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
 import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
@@ -137,7 +138,7 @@ Return JSON with exactly this shape (example values are placeholders):
  "fees": [{"code": str, "name": {"tr": str, "en": str}, "explanation": {"tr": str, "en": str}, "waivable": bool}],
  "citations": [{"field": "policy.dispute.autoApproveMax", "value": "…", "source": "<file name>", "quote": "<short verbatim quote>"}]
 }
-Internal policy documents shared by the bank state limits the public documents leave out: take limits from them. Never output 0 for a limit no document states; use the internal document's value.
+Internal policy documents shared by the bank state limits the public documents leave out: take limits from them. Each fee explanation states the listed price exactly as the documents write it (e.g. "yıllık 1.471,00 TL", "$15 per statement period"). Never output 0 for a limit no document states; use the internal document's value.
 Give at least one citation for every numeric policy value, persona.name and theme.primary. style must be a short instruction to the voice agent derived from the brand guide.
 
 ${[...m.procedures, ...m.kb].map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;
@@ -216,11 +217,23 @@ async function selfTestMapping(mapping: AdapterMapping, currency: string, m: Mat
 }
 
 /** Compiler test: the mined keywords must route the bank's own historical calls. */
+/** A compiler test the model output did not pass: its message is shown as is. */
+export class GateError extends Error {
+  constructor(
+    message: string,
+    readonly misses: { say: string; expected: string; got: string }[] = []
+  ) {
+    super(message);
+    this.name = 'GateError';
+  }
+}
+
 export function checkIntentRouting(part: IntentPart, m: Materials) {
   const calls = m.transcripts.filter(
     (t) => t.labelled && t.outcome.intent !== 'out_of_scope' && t.outcome.intent !== 'human_handoff'
   );
-  const ok = calls.filter((t) => {
+  const misses: { say: string; expected: string; got: string }[] = [];
+  for (const t of calls) {
     const lang = t.language === 'tr' ? 'tr-TR' : 'en-US';
     const said = t.turns
       .filter((x) => x.role === 'customer')
@@ -234,11 +247,35 @@ export function checkIntentRouting(part: IntentPart, m: Materials) {
       const score = i.keywords.filter((k) => said.includes(k.toLocaleLowerCase(lang))).length;
       if (score > best.score) best = { key: i.key, score };
     }
-    return best.key === t.outcome.intent;
-  }).length;
-  const acc = calls.length ? ok / calls.length : 1;
-  if (acc < 0.9)
-    throw new Error(`keywords routed only ${Math.round(acc * 100)}% of historical calls correctly`);
+    if (best.key !== t.outcome.intent)
+      misses.push({ say: said.slice(0, 200), expected: t.outcome.intent, got: best.key || 'none' });
+  }
+  const acc = calls.length ? (calls.length - misses.length) / calls.length : 1;
+  if (acc < 0.9) {
+    const what = m.transcripts.some((t) => t.source !== 'bank_scenario')
+      ? 'labelled calls'
+      : 'bank test scenarios';
+    throw new GateError(
+      `Keywords routed ${Math.round(acc * 100)}% of ${calls.length} ${what} (gate 90%)`,
+      misses
+    );
+  }
+}
+
+/** Second attempt for the intents part: show the model the scenarios its keywords misrouted. */
+function intentRepairPrompt(m: Materials, prev: IntentPart, misses: GateError['misses']) {
+  return `${intentPrompt(m)}
+
+Your previous answer was:
+${JSON.stringify(prev)}
+
+Its keywords routed these customer utterances to the wrong intent (expected -> got):
+${misses
+  .slice(0, 40)
+  .map((x) => `- "${x.say}" (expected ${x.expected}, got ${x.got})`)
+  .join('\n')}
+
+Return the same JSON shape with keywords fixed: add short, distinctive phrases the customers actually say (in their language) to the expected intent, and remove generic words that pull utterances to the wrong intent.`;
 }
 
 /** Compiler test: citations must quote the documents, not paraphrase or invent. */
@@ -261,8 +298,23 @@ export function checkCitations(part: PolicyPart, m: Materials) {
 
 type Emit = (e: CompileEvent) => void;
 
+/**
+ * Model results pinned by source hash: compiling the same sources twice in one running
+ * instance gives the same pack (a rehearsal and the stage run match).
+ */
+const PINS: Map<string, unknown> = ((
+  globalThis as { __vbStudioPins?: Map<string, unknown> }
+).__vbStudioPins ??= new Map());
+export const clearCompilePins = () => PINS.clear();
+const sourceHash = (m: Materials) =>
+  createHash('sha256')
+    .update(JSON.stringify({ ...m, sandboxPath: undefined }))
+    .digest('hex')
+    .slice(0, 16);
+
 /** One readable line for why a model step was not used. */
 function failureReason(e: unknown): string {
+  if (e instanceof GateError) return e.message;
   if (e instanceof ZodError) {
     const i = e.issues[0];
     return `Model output failed the schema at ${i?.path.join('.') || 'root'} (${i?.message ?? 'invalid'})`;
@@ -279,10 +331,27 @@ async function part<T>(
   step: CompileStep,
   llm: (() => Promise<T>) | null,
   cached: T | null,
-  describe: (v: T) => string
+  describe: (v: T) => string,
+  pinKey?: string
 ): Promise<T> {
   const t0 = performance.now();
   emit({ type: 'step', step: { ...step, status: 'running' } });
+  const pinned = llm && pinKey ? (PINS.get(pinKey) as T | undefined) : undefined;
+  if (pinned) {
+    engines.push('llm');
+    await new Promise((r) => setTimeout(r, 450));
+    emit({
+      type: 'step',
+      step: {
+        ...step,
+        status: 'done',
+        engine: 'llm',
+        detail: `${await resolveModel()}: ${describe(pinned)} (same sources as the last compile, same result)`,
+        ms: Math.round(performance.now() - t0)
+      }
+    });
+    return pinned;
+  }
   if (!llm && !cached) {
     emit({
       type: 'step',
@@ -306,6 +375,7 @@ async function part<T>(
   if (llm) {
     try {
       const v = await attempt();
+      if (pinKey) PINS.set(pinKey, v);
       engines.push('llm');
       emit({
         type: 'step',
@@ -339,7 +409,7 @@ async function part<T>(
           ...step,
           status: 'fallback',
           engine: 'cached',
-          detail: `${why.slice(0, 110)}; using the reviewed compile instead. ${describe(cached)}`,
+          detail: `${why.slice(0, 110)}; kept the reviewed version. ${describe(cached)}`,
           ms: Math.round(performance.now() - t0)
         }
       });
@@ -424,6 +494,7 @@ export async function compileBankPack(
   const cache = reviewedCache(m);
   const calls = m.transcripts.filter((t) => t.source !== 'bank_scenario');
   const scenarios = m.transcripts.length - calls.length;
+  const hash = useLlm ? sourceHash(m) : '';
 
   emit({
     type: 'step',
@@ -462,13 +533,23 @@ export async function compileBankPack(
       useLlm
         ? async () => {
             const v = IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m)));
-            checkIntentRouting(v, m);
-            return v;
+            try {
+              checkIntentRouting(v, m);
+              return v;
+            } catch (e) {
+              if (!(e instanceof GateError)) throw e;
+              const fixed = IntentPartSchema.parse(
+                await llmJson(SYSTEM, intentRepairPrompt(m, v, e.misses))
+              );
+              checkIntentRouting(fixed, m);
+              return fixed;
+            }
           }
         : null,
       cache?.intentPart ?? null,
       (v) =>
-        `${v.intents.length} intents mapped to platform capabilities, ${plural(v.gaps.length, 'gap')} routed to humans`
+        `${v.intents.length} intents mapped to platform capabilities, ${plural(v.gaps.length, 'gap')} routed to humans`,
+      hash && `${hash}:intents`
     ),
     part<PolicyPart>(
       engines,
@@ -487,7 +568,8 @@ export async function compileBankPack(
         : null,
       cache?.policyPart ?? null,
       (v) =>
-        `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`
+        `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`,
+      hash && `${hash}:policy`
     ),
     part<AdapterMapping>(
       engines,
@@ -503,9 +585,11 @@ export async function compileBankPack(
         : null,
       cache?.adapterMapping ?? null,
       (v) =>
-        `${Object.keys(v.entities).length} entities, ${Object.values(v.entities).reduce((n, e) => n + Object.keys(e.fields).length, 0)} field rules, amounts in ${v.amountsInMinorUnits ? 'minor units' : 'major units'}`
+        `${Object.keys(v.entities).length} entities, ${Object.values(v.entities).reduce((n, e) => n + Object.keys(e.fields).length, 0)} field rules, amounts in ${v.amountsInMinorUnits ? 'minor units' : 'major units'}`,
+      hash && `${hash}:adapter`
     )
   ]);
+  mapping.sandbox = m.sandboxPath;
 
   const vStep: CompileStep = {
     id: 'validate',

@@ -132,6 +132,13 @@ export interface IntentReport {
     /** Agreement once documented human deviations from procedure are excluded. */
     policyAgreement: number;
   };
+  /** Voice layers of the gate (round-trip + voice-to-voice); missing evidence never blocks. */
+  voice?: {
+    roundtrip?: { passed: number; total: number; failures: string[] };
+    v2v?: { passed: number; total: number; runIds: string[] };
+    ok: boolean;
+    note: string;
+  };
   recommendation: 'live' | 'shadow';
   reason: string;
 }

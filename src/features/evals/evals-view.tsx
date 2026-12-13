@@ -6,6 +6,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import { useState } from 'react';
+import { VoiceEvals } from './voice-evals';
 
 interface R {
   bankId: string;
@@ -17,26 +18,27 @@ interface R {
   error?: string;
 }
 
+/** The eval pyramid, cheap to expensive. Every layer reports per intent into the go-live gate. */
 const LAYERS_OF_QUALITY = [
   {
-    t: 'Deterministic bank-pack evals',
-    d: 'Policy + actions + adapter, every scenario against every bank. Runs in CI and here. Blocks a release.',
-    s: 'Live'
+    t: 'L1 · Text evals at scale',
+    d: 'Deterministic bank-pack suite (policy + actions + adapter) on every bank, plus real-model text conversations in TR/EN. Cheap enough for 1000-scenario catalogs. Blocks a release.',
+    s: 'Live below · bun run eval:conversation'
   },
   {
-    t: 'Conversation evals (real model)',
-    d: 'Scripted customer turns in TR/EN against the same prompt and tools, text mode; asserts the tool sequence and that nothing is claimed before confirmation.',
-    s: 'Script: bun run eval:conversation'
+    t: 'L2 · TTS → STT round-trip',
+    d: 'Amounts, IBANs, card digits and Turkish numbers through a real voice and a real ear, clean and on a noisy phone line. Catches pronunciation and intelligibility errors text can’t see.',
+    s: 'Live: voice layers'
   },
   {
-    t: 'Every call is an eval',
-    d: 'Each tool call is logged with its policy rules. Resolution, handoff and policy-breach rates come from production traffic.',
-    s: 'Live in console'
+    t: 'L3 · Voice-to-voice',
+    d: 'A simulated caller agent with its own voice, accent and background noise calls the agent over realtime audio. Hard checks on the core + LLM judge for task, policy, understanding, naturalness. Sampled.',
+    s: 'Live: voice layers'
   },
   {
-    t: 'Shadow mode per bank',
-    d: 'Agent runs next to human agents on real calls; we compare outcomes before taking traffic.',
-    s: 'Design'
+    t: 'Shadow, then every call',
+    d: 'Agent replays historical calls next to the humans who took them; once live, each tool call is logged with its policy rules, so production traffic is the eval set.',
+    s: 'Studio + console'
   }
 ];
 
@@ -85,7 +87,7 @@ export function EvalsView() {
               <span
                 className={cn(
                   'text-sm font-semibold',
-                  passed === results.length ? 'text-emerald-600' : 'text-red-600'
+                  passed === results.length ? 'text-call-accept-pressed' : 'text-destructive'
                 )}
               >
                 {passed}/{results.length} passed · {ms} ms
@@ -133,11 +135,11 @@ export function EvalsView() {
                       return (
                         <td key={b.id} className='text-center' title={r?.error}>
                           {r?.passed ? (
-                            <span className='text-emerald-600'>
+                            <span className='text-call-accept-pressed'>
                               ✓ <span className='text-muted-foreground text-[10px]'>{r.ms}ms</span>
                             </span>
                           ) : (
-                            <span className='text-red-600'>✗ {r?.error}</span>
+                            <span className='text-destructive'>✗ {r?.error}</span>
                           )}
                         </td>
                       );
@@ -149,6 +151,7 @@ export function EvalsView() {
           )}
         </CardContent>
       </Card>
+      <VoiceEvals />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { allIntents } from '@/platform/catalog/schema';
 import { BankConfigSchema } from '@/platform/config/schema';
 import { rt } from '@/platform/runtime/state';
 import * as kapadokya from '@/platform/studio/cache/kapadokya';
+import * as chase from '@/platform/studio/cache/chase';
 import * as isbank from '@/platform/studio/cache/isbank';
 import * as yapikredi from '@/platform/studio/cache/yapikredi';
 import { checkCitations, checkIntentRouting, compileBankPack } from '@/platform/studio/compile';
@@ -48,7 +49,8 @@ describe('deployment studio', () => {
     for (const [id, cache] of [
       ['kapadokya', kapadokya],
       ['yapikredi', yapikredi],
-      ['isbank', isbank]
+      ['isbank', isbank],
+      ['chase', chase]
     ] as const) {
       const m = loadSample(id);
       expect(() => checkIntentRouting(cache.intentPart, m)).not.toThrow();
@@ -77,6 +79,16 @@ describe('deployment studio', () => {
     expect(report.shadowCases.length).toBeGreaterThan(90);
     const deviations = report.shadowCases.filter((c) => c.humanDeviation).map((c) => c.callId);
     expect(deviations).toEqual(['ISB-QA-081']);
+    resetStudio();
+  }, 60000);
+
+  it('Chase: a US bank compiles from its own core shape', async () => {
+    const { pack, report } = await compileAndEvaluate('chase');
+    expect(pack.config.currency).toBe('USD');
+    expect(pack.config.demoCustomers[0].name).toBe('Michael Brennan');
+    expect(report.shadowCases.length).toBeGreaterThan(80);
+    const deviations = report.shadowCases.filter((c) => c.humanDeviation).map((c) => c.callId);
+    expect(deviations).toEqual(['CHS-QA-073']);
     resetStudio();
   }, 60000);
 

@@ -1,0 +1,2649 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Chase test-environment core banking API (demo)",
+    "version": "2.3.0",
+    "description": "Fictional test-environment gateway prepared for the Deployment Studio demo; not a real JPMorgan Chase API. Field names and shapes intentionally match the Lakeside Core API v1 so one adapter mapping fits both: customers are `members`, accounts are `shares`, cards are `plastics`, transactions are `postings`, ACH/wire/Zelle are `payments`. All money values are integer cents (amountCents, balanceCents); negative amountCents = debit. Timestamps ISO-8601 UTC. Every request needs X-Channel-Id and X-Request-Id (UUID). Auth: OAuth2 client credentials; production additionally requires mutual TLS (mTLS) with a bank-issued client certificate and allow-listed egress IPs. All POST/PUT/DELETE that move money or change state require an Idempotency-Key header (UUID, retained 24h). List endpoints use cursor pagination (limit, cursor -> nextCursor). Errors use RFC 7807 problem+json.",
+    "contact": {
+      "name": "Demo integrations team",
+      "email": "integrations@chase-demo.example"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://sandbox-core.chase-demo.example/core/v1",
+      "description": "Test environment (sandbox)"
+    },
+    {
+      "url": "https://core.chase-demo.example/core/v1",
+      "description": "Production (mTLS, allow-listed IPs only) — not available for the demo"
+    }
+  ],
+  "security": [
+    {
+      "clientCredentials": [
+        "members.read",
+        "plastics.write",
+        "disputes.write",
+        "payments.write",
+        "cases.write",
+        "identity.verify"
+      ]
+    }
+  ],
+  "paths": {
+    "/members": {
+      "get": {
+        "summary": "Find a member by mobile phone (caller ANI match)",
+        "operationId": "searchMembers",
+        "parameters": [
+          {
+            "name": "mobilePhone",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\+1[0-9]{10}$"
+            },
+            "description": "E.164, e.g. +13125550148"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matches (0 or 1 expected)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Member"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}": {
+      "get": {
+        "summary": "Member profile",
+        "operationId": "getMember",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}/shares": {
+      "get": {
+        "summary": "Shares (checking, savings, Visa) owned by the member",
+        "operationId": "listShares",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Share"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}/plastics": {
+      "get": {
+        "summary": "Debit and credit cards issued to the member",
+        "operationId": "listPlastics",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plastics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Plastic"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/state": {
+      "put": {
+        "summary": "Change card state (lock, unlock, report lost/stolen)",
+        "operationId": "setPlasticState",
+        "parameters": [
+          {
+            "name": "plasticId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "state"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "OPEN",
+                      "LOCKED",
+                      "LOST",
+                      "STOLEN"
+                    ]
+                  },
+                  "orderReplacement": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated plastic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plastic"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/shares/{shareId}/postings": {
+      "get": {
+        "summary": "Postings (transactions) on a share, newest first",
+        "operationId": "listPostings",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromTs",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "toTs",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Postings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Posting"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shares/{shareId}/payments": {
+      "get": {
+        "summary": "ACH, wire and Zelle payments on a share",
+        "operationId": "listPayments",
+        "parameters": [
+          {
+            "name": "shareId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Payment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/postings/{postingId}/disputes": {
+      "post": {
+        "summary": "Open a card dispute (Reg E) on a posting",
+        "operationId": "openDispute",
+        "parameters": [
+          {
+            "name": "postingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reasonCode"
+                ],
+                "properties": {
+                  "reasonCode": {
+                    "type": "string",
+                    "enum": [
+                      "UNAUTHORIZED",
+                      "DUPLICATE",
+                      "WRONG_AMOUNT",
+                      "NOT_RECEIVED",
+                      "OTHER"
+                    ]
+                  },
+                  "provisionalCreditCents": {
+                    "type": "integer"
+                  },
+                  "memberStatement": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dispute opened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "caseNumber": {
+                      "type": "string",
+                      "example": "DSP-26-11873"
+                    },
+                    "caseState": {
+                      "type": "string",
+                      "enum": [
+                        "OPEN",
+                        "IN_REVIEW"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/postings/{postingId}/courtesy-refund": {
+      "post": {
+        "summary": "Refund a fee posting (one per member per calendar year)",
+        "operationId": "refundFee",
+        "parameters": [
+          {
+            "name": "postingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Refund posting created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Posting"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Liveness and sandbox snapshot time",
+        "operationId": "getHealth",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Health",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/verifications": {
+      "post": {
+        "summary": "Start step-up identity verification (OTP / KBA)",
+        "operationId": "startVerification",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "memberNumber",
+                  "method"
+                ],
+                "properties": {
+                  "memberNumber": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "OTP_SMS",
+                      "OTP_EMAIL",
+                      "KBA",
+                      "CARD_PIN",
+                      "VOICE"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identity/verifications/{verificationId}": {
+      "post": {
+        "summary": "Submit OTP / answers",
+        "operationId": "completeVerification",
+        "parameters": [
+          {
+            "name": "verificationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResult"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}": {
+      "get": {
+        "summary": "Card detail",
+        "operationId": "getPlastic",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plastic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plastic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/lock": {
+      "post": {
+        "summary": "Lock card (temporary)",
+        "operationId": "lockPlastic",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plastic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plastic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/unlock": {
+      "post": {
+        "summary": "Unlock card",
+        "operationId": "unlockPlastic",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Plastic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plastic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/replacement": {
+      "post": {
+        "summary": "Order replacement card (standard or rush; rush = $15 debit card fee)",
+        "operationId": "replacePlastic",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Replacement plastic",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plastic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "LOST",
+                      "STOLEN",
+                      "DAMAGED",
+                      "NOT_RECEIVED"
+                    ]
+                  },
+                  "rush": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/limits": {
+      "get": {
+        "summary": "Card daily limits",
+        "operationId": "getPlasticLimits",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardLimits"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "put": {
+        "summary": "Change card daily limits (within bank maximums)",
+        "operationId": "setPlasticLimits",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardLimits"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardLimits"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plastics/{plasticId}/pin-reset": {
+      "post": {
+        "summary": "Send PIN reset link to verified device",
+        "operationId": "resetPin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/plasticId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}/disputes": {
+      "get": {
+        "summary": "List disputes for a member",
+        "operationId": "listDisputes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disputes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dispute"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/disputes/{caseNumber}": {
+      "get": {
+        "summary": "Dispute status",
+        "operationId": "getDispute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dispute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dispute"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Withdraw a dispute at the customer's request",
+        "operationId": "withdrawDispute",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dispute",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dispute"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/disputes/{caseNumber}/documents": {
+      "post": {
+        "summary": "Upload supporting document",
+        "operationId": "addDisputeDocument",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "documentId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileName": {
+                    "type": "string"
+                  },
+                  "contentBase64": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List dispute documents",
+        "operationId": "listDisputeDocuments",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Docs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "documentId": {
+                            "type": "string"
+                          },
+                          "fileName": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/payments": {
+      "post": {
+        "summary": "Create ZELLE / ACH / WIRE payment",
+        "operationId": "createPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}": {
+      "get": {
+        "summary": "Payment status (paymentState, stateReason, expectedTs)",
+        "operationId": "getPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/paymentId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}/cancel": {
+      "post": {
+        "summary": "Cancel a payment (Zelle: only if recipient not enrolled; domestic wire: future-dated only until 11:59 p.m. ET the day before; international wire: within 30 minutes)",
+        "operationId": "cancelPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/paymentId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/payments/{paymentId}/recall": {
+      "post": {
+        "summary": "Request recall of a sent wire (not guaranteed)",
+        "operationId": "recallPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/paymentId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Recall requested",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/shares/{shareId}": {
+      "get": {
+        "summary": "Share detail",
+        "operationId": "getShare",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/shareId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Share",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/shares/{shareId}/stop-payments": {
+      "post": {
+        "summary": "Place a stop payment on a check or ACH ($30 banker / $25 automated)",
+        "operationId": "createStopPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/shareId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Stop payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stopId": {
+                      "type": "string"
+                    },
+                    "expiresOn": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "checkNumber": {
+                    "type": "string"
+                  },
+                  "achCompanyName": {
+                    "type": "string"
+                  },
+                  "amountCents": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shares/{shareId}/statements": {
+      "get": {
+        "summary": "List statements",
+        "operationId": "listStatements",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/shareId"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Statement"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/fees/schedule": {
+      "get": {
+        "summary": "Published fee schedule by product",
+        "operationId": "getFeeSchedule",
+        "parameters": [
+          {
+            "name": "productCode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TOTAL_CHECKING",
+                "CHASE_SAVINGS",
+                "SAPPHIRE_PREFERRED",
+                "FREEDOM_UNLIMITED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fees",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FeeScheduleItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/postings/{postingId}/fee-waiver-eligibility": {
+      "get": {
+        "summary": "Check whether a fee posting may be refunded (bank policy engine)",
+        "operationId": "getFeeWaiverEligibility",
+        "parameters": [
+          {
+            "name": "postingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eligibility",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeWaiverEligibility"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}/loans": {
+      "get": {
+        "summary": "Loans and leases (read-only)",
+        "operationId": "listLoans",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Loans",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Loan"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/loans/{loanId}": {
+      "get": {
+        "summary": "Loan detail (read-only)",
+        "operationId": "getLoan",
+        "parameters": [
+          {
+            "name": "loanId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Loan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/shares/{shareId}/bill-payments": {
+      "get": {
+        "summary": "List bill payments",
+        "operationId": "listBillPayments",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/shareId"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bill payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BillPayment"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "summary": "Schedule a bill payment",
+        "operationId": "createBillPayment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/shareId"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Bill payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPayment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "payeeName",
+                  "amountCents",
+                  "sendOn"
+                ],
+                "properties": {
+                  "payeeName": {
+                    "type": "string"
+                  },
+                  "amountCents": {
+                    "type": "integer"
+                  },
+                  "sendOn": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bill-payments/{billPaymentId}": {
+      "delete": {
+        "summary": "Cancel a scheduled bill payment",
+        "operationId": "cancelBillPayment",
+        "parameters": [
+          {
+            "name": "billPaymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillPayment"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/members/{memberNumber}/notifications": {
+      "get": {
+        "summary": "Notifications sent to the member",
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Notification"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "summary": "Send a templated SMS/email/push (e.g. dispute confirmation)",
+        "operationId": "sendNotification",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/memberNumber"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "channel",
+                  "template"
+                ],
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "SMS",
+                      "EMAIL",
+                      "PUSH"
+                    ]
+                  },
+                  "template": {
+                    "type": "string"
+                  },
+                  "variables": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases": {
+      "post": {
+        "summary": "Create CRM case (handoff, complaint, follow-up)",
+        "operationId": "createCase",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "memberNumber",
+                  "reasonCode",
+                  "summary"
+                ],
+                "properties": {
+                  "memberNumber": {
+                    "type": "string"
+                  },
+                  "reasonCode": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "queue": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Search cases",
+        "operationId": "listCases",
+        "parameters": [
+          {
+            "name": "memberNumber",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Case"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{caseNumber}": {
+      "get": {
+        "summary": "Case detail",
+        "operationId": "getCase",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update case state / add note",
+        "operationId": "updateCase",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/caseNumber"
+          },
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "caseState": {
+                    "type": "string",
+                    "enum": [
+                      "OPEN",
+                      "PENDING_CUSTOMER",
+                      "ESCALATED",
+                      "CLOSED"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/events": {
+      "get": {
+        "summary": "Audit trail of API actions",
+        "operationId": "listAuditEvents",
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fromTs",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Page"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AuditEvent"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "clientCredentials": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "https://auth.chase-demo.example/oauth2/token",
+            "scopes": {
+              "members.read": "Read members, shares, plastics, postings, payments",
+              "plastics.write": "Change card state",
+              "disputes.write": "Open disputes and fee refunds",
+              "payments.write": "Create, cancel ZELLE/ACH/WIRE payments",
+              "cases.write": "Create CRM cases and notes",
+              "identity.verify": "Run step-up identity verification",
+              "audit.read": "Read audit trail",
+              "loans.read": "Read loan accounts"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "memberNumber": {
+        "name": "memberNumber",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9]{7}$"
+        }
+      },
+      "plasticId": {
+        "name": "plasticId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "shareId": {
+        "name": "shareId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "paymentId": {
+        "name": "paymentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "caseNumber": {
+        "name": "caseNumber",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "idempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Required on state-changing calls; replays within 24h return the original response"
+      },
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "cursor": {
+        "name": "cursor",
+        "in": "query",
+        "schema": {
+          "type": "string"
+        },
+        "description": "Opaque cursor from a previous nextCursor"
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "RFC 7807 problem",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Member": {
+        "type": "object",
+        "required": [
+          "memberNumber",
+          "givenName",
+          "familyName",
+          "language",
+          "tier",
+          "joinedOn",
+          "watchCodes"
+        ],
+        "properties": {
+          "memberNumber": {
+            "type": "string",
+            "example": "4410273"
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "mobilePhone": {
+            "type": "string",
+            "description": "E.164"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "EN",
+              "ES"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "STANDARD",
+              "PREMIER",
+              "BUSINESS"
+            ]
+          },
+          "joinedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Membership open date; used for dispute auto-approve eligibility"
+          },
+          "watchCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "FRAUD_HOLD",
+                "ELDER_FINANCIAL_ABUSE_WATCH"
+              ]
+            }
+          }
+        }
+      },
+      "Share": {
+        "type": "object",
+        "required": [
+          "shareId",
+          "memberNumber",
+          "shareType",
+          "balanceCents",
+          "availableCents"
+        ],
+        "properties": {
+          "shareId": {
+            "type": "string",
+            "example": "S-4410273-01"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "example": "Everyday Checking"
+          },
+          "shareType": {
+            "type": "string",
+            "enum": [
+              "CHECKING",
+              "SAVINGS",
+              "VISA"
+            ]
+          },
+          "routingAcct": {
+            "type": "string",
+            "description": "Masked routing/account, e.g. 071926514-****4471"
+          },
+          "balanceCents": {
+            "type": "integer",
+            "description": "Ledger balance. For VISA shares: amount owed (positive)"
+          },
+          "availableCents": {
+            "type": "integer",
+            "description": "Available funds. For VISA shares: available credit"
+          }
+        }
+      },
+      "Plastic": {
+        "type": "object",
+        "required": [
+          "plasticId",
+          "memberNumber",
+          "shareId",
+          "panMasked",
+          "network",
+          "plasticType",
+          "state"
+        ],
+        "properties": {
+          "plasticId": {
+            "type": "string"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "shareId": {
+            "type": "string"
+          },
+          "panMasked": {
+            "type": "string",
+            "example": "************4471"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "VISA",
+              "MASTERCARD"
+            ]
+          },
+          "plasticType": {
+            "type": "string",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "LOCKED",
+              "LOST",
+              "STOLEN",
+              "REISSUED"
+            ]
+          }
+        }
+      },
+      "Posting": {
+        "type": "object",
+        "required": [
+          "postingId",
+          "shareId",
+          "postedTs",
+          "description",
+          "amountCents",
+          "postingState"
+        ],
+        "properties": {
+          "postingId": {
+            "type": "string"
+          },
+          "shareId": {
+            "type": "string"
+          },
+          "plasticId": {
+            "type": "string",
+            "nullable": true
+          },
+          "postedTs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "merchantCategory": {
+            "type": "string",
+            "description": "Free text category from the processor, e.g. DINING, GROCERY, HOUSING, FEE"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Negative = debit"
+          },
+          "postingState": {
+            "type": "string",
+            "enum": [
+              "POSTED",
+              "PENDING",
+              "REVERSED"
+            ]
+          },
+          "feeCode": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "OD_FEE",
+              "NSF_FEE",
+              "OON_ATM",
+              "WIRE_OUT"
+            ]
+          }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "shareId",
+          "rail",
+          "direction",
+          "amountCents",
+          "initiatedTs",
+          "paymentState"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string"
+          },
+          "shareId": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string",
+            "enum": [
+              "ACH",
+              "WIRE",
+              "ZELLE"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "DEBIT",
+              "CREDIT"
+            ],
+            "description": "DEBIT = money leaving the share"
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "counterpartyAcct": {
+            "type": "string",
+            "description": "Masked"
+          },
+          "amountCents": {
+            "type": "integer",
+            "description": "Always positive; see direction"
+          },
+          "initiatedTs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentState": {
+            "type": "string",
+            "enum": [
+              "SETTLED",
+              "PENDING",
+              "HELD",
+              "RETURNED",
+              "SCHEDULED"
+            ]
+          },
+          "stateReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "e.g. NACHA return code or hold reason"
+          },
+          "expectedTs": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "errorCode": {
+            "type": "string",
+            "example": "PLASTIC_STATE_CONFLICT"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Dispute": {
+        "type": "object",
+        "required": [
+          "caseNumber",
+          "postingId",
+          "caseState",
+          "reasonCode"
+        ],
+        "properties": {
+          "caseNumber": {
+            "type": "string",
+            "example": "DSP-26-40112"
+          },
+          "postingId": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "UNAUTHORIZED",
+              "DUPLICATE",
+              "WRONG_AMOUNT",
+              "NOT_RECEIVED",
+              "OTHER"
+            ]
+          },
+          "caseState": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "IN_REVIEW",
+              "PROVISIONAL_CREDIT",
+              "RESOLVED_CUSTOMER",
+              "RESOLVED_MERCHANT",
+              "WITHDRAWN"
+            ]
+          },
+          "provisionalCreditCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "openedTs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueTs": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Regulatory resolution deadline"
+          }
+        }
+      },
+      "FeeScheduleItem": {
+        "type": "object",
+        "properties": {
+          "feeCode": {
+            "type": "string",
+            "enum": [
+              "MONTHLY_SERVICE",
+              "OD_FEE",
+              "NSF_FEE",
+              "OON_ATM",
+              "OON_ATM_INTL",
+              "WIRE_IN",
+              "WIRE_OUT",
+              "WIRE_OUT_INTL",
+              "FX_ADJ",
+              "STOP_PAYMENT",
+              "CASHIERS_CHECK",
+              "CARD_RUSH"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer",
+            "nullable": true
+          },
+          "percent": {
+            "type": "number",
+            "nullable": true
+          },
+          "waivable": {
+            "type": "boolean"
+          },
+          "productCode": {
+            "type": "string",
+            "example": "TOTAL_CHECKING"
+          }
+        }
+      },
+      "Statement": {
+        "type": "object",
+        "properties": {
+          "statementId": {
+            "type": "string"
+          },
+          "shareId": {
+            "type": "string"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "closingBalanceCents": {
+            "type": "integer"
+          },
+          "pdfUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "Loan": {
+        "type": "object",
+        "properties": {
+          "loanId": {
+            "type": "string"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "loanType": {
+            "type": "string",
+            "enum": [
+              "MORTGAGE",
+              "HOME_EQUITY",
+              "AUTO_LOAN",
+              "AUTO_LEASE"
+            ]
+          },
+          "principalCents": {
+            "type": "integer"
+          },
+          "nextPaymentCents": {
+            "type": "integer"
+          },
+          "nextPaymentDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "BillPayment": {
+        "type": "object",
+        "properties": {
+          "billPaymentId": {
+            "type": "string"
+          },
+          "shareId": {
+            "type": "string"
+          },
+          "payeeName": {
+            "type": "string"
+          },
+          "amountCents": {
+            "type": "integer"
+          },
+          "sendOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "billPayState": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "SENT",
+              "CANCELLED",
+              "RETURNED"
+            ]
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "SMS",
+              "EMAIL",
+              "PUSH"
+            ]
+          },
+          "template": {
+            "type": "string"
+          },
+          "sentTs": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Case": {
+        "type": "object",
+        "required": [
+          "caseNumber",
+          "memberNumber",
+          "reasonCode",
+          "caseState"
+        ],
+        "properties": {
+          "caseNumber": {
+            "type": "string",
+            "example": "CRM-26-118204"
+          },
+          "memberNumber": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string",
+            "description": "crm/call-reasons.csv reason_code"
+          },
+          "caseState": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "PENDING_CUSTOMER",
+              "ESCALATED",
+              "CLOSED"
+            ]
+          },
+          "queue": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "createdTs": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "CardLimits": {
+        "type": "object",
+        "properties": {
+          "plasticId": {
+            "type": "string"
+          },
+          "dailyPurchaseCents": {
+            "type": "integer"
+          },
+          "dailyAtmCents": {
+            "type": "integer"
+          }
+        }
+      },
+      "VerificationResult": {
+        "type": "object",
+        "properties": {
+          "verificationId": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "PENDING",
+              "LOCKED_OUT"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "OTP_SMS",
+              "OTP_EMAIL",
+              "KBA",
+              "CARD_PIN",
+              "VOICE"
+            ]
+          }
+        }
+      },
+      "PaymentCreate": {
+        "type": "object",
+        "required": [
+          "shareId",
+          "rail",
+          "amountCents",
+          "counterpartyName",
+          "counterpartyAcct"
+        ],
+        "properties": {
+          "shareId": {
+            "type": "string"
+          },
+          "rail": {
+            "type": "string",
+            "enum": [
+              "ACH",
+              "WIRE",
+              "ZELLE"
+            ]
+          },
+          "amountCents": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "counterpartyAcct": {
+            "type": "string"
+          },
+          "counterpartyRouting": {
+            "type": "string"
+          },
+          "sendOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "memo": {
+            "type": "string"
+          }
+        }
+      },
+      "FeeWaiverEligibility": {
+        "type": "object",
+        "properties": {
+          "postingId": {
+            "type": "string"
+          },
+          "feeCode": {
+            "type": "string"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "priorWaiversThisYear": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "UP",
+              "DEGRADED",
+              "DOWN"
+            ]
+          },
+          "snapshotTs": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

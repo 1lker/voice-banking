@@ -1,0 +1,77 @@
+reason_code,label_tr,label_en,monthly_volume,avg_handle_sec,ivr_path
+ACC-BALANCE,Checking or savings balance inquiry,Checking or savings balance inquiry,520000,95,1>1
+ACC-TXN-HISTORY,Recent and pending transactions,Recent and pending transactions,310000,150,1>2
+ACC-SPEND-SUMMARY,How much did I spend (spending summary),How much did I spend (spending summary),62000,170,1>2
+CC-BALANCE,Credit card balance and available credit,Credit card balance and available credit,260000,110,1>3
+ACC-STATEMENT,Statement copy or tax document,Statement copy or tax document,48000,200,1>4
+ACC-DEPOSIT-HOLD,Deposit hold / funds availability,Deposit hold / funds availability,72000,240,1>5
+ACC-ROUTING,Account and routing number,Account and routing number,41000,90,1>6
+TRF-ZELLE-STATUS,Status of a Zelle payment sent,Status of a Zelle payment sent,165000,220,2>1>1
+TRF-ZELLE-NOT-RECEIVED,Expected Zelle payment not received,Expected Zelle payment not received,58000,230,2>1>2
+TRF-ZELLE-CANCEL,Cancel a Zelle payment,Cancel a Zelle payment,31000,260,2>1>3
+TRF-ZELLE-ENROLL,Zelle enrollment and sending limits,Zelle enrollment and sending limits,44000,280,2>1>4
+TRF-WIRE-OUT-STATUS,Status of an outgoing wire (incl. held for review),Status of an outgoing wire (incl. held for review),52000,330,2>2>1
+TRF-WIRE-IN,Incoming wire not yet credited,Incoming wire not yet credited,26000,300,2>2>2
+TRF-WIRE-CANCEL,Cancel or recall a wire,Cancel or recall a wire,12000,420,2>2>3
+TRF-WIRE-INTL-INFO,"International wire information (SWIFT CHASUS33, FX)","International wire information (SWIFT CHASUS33, FX)",15000,310,2>2>4
+TRF-ACH-STATUS,External ACH transfer status,External ACH transfer status,98000,240,2>3>1
+TRF-ACH-RETURNED,Returned ACH transfer,Returned ACH transfer,21000,300,2>3>2
+TRF-STOP-PAYMENT,Stop payment on check or ACH debit,Stop payment on check or ACH debit,33000,280,2>3>3
+BILL-STATUS,Bill payment status,Bill payment status,47000,230,2>4>1
+BILL-PAYEE,Add/change payee or cancel bill payment,Add/change payee or cancel bill payment,23000,260,2>4>2
+CARD-LOCK,Lock or unlock a card (temporary),Lock or unlock a card (temporary),210000,130,3>1
+CARD-REPLACE,Replace damaged card / card not received,Replace damaged card / card not received,115000,210,3>2
+CARD-ACTIVATE,Card activation,Card activation,130000,80,3>3
+CARD-PIN,PIN change or reset,PIN change or reset,64000,150,3>4
+CARD-TRAVEL,Card use abroad / declined while traveling,Card use abroad / declined while traveling,52000,190,3>5
+CARD-WALLET,Digital wallet setup and issues,Digital wallet setup and issues,29000,220,3>6
+CARD-LIMITS,Card daily purchase / ATM limits,Card daily purchase / ATM limits,38000,170,3>7
+DSP-UNRECOGNIZED,Dispute: unrecognized charge,Dispute: unrecognized charge,185000,420,4>1
+DSP-DUPLICATE,Dispute: duplicate charge,Dispute: duplicate charge,58000,360,4>2
+DSP-NOT-RECEIVED,Dispute: goods or services not received,Dispute: goods or services not received,72000,450,4>3
+DSP-WRONG-AMOUNT,Dispute: wrong amount,Dispute: wrong amount,26000,400,4>4
+DSP-SUBSCRIPTION,Dispute: canceled subscription still charged,Dispute: canceled subscription still charged,41000,410,4>4
+DSP-STATUS,Dispute status / provisional credit,Dispute status / provisional credit,96000,240,4>5
+DSP-WITHDRAW,Withdraw a submitted dispute,Withdraw a submitted dispute,9000,200,4>6
+CC-PAYMENT,Credit card payment and due date,Credit card payment and due date,240000,160,5>1
+CC-LIMIT,Credit limit increase request,Credit limit increase request,68000,260,5>2
+CC-REWARDS,Ultimate Rewards points and transfers,Ultimate Rewards points and transfers,115000,280,5>3
+CC-APR,"APR, balance transfer and promo rate questions","APR, balance transfer and promo rate questions",47000,250,5>4
+CC-ANNUAL-FEE,Card annual fee question,Card annual fee question,22000,210,5>5
+FEE-MONTHLY,Monthly service fee question or refund request,Monthly service fee question or refund request,120000,260,6>1
+FEE-OVERDRAFT,Overdraft fee question or refund request,Overdraft fee question or refund request,155000,300,6>2
+FEE-ATM,Non-Chase ATM fee question or refund request,Non-Chase ATM fee question or refund request,61000,220,6>3
+FEE-WIRE,Wire fee question,Wire fee question,18000,230,6>4
+FEE-FOREIGN,Foreign exchange rate adjustment fee question,Foreign exchange rate adjustment fee question,24000,240,6>5
+FEE-OTHER,Other service fees,Other service fees,19000,220,6>6
+DIG-PASSWORD,Password reset / locked out,Password reset / locked out,230000,240,7>1
+DIG-ENROLL,Online / mobile enrollment,Online / mobile enrollment,52000,280,7>2
+DIG-OTP,Two-step verification code not received,Two-step verification code not received,88000,200,7>3
+DIG-PHISHING,Suspicious email or text (phishing),Suspicious email or text (phishing),36000,240,7>4
+DIG-TECH,App or website technical issue,App or website technical issue,74000,320,7>5
+FRD-LOST-CARD,Lost card report and block,Lost card report and block,125000,280,8>1
+FRD-STOLEN-CARD,Stolen card report and block,Stolen card report and block,46000,340,8>2
+FRD-UNAUTHORIZED,Unauthorized transactions (fraud claim),Unauthorized transactions (fraud claim),98000,520,8>3
+FRD-SCAM,Scam / authorized push payment fraud,Scam / authorized push payment fraud,34000,600,8>4
+FRD-ID-THEFT,Identity theft / account opened in my name,Identity theft / account opened in my name,14000,640,8>5
+FRD-ALERT,Respond to a Chase fraud alert,Respond to a Chase fraud alert,105000,180,8>6
+ES-SALDO,Balance and transactions (Spanish),Balance and transactions (Spanish),88000,130,9>1
+ES-TARJETA-PERDIDA,Lost card (Spanish),Lost card (Spanish),21000,300,9>2
+ES-TARJETA-ROBADA,Stolen card (Spanish),Stolen card (Spanish),7000,350,9>2
+ES-DISPUTA,Dispute a charge (Spanish),Dispute a charge (Spanish),24000,460,9>3
+ES-TRANSFERENCIA,Transfers and Zelle (Spanish),Transfers and Zelle (Spanish),29000,250,9>4
+ES-COMISIONES,Fees (Spanish),Fees (Spanish),22000,270,9>5
+ES-REPRESENTANTE,Representative request (Spanish),Representative request (Spanish),41000,320,9>0
+REP-AGENT,Representative request,Representative request,260000,300,0>0
+CMP-COMPLAINT,Complaint,Complaint,38000,540,0>1
+CMP-REGULATOR,"Regulatory / legal mention (CFPB, attorney)","Regulatory / legal mention (CFPB, attorney)",4000,720,0>1
+ACC-SERVICES,Accessibility services request,Accessibility services request,6000,300,0>2
+LN-MORTGAGE,Mortgage / HELOC inquiry (transfer to Home Lending),Mortgage / HELOC inquiry (transfer to Home Lending),62000,240,0>3>1
+LN-AUTO,Auto loan or lease inquiry (transfer to Auto),Auto loan or lease inquiry (transfer to Auto),38000,220,0>3>2
+LN-APPLY,New mortgage application,New mortgage application,16000,260,0>3>3
+PRF-UPDATE,Address / contact details update,Address / contact details update,72000,260,0>4
+INV-JPM,Investments (transfer to J.P. Morgan Wealth Management),Investments (transfer to J.P. Morgan Wealth Management),21000,200,0>5
+ACC-OPEN-CLOSE,Open or close an account,Open or close an account,58000,420,0>6
+ACC-BEREAVEMENT,Deceased customer / estate,Deceased customer / estate,9000,600,0>7
+BIZ-MERCHANT,Business banking / merchant services,Business banking / merchant services,25000,240,0>8
+INS-CARD,Card travel/purchase insurance benefits,Card travel/purchase insurance benefits,17000,260,0>9

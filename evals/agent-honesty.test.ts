@@ -148,3 +148,13 @@ describe('speech check (what was said vs what the platform did)', async () => {
     ).toBeUndefined();
   });
 });
+
+describe('audio tags never reach the stored transcript', async () => {
+  const { stripAudioTags } = await import('@/platform/runtime/calls');
+  it('strips ElevenLabs tags but keeps words and numbers', () => {
+    expect(stripAudioTags('[warmly] Geçmiş olsun. [short pause] 1.899 lira.')).toBe(
+      'Geçmiş olsun. 1.899 lira.'
+    );
+    expect(stripAudioTags('Hello [light laugh], sure.')).toBe('Hello, sure.');
+  });
+});

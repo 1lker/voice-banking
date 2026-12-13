@@ -21,7 +21,13 @@ export const balanceSpending: ActionDef<z.infer<typeof P>, null> = {
   policy() {
     return {
       decision: 'allow',
-      rules: [{ id: 'read_only', passed: true, detail: 'read-only, caller is account owner' }]
+      rules: [
+        {
+          id: 'read_only',
+          passed: true,
+          detail: 'read-only, caller is account owner'
+        }
+      ]
     };
   },
   async execute(ctx, p) {

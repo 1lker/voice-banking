@@ -3,11 +3,78 @@ import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
 import { evaluatePolicy } from '../policy/engine';
+import { LINES, heardConfirmation, seal, type CallPhase, type ConfirmHeard } from '../agent/turn';
 import { tighter } from '../guards';
 import { runGuards } from '../guards/run';
 import { addTranscript, ensureCall, routeCallUtterance, routingSettled } from './calls';
 import { emit, getAdapter, getBank, newId, rt } from './state';
-import type { CallRecord, ExceptionItem, ToolCallRecord } from './types';
+import type { CallRecord, ExceptionItem, PendingAction, ToolCallRecord } from './types';
+
+/** How long a confirm waits for the customer's own words to reach the platform (STT lags the model). */
+export const confirmGate = { waitMs: 2500 };
+
+function setPhase(call: CallRecord, phase: CallPhase, closingLine?: string) {
+  if (call.phase === phase) return;
+  const from = call.phase ?? 'open';
+  call.phase = phase;
+  if (closingLine) call.closingLine = closingLine;
+  emit({
+    bankId: call.bankId,
+    callId: call.id,
+    type: 'layer',
+    layer: 'agent',
+    data: { op: 'call_phase', from, to: phase }
+  });
+}
+
+/**
+ * The explicit confirm event: the customer's own turn, heard AFTER the read-back was spoken.
+ * The model's `approved: true` is only a proposal; this is what the platform checks.
+ */
+async function confirmEvent(
+  call: CallRecord,
+  p: PendingAction
+): Promise<ConfirmHeard | 'unspoken'> {
+  const since = p.requestedAt ?? '';
+  const read = () => {
+    const after = call.transcript.filter((x) => x.at >= since);
+    const spoken = after.findIndex((x) => x.role === 'agent');
+    if (spoken === -1) return 'unspoken' as const;
+    return heardConfirmation(
+      after
+        .slice(spoken + 1)
+        .filter((x) => x.role === 'user')
+        .map((x) => x.text),
+      call.lang
+    );
+  };
+  const end = Date.now() + confirmGate.waitMs;
+  let heard = read();
+  while ((heard === 'none' || heard === 'unspoken') && Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 100));
+    heard = read();
+  }
+  return heard;
+}
+
+/** Policy sent this to a human: the platform itself moves the call, the model only says the line. */
+function transferCall(call: CallRecord, queue: string, reason: string, line: string) {
+  call.handoff = { queue, reason, at: new Date().toISOString() };
+  call.outcome = 'handoff';
+  emit({
+    bankId: call.bankId,
+    callId: call.id,
+    type: 'call.handoff',
+    layer: 'ops',
+    data: { queue, reason }
+  });
+  addTranscript(
+    call.id,
+    'system',
+    t(call.lang, `Temsilciye aktarıldı: ${queue}`, `Transferred to a colleague: ${queue}`)
+  );
+  setPhase(call, 'handoff', line);
+}
 
 export async function contextFor(call: CallRecord): Promise<ActionContext> {
   const bank = getBank(call.bankId);
@@ -68,23 +135,116 @@ export async function handleToolCall(
         "Nothing was done: the system lost this call. Say so honestly in the customer's language, apologise and ask them to call back. Do not say you transferred or changed anything."
     };
   const started = Date.now();
-  const rec: ToolCallRecord = { id: toolCallId, name, args, at: new Date().toISOString() };
+  const rec: ToolCallRecord = {
+    id: toolCallId,
+    name,
+    args,
+    at: new Date().toISOString()
+  };
   call.toolCalls.push(rec);
   const base = { bankId: call.bankId, callId };
-  emit({ ...base, type: 'tool.proposed', layer: 'agent', data: { toolCallId, name, args } });
+  emit({
+    ...base,
+    type: 'tool.proposed',
+    layer: 'agent',
+    data: { toolCallId, name, args }
+  });
+
+  // A handoff is a state: once the call belongs to a human queue (or was ended), nothing runs.
+  if ((call.phase === 'handoff' || call.phase === 'ended') && name !== 'end_call') {
+    rec.decision = 'deny';
+    return finish(rec, started, {
+      status: 'call_closed',
+      phase: call.phase,
+      then: 'hangup',
+      hangup: true,
+      detail: LINES.closed(call.lang),
+      instruction: t(
+        call.lang,
+        'Görüşme senden çıktı ve bu çağrı ÇALIŞTIRILMADI. Bu bir hata değil: hata oldu deme, özür dileme, hiçbir şey söyleme.',
+        'The call has left you and this tool did NOT run. This is not an error: do not say anything went wrong, do not apologise, say nothing at all.'
+      )
+    });
+  }
 
   if (name === 'confirm_pending_action') {
     const a = args as { confirmation_id?: string; approved?: boolean };
-    const id =
-      a.confirmation_id ??
-      [...rt().pending.values()].find((p) => p.callId === callId)?.confirmationId;
-    return finish(
-      rec,
-      started,
-      id
-        ? await resolveConfirmation(id, !!a.approved, 'voice')
-        : { error: 'no pending confirmation' }
-    );
+    const mine = [...rt().pending.values()].filter((p) => p.callId === callId);
+    const p =
+      (a.confirmation_id ? mine.find((x) => x.confirmationId === a.confirmation_id) : undefined) ??
+      mine[mine.length - 1];
+    if (!p)
+      return finish(rec, started, {
+        status: 'nothing_pending',
+        error: 'no pending confirmation',
+        instruction: t(
+          call.lang,
+          'Onay bekleyen bir işlem yok; bu çağrıyla hiçbir şey değişmedi. Bir işlemin yapıldığını söyleme.',
+          'No change is waiting for confirmation; this call changed nothing. Do not say anything was done.'
+        )
+      });
+    if (a.approved) {
+      // Model proposes "the customer said yes"; code checks the customer's own turn.
+      let heard = await confirmEvent(call, p);
+      // The read-back was spoken but the transcriber gave us nothing for the customer's reply (bad line).
+      // One retry is asked for; a second proposal after a spoken read-back is accepted on the
+      // model's hearing, so a silent STT can never trap the customer in a loop.
+      const sttSilent = heard === 'none' && (p.silentRetries ?? 0) >= 1;
+      if (heard === 'none') p.silentRetries = (p.silentRetries ?? 0) + 1;
+      if (sttSilent) heard = 'unclear';
+      const rule = {
+        id: 'confirm.explicit_customer_yes',
+        passed: heard === 'yes' || heard === 'unclear',
+        detail:
+          heard === 'unspoken'
+            ? 'the read-back has not been spoken yet'
+            : heard === 'none'
+              ? 'no customer turn after the read-back was spoken'
+              : heard === 'no'
+                ? 'customer declined after the read-back'
+                : heard === 'yes'
+                  ? 'customer said yes after the read-back'
+                  : sttSilent
+                    ? 'read-back spoken twice, transcriber silent (model heard a yes)'
+                    : 'customer answered after the read-back (model judged it a yes)'
+      };
+      rec.rules = [rule];
+      rec.decision = rule.passed ? 'allow' : 'confirm';
+      emit({
+        ...base,
+        type: 'policy.decision',
+        layer: 'policy',
+        data: {
+          toolCallId,
+          name,
+          decision: rec.decision,
+          rules: [rule],
+          reason: rule.passed ? undefined : "Confirmation needs the customer's own yes"
+        }
+      });
+      if (!rule.passed)
+        return finish(
+          rec,
+          started,
+          seal(
+            call.lang,
+            'awaiting_confirmation',
+            {
+              status: 'awaiting_confirmation',
+              confirmation_id: p.confirmationId,
+              not_done: true,
+              reason: rule.detail
+            },
+            {
+              say:
+                heard === 'none' || heard === 'unspoken'
+                  ? `${p.card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+                  : LINES.reaskConfirmation(call.lang, call.channel)
+            }
+          )
+        );
+    }
+    return finish(rec, started, await resolveConfirmation(p.confirmationId, !!a.approved, 'voice'));
   }
   if (name === 'lookup_intent') {
     const u = String((args as { utterance?: string })?.utterance ?? '');
@@ -127,17 +287,22 @@ export async function handleToolCall(
     });
   }
   if (name === 'end_call') {
-    return finish(rec, started, { ok: true, hangup: true });
+    setPhase(call, 'ended');
+    return finish(rec, started, { ok: true, hangup: true, then: 'hangup' });
   }
 
   const bank = getBank(call.bankId);
   const action = actionByToolName(bank, name, call.purpose);
   if (!action)
-    return finish(rec, started, { error: `Action ${name} is not enabled for ${bank.name}` });
+    return finish(rec, started, {
+      error: `Action ${name} is not enabled for ${bank.name}`
+    });
 
   const parsed = action.params.safeParse(args ?? {});
   if (!parsed.success)
-    return finish(rec, started, { error: `invalid arguments: ${parsed.error.message}` });
+    return finish(rec, started, {
+      error: `invalid arguments: ${parsed.error.message}`
+    });
 
   const ctx = await contextFor(call);
   emit({
@@ -147,7 +312,18 @@ export async function handleToolCall(
     data: { adapter: ctx.adapter.id, op: 'prepare', action: name }
   });
   const prep = await action.prepare(ctx, parsed.data);
-  if (prep.error) return finish(rec, started, { error: prep.error });
+  // "Which card?" is a question for the customer, not a failure: never let it be narrated as an error.
+  if (prep.error)
+    return finish(rec, started, {
+      status: 'needs_input',
+      not_done: true,
+      ask: prep.error,
+      instruction: t(
+        call.lang,
+        'Hiçbir şey yapılmadı ve bu bir hata DEĞİL: hata oldu deme. "ask" içindeki seçenekleri kullanarak müşteriye tek bir kısa soru sor (kartlar için sadece son dört hane), cevabı alınca aracı yeniden çağır.',
+        'Nothing was done and this is NOT an error: do not say something went wrong. Ask the customer one short question using the options in "ask" (cards by last four digits only), then call the tool again with the answer.'
+      )
+    });
 
   let verdict = evaluatePolicy(action, ctx, parsed.data, prep.facts, prep.mutating);
   rec.mutating = prep.mutating;
@@ -198,12 +374,13 @@ export async function handleToolCall(
   if (verdict.decision === 'deny') {
     return finish(rec, started, {
       status: 'denied',
+      not_done: true,
       reason: verdict.reason,
       rules: verdict.rules.filter((r) => !r.passed).map((r) => r.detail),
       instruction: t(
         call.lang,
-        'Müşteriye nazikçe nedenini açıkla ve alternatif öner.',
-        'Explain the reason politely and offer an alternative.'
+        'İşlem YAPILMADI. Yapıldığını ya da yapılmakta olduğunu söyleme; nedenini nazikçe açıkla ve bir alternatif öner.',
+        'Nothing was changed. Never say it was done or is being done; explain the reason politely and offer an alternative.'
       )
     });
   }
@@ -212,7 +389,9 @@ export async function handleToolCall(
       name === 'human_handoff' ? await action.execute(ctx, parsed.data, prep.facts) : undefined
     ) as { status?: string; queue?: string } | undefined;
     const a = parsed.data as { summary?: string; reason?: string };
+    const said = (result as { say?: string } | undefined)?.say;
     if (result?.status === 'ended') {
+      setPhase(call, 'ended', said);
       (call.flags ??= []).includes('abusive_caller') || call.flags.push('abusive_caller');
       addTranscript(
         callId,
@@ -223,29 +402,25 @@ export async function handleToolCall(
           'Call ended for abusive language.'
         )
       );
-      return finish(rec, started, result);
-    }
-    if (result?.status === 'transferred') {
-      call.handoff = {
-        queue: result.queue ?? '',
-        reason: a.reason ?? '',
-        at: new Date().toISOString()
-      };
-      emit({
-        ...base,
-        type: 'call.handoff',
-        layer: 'ops',
-        data: { queue: result.queue, reason: a.reason }
-      });
-      addTranscript(
-        callId,
-        'system',
-        t(
-          call.lang,
-          `Temsilciye aktarıldı: ${result.queue}`,
-          `Transferred to a colleague: ${result.queue}`
-        )
+      return finish(
+        rec,
+        started,
+        said ? seal(call.lang, 'ended', result, { say: said, then: 'hangup' }) : result
       );
+    }
+    if (result?.status === 'transferred')
+      transferCall(call, result.queue ?? '', a.reason ?? '', said ?? '');
+    // Policy escalated an action: the platform moves the call itself. The model is not asked to
+    // "then call human_handoff" (it used to narrate the transfer, fail the second call and apologise).
+    let auto: { queue: string } | undefined;
+    if (!result && call.purpose !== 'collections') {
+      const handoff = actionByToolName(bank, 'human_handoff', call.purpose);
+      if (handoff) {
+        const queue =
+          bank.policy.escalation.queueName[call.lang] ?? bank.policy.escalation.queueName.en ?? '';
+        auto = { queue };
+        transferCall(call, queue, 'policy_escalation', LINES.escalatedTransfer(call.lang));
+      }
     }
     createException({
       bankId: call.bankId,
@@ -257,6 +432,28 @@ export async function handleToolCall(
       customerName: call.customerName
     });
     call.outcome = 'handoff';
+    if (result?.status === 'transferred' && said)
+      return finish(
+        rec,
+        started,
+        seal(call.lang, 'handoff', result, { say: said, then: 'hangup' })
+      );
+    if (auto)
+      return finish(
+        rec,
+        started,
+        seal(
+          call.lang,
+          'handoff',
+          {
+            status: 'escalated',
+            not_done: true,
+            reason: verdict.reason,
+            handoff: { status: 'transferred', queue: auto.queue }
+          },
+          { say: LINES.escalatedTransfer(call.lang), then: 'hangup' }
+        )
+      );
     return finish(
       rec,
       started,
@@ -274,38 +471,82 @@ export async function handleToolCall(
   if (verdict.decision === 'confirm' && prep.card) {
     const confirmationId = newId('cnf');
     const card = { id: confirmationId, ...prep.card };
+    // One pending change per call: a new read-back replaces the old one, so a "yes" can only mean the latest.
+    for (const old of [...rt().pending.values()])
+      if (old.callId === callId) {
+        rt().pending.delete(old.confirmationId);
+        emit({
+          ...base,
+          type: 'confirmation.resolved',
+          layer: 'policy',
+          data: {
+            confirmationId: old.confirmationId,
+            approved: false,
+            via: 'superseded'
+          }
+        });
+      }
+    setPhase(call, 'awaiting_confirmation');
     rt().pending.set(confirmationId, {
       confirmationId,
       callId,
+      requestedAt: new Date().toISOString(),
       action: name,
       params: parsed.data,
       facts: prep.facts,
       card,
       toolCallId
     });
-    emit({ ...base, type: 'confirmation.requested', layer: 'policy', data: { card } });
-    return finish(rec, started, {
-      status: 'awaiting_confirmation',
-      confirmation_id: confirmationId,
-      readback: card.readback,
-      card,
-      instruction: t(
-        call.lang,
-        'Bu metni müşteriye oku ve onay iste. Ekranda da onay kartı var. Müşteri sözlü onay verirse confirm_pending_action çağır. Onay gelmeden işlemin yapıldığını SÖYLEME.',
-        'Read this back and ask for confirmation. A confirmation card is on screen too. If the customer confirms verbally call confirm_pending_action. Never say it is done before confirmation.'
-      )
+    emit({
+      ...base,
+      type: 'confirmation.requested',
+      layer: 'policy',
+      data: { card }
     });
+    return finish(
+      rec,
+      started,
+      seal(
+        call.lang,
+        'awaiting_confirmation',
+        {
+          status: 'awaiting_confirmation',
+          not_done: true,
+          confirmation_id: confirmationId,
+          readback: card.readback,
+          card
+        },
+        {
+          say: `${card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+        }
+      )
+    );
   }
-  emit({ ...base, type: 'layer', layer: 'actions', data: { action: name, op: 'execute' } });
+  emit({
+    ...base,
+    type: 'layer',
+    layer: 'actions',
+    data: { action: name, op: 'execute' }
+  });
   const result = await action.execute(ctx, parsed.data, prep.facts);
   markIntent(call, action.intent);
-  return finish(rec, started, result);
+  const line = prep.mutating ? action.outcome?.(ctx, parsed.data, prep.facts, result) : undefined;
+  return finish(
+    rec,
+    started,
+    line && result && typeof result === 'object'
+      ? seal(call.lang, 'open', { status: 'done', ...(result as object) }, { say: line })
+      : result
+  );
 }
 
 function finish(rec: ToolCallRecord, started: number, result: unknown) {
+  const call = [...rt().calls.values()].find((c) => c.toolCalls.includes(rec));
+  // Every result carries the call's phase, so all three voice clients act on state, not on wording.
+  if (call && result && typeof result === 'object' && !Array.isArray(result))
+    result = { ...(result as object), phase: call.phase ?? 'open' };
   rec.result = result;
   rec.latencyMs = Date.now() - started;
-  const call = [...rt().calls.values()].find((c) => c.toolCalls.includes(rec));
   if (call)
     emit({
       bankId: call.bankId,
@@ -332,6 +573,7 @@ export async function resolveConfirmation(
   if (!p) return { error: 'confirmation not found or already used' };
   rt().pending.delete(confirmationId);
   const call = rt().calls.get(p.callId)!;
+  if (call.phase === 'awaiting_confirmation') setPhase(call, 'open');
   emit({
     bankId: call.bankId,
     callId: call.id,
@@ -340,14 +582,12 @@ export async function resolveConfirmation(
     data: { confirmationId, approved, via }
   });
   if (!approved)
-    return {
-      status: 'cancelled',
-      instruction: t(
-        call.lang,
-        'İşlem iptal edildi, başka bir isteği var mı sor.',
-        'Cancelled. Ask if there is anything else.'
-      )
-    };
+    return seal(
+      call.lang,
+      'open',
+      { status: 'cancelled', not_done: true },
+      { say: LINES.cancelled(call.lang) }
+    );
   const ctx = await contextFor(call);
   const action = actionByToolName(ctx.bank, p.action, call.purpose)!;
   emit({
@@ -365,7 +605,15 @@ export async function resolveConfirmation(
     callId: call.id,
     type: 'tool.result',
     layer: 'actions',
-    data: { toolCallId: p.toolCallId, name: p.action, result, confirmed: true, via }
+    data: {
+      toolCallId: p.toolCallId,
+      name: p.action,
+      result,
+      confirmed: true,
+      via
+    }
   });
-  return { status: 'done', confirmed_via: via, result };
+  const line = action.outcome?.(ctx, p.params, p.facts, result);
+  const done = { status: 'done', confirmed_via: via, result };
+  return line ? seal(call.lang, 'open', done, { say: line }) : done;
 }

@@ -151,7 +151,17 @@ async function geminiTransport(
     model,
     say: (text) => g.sendText(text),
     hear: async (pcm) => g.sendAudio(pcm),
-    heardText: async (id) => (id ? g.heardText(id) : ''),
+    // Input transcription can trail the model's tool call: wait for it up to `ms`.
+    async heardText(id, ms = 0) {
+      if (!id) return '';
+      const end = Date.now() + ms;
+      let text = g.heardText(id);
+      while (!text && Date.now() < end) {
+        await new Promise((r) => setTimeout(r, 100));
+        text = g.heardText(id);
+      }
+      return text;
+    },
     async respond() {
       // The model answers the input (text, audio or tool responses) on its own.
       const r = await g.collect();
@@ -159,12 +169,20 @@ async function geminiTransport(
         audio: r.audio,
         transcript: r.transcript,
         firstAudioMs: r.firstAudioMs,
-        calls: r.calls.map((c) => ({ id: c.id, name: c.name, args: c.args ?? {} }))
+        calls: r.calls.map((c) => ({
+          id: c.id,
+          name: c.name,
+          args: c.args ?? {}
+        }))
       };
     },
     toolOutputs(outs) {
       g.sendToolResponses(
-        outs.map((o) => ({ id: o.id, name: o.name, response: { output: o.result ?? {} } }))
+        outs.map((o) => ({
+          id: o.id,
+          name: o.name,
+          response: { output: o.result ?? {} }
+        }))
       );
     },
     close: () => g.close()
@@ -202,6 +220,27 @@ export async function openAgent(
       ? await geminiTransport(bank, lang, instructions, tools)
       : await openaiTransport(bank, lang, instructions, tools, opts.text);
 
+  // What the customer said reaches the call record as on a live call (the client posts the STT text):
+  // escalation triggers, the router and the confirm gate all read the customer's own words.
+  let heardId: string | undefined;
+  let heardLogged = true;
+  async function logHeard(ms: number) {
+    if (heardLogged) return;
+    const text = await t.heardText(heardId, ms);
+    if (!text || heardLogged) return;
+    heardLogged = true;
+    addTranscript(call.id, 'user', text);
+  }
+  function say(text: string) {
+    addTranscript(call.id, 'user', text);
+    return t.say(text);
+  }
+  async function hear(pcm: Int16Array) {
+    heardId = await t.hear(pcm);
+    heardLogged = false;
+    return heardId;
+  }
+
   /** One agent turn: respond, run any tool calls through the platform, respond again, until it speaks without tools. */
   async function turn(): Promise<AgentTurn> {
     const audio: Int16Array[] = [];
@@ -233,7 +272,10 @@ export async function openAgent(
         }
         break;
       }
+      // The transcriber has had the model's whole thinking time; give it a little more before the policy runs.
+      await logHeard(3000);
       const outs: { id: string; name: string; result: unknown }[] = [];
+      let closing = false;
       for (const fc of r.calls) {
         let result: any;
         if (fc.name === 'end_call') {
@@ -244,18 +286,48 @@ export async function openAgent(
           try {
             result = await handleToolCall(call.id, fc.name, fc.args, fc.id);
           } catch (err) {
-            result = { error: err instanceof Error ? err.message : String(err) };
+            result = {
+              error: err instanceof Error ? err.message : String(err)
+            };
           }
           elapsed += Date.now() - t1;
           toolMs += Date.now() - t1;
         }
+        if (result?.then === 'hangup' || result?.hangup) {
+          if (result.say) closing = true;
+          else ended = true;
+        }
         steps.push({ name: fc.name, args: fc.args, result });
-        outs.push({ id: fc.id, name: fc.name, result: result ?? { error: 'no result' } });
+        outs.push({
+          id: fc.id,
+          name: fc.name,
+          result: result ?? { error: 'no result' }
+        });
       }
       t.toolOutputs(outs);
       if (ended) break;
+      // A handoff is a state: the model gets one response for the closing line, then the AI leg is over
+      // (the live clients hang up in code the same way).
+      if (closing) {
+        const last = await t.respond();
+        if (last.audio.length) audio.push(last.audio);
+        if (last.transcript) {
+          transcript += (transcript ? ' ' : '') + last.transcript;
+          addTranscript(call.id, 'agent', last.transcript);
+        }
+        ended = true;
+        break;
+      }
     }
-    return { audio: concat(audio), transcript, tools: steps, firstAudioMs, toolMs, ended };
+    await logHeard(1500);
+    return {
+      audio: concat(audio),
+      transcript,
+      tools: steps,
+      firstAudioMs,
+      toolMs,
+      ended
+    };
   }
 
   /** The phone channel's greet(): the agent speaks first. */
@@ -273,8 +345,8 @@ export async function openAgent(
     instructions,
     provider: t.provider,
     model: t.model,
-    say: t.say,
-    hear: t.hear,
+    say,
+    hear,
     heardText: t.heardText,
     close: () => {
       t.close();

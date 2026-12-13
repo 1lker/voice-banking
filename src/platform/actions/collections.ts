@@ -30,7 +30,10 @@ function verifiedRule(ctx: ActionContext): PolicyRuleResult {
   };
 }
 
-const money = (amount: number, currency: Money['currency']): Money => ({ amount, currency });
+const money = (amount: number, currency: Money['currency']): Money => ({
+  amount,
+  currency
+});
 
 /* ---------- verify_right_party ---------- */
 
@@ -120,7 +123,11 @@ export const getOverdueBalance: ActionDef<Record<string, never>, { c: Delinquenc
     const r = verifiedRule(ctx);
     return r.passed
       ? { decision: 'allow', rules: [r] }
-      : { decision: 'deny', rules: [r], reason: 'Verify the account holder first' };
+      : {
+          decision: 'deny',
+          rules: [r],
+          reason: 'Verify the account holder first'
+        };
   },
   async execute(ctx, _p, { c }) {
     const s = callState(ctx.callId)!;
@@ -237,8 +244,14 @@ export const arrangePayment: ActionDef<z.infer<typeof ArrangeP>, ArrangeFacts> =
           },
           ...(isPlan
             ? [
-                { label: t(ctx.lang, 'Taksit', 'Installments'), value: `${count} × ${fm(each)}` },
-                { label: t(ctx.lang, 'İlk ödeme', 'First payment'), value: dateText }
+                {
+                  label: t(ctx.lang, 'Taksit', 'Installments'),
+                  value: `${count} × ${fm(each)}`
+                },
+                {
+                  label: t(ctx.lang, 'İlk ödeme', 'First payment'),
+                  value: dateText
+                }
               ]
             : [
                 { label: t(ctx.lang, 'Tutar', 'Amount'), value: fm(amount) },
@@ -283,7 +296,11 @@ export const arrangePayment: ActionDef<z.infer<typeof ArrangeP>, ArrangeFacts> =
           passed: false,
           detail: `past due ${f.c.overdue.amount} is above the agent's plan limit ${ctx.bank.collections!.policy.installments.maxOverdue}`
         });
-        return { decision: 'escalate', rules, reason: 'Plan above the agent limit needs a human' };
+        return {
+          decision: 'escalate',
+          rules,
+          reason: 'Plan above the agent limit needs a human'
+        };
       }
       rules.push(
         {
@@ -396,7 +413,13 @@ export const logDisposition: ActionDef<z.infer<typeof LogP>, { c: Delinquency }>
   policy() {
     return {
       decision: 'allow',
-      rules: [{ id: 'collections.disposition', passed: true, detail: 'logging is always allowed' }]
+      rules: [
+        {
+          id: 'collections.disposition',
+          passed: true,
+          detail: 'logging is always allowed'
+        }
+      ]
     };
   },
   async execute(ctx, p, { c }) {

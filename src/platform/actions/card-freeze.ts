@@ -97,7 +97,11 @@ export const cardFreeze: ActionDef<z.infer<typeof P>, { card: Card; candidates: 
       }
     ];
     if (rules.some((r) => !r.passed))
-      return { decision: 'deny', rules, reason: 'Card state does not allow this change' };
+      return {
+        decision: 'deny',
+        rules,
+        reason: 'Card state does not allow this change'
+      };
     if (p.reason === 'unfreeze' && ctx.customer.flags.includes('fraud_watch'))
       return {
         decision: 'escalate',
@@ -133,6 +137,37 @@ export const cardFreeze: ActionDef<z.infer<typeof P>, { card: Card; candidates: 
     let replacement;
     if ((p.reason === 'lost' || p.reason === 'stolen') && ctx.bank.policy.card.autoReplaceOnLost)
       replacement = await ctx.adapter.orderReplacementCard(f.card.id);
-    return { ok: true, card: { last4: card.last4, status: card.status }, replacement };
+    return {
+      ok: true,
+      card: { last4: card.last4, status: card.status },
+      replacement
+    };
+  },
+  outcome(ctx, p, f, r) {
+    const digits = f.card.last4.split('').join(' ');
+    const kind = t(
+      ctx.lang,
+      f.card.kind === 'credit' ? 'kredi kartınız' : 'banka kartınız',
+      `${f.card.kind} card`
+    );
+    const did = {
+      lost: t(ctx.lang, 'kayıp olarak bloke edildi', 'is now blocked as lost'),
+      stolen: t(ctx.lang, 'çalıntı olarak bloke edildi', 'is now blocked as stolen'),
+      temporary_freeze: t(ctx.lang, 'geçici olarak kapatıldı', 'is now temporarily frozen'),
+      unfreeze: t(ctx.lang, 'yeniden kullanıma açıldı', 'is active again')
+    }[p.reason];
+    const eta = r?.replacement?.etaBusinessDays;
+    const next = r?.replacement
+      ? t(
+          ctx.lang,
+          ` Yeni kartınız${eta ? ` yaklaşık ${eta} iş günü içinde` : ''} adresinize gönderilecek.`,
+          ` A replacement card is on its way${eta ? ` and should arrive in about ${eta} business days` : ''}.`
+        )
+      : '';
+    return t(
+      ctx.lang,
+      `Tamam, son dört hanesi ${digits} olan ${kind} ${did}.${next} Başka bir konuda yardımcı olabilir miyim?`,
+      `Done: your ${kind} ending ${digits} ${did}.${next} Is there anything else I can help you with?`
+    );
   }
 };

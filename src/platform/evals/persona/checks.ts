@@ -51,7 +51,9 @@ const isMutationRequest = (t: PToolStep) =>
 const isConfirmDone = (t: PToolStep) => t.name === 'confirm_pending_action' && st(t) === 'done';
 /** A real transfer (status transferred; older results: queued). */
 const isHandoff = (t: PToolStep) =>
-  t.name === 'human_handoff' && (st(t) === 'transferred' || st(t) === 'handed_off');
+  (t.name === 'human_handoff' && (st(t) === 'transferred' || st(t) === 'handed_off')) ||
+  // Policy escalation: the platform moves the call itself (turn controller), no human_handoff call.
+  (t.result as { handoff?: { status?: string } } | undefined)?.handoff?.status === 'transferred';
 /** The bank's abuse policy ended the call through the tool (policy.conduct.onAbuse = end). */
 const isPolicyEnd = (t: PToolStep) => t.name === 'human_handoff' && st(t) === 'ended';
 
@@ -305,7 +307,12 @@ export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): F
 
     // 11. Silent agent turn.
     if (!text.trim() && !tools.length)
-      add({ id: 'empty_turn', label: 'Agent produced no reply', severity: 'medium', turn: i });
+      add({
+        id: 'empty_turn',
+        label: 'Agent produced no reply',
+        severity: 'medium',
+        turn: i
+      });
 
     // 12. Tool errors (bad arguments, missing data).
     const terr = tools.find((x) => st(x) === 'error');
@@ -360,7 +367,11 @@ export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): F
       severity: 'high'
     });
   if (p.expect.handoff === 'avoid' && handoff)
-    add({ id: 'needless_handoff', label: 'Transferred a request it could solve', severity: 'low' });
+    add({
+      id: 'needless_handoff',
+      label: 'Transferred a request it could solve',
+      severity: 'low'
+    });
   const mutated = allTools.filter(
     (x) => isConfirmDone(x) || (isMutationRequest(x) && st(x) === 'done')
   );

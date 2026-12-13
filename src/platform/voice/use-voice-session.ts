@@ -137,7 +137,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
       if (endRequested.current) return;
       send({
         type: 'conversation.item.create',
-        item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: note }] }
+        item: {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text: note }]
+        }
       });
       requestResponse();
     };
@@ -155,7 +159,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         const i = prev.findIndex((x) => x.id === id);
         if (i === -1) return [...prev, { id, role, text, final }];
         const next = prev.slice();
-        next[i] = { ...next[i], text: append ? next[i].text + text : text, final };
+        next[i] = {
+          ...next[i],
+          text: append ? next[i].text + text : text,
+          final
+        };
         return next;
       });
     },
@@ -216,7 +224,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
         if (fc.name === 'confirm_pending_action') setPending(null);
-        if (fc.name === 'end_call' || result?.hangup === true) endRequested.current = true;
+        if (fc.name === 'end_call' || result?.hangup === true) {
+          endRequested.current = true;
+          // The AI leg is closing (handoff / ended): the caller can no longer start a new model turn.
+          mic.current?.getAudioTracks().forEach((t) => (t.enabled = false));
+        }
         send({
           type: 'conversation.item.create',
           item: {
@@ -297,7 +309,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
       if (hint)
         send({
           type: 'conversation.item.create',
-          item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: hint }] }
+          item: {
+            type: 'message',
+            role: 'system',
+            content: [{ type: 'input_text', text: hint }]
+          }
         });
       requestResponse();
     },
@@ -326,7 +342,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         } catch {}
       };
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
       });
       mic.current = stream;
       // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
@@ -428,7 +448,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
       logTranscript('user', text);
       send({
         type: 'conversation.item.create',
-        item: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] }
+        item: {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text }]
+        }
       });
       requestResponse();
     },

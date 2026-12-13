@@ -46,4 +46,9 @@ export interface ActionDef<P = any, F = any> {
   /** Bank-specific rules, evaluated in code. The model never decides these. */
   policy(ctx: ActionContext, params: P, facts: F): PolicyVerdict;
   execute(ctx: ActionContext, params: P, facts: F): Promise<unknown>;
+  /**
+   * The outcome line, written by code from what the core returned. The model says
+   * this instead of composing its own "done" sentence (turn controller, agent/turn.ts).
+   */
+  outcome?(ctx: ActionContext, params: P, facts: F, result: any): string | undefined;
 }

@@ -58,7 +58,11 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             )
           }
         : undefined;
-    return { facts: { fee, waivedThisYear }, mutating: !!p.request_waiver, card };
+    return {
+      facts: { fee, waivedThisYear },
+      mutating: !!p.request_waiver,
+      card
+    };
   },
   policy(ctx, p, f) {
     if (!p.request_waiver)
@@ -69,7 +73,11 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
     const def = ctx.bank.fees.find((x) => x.code === f.fee?.feeCode);
     const amount = f.fee ? -f.fee.amount.amount : 0;
     const rules = [
-      { id: 'fee.found', passed: !!f.fee, detail: f.fee ? f.fee.id : 'no fee transaction' },
+      {
+        id: 'fee.found',
+        passed: !!f.fee,
+        detail: f.fee ? f.fee.id : 'no fee transaction'
+      },
       {
         id: 'fee.waivable',
         passed: !!def?.waivable,
@@ -87,7 +95,11 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
       }
     ];
     if (rules.every((r) => r.passed)) return { decision: 'confirm', rules };
-    return { decision: 'deny', rules, reason: 'Waiver not allowed by bank policy' };
+    return {
+      decision: 'deny',
+      rules,
+      reason: 'Waiver not allowed by bank policy'
+    };
   },
   async execute(ctx, p, f) {
     const def = ctx.bank.fees.find((x) => x.code === f.fee?.feeCode);
@@ -116,7 +128,10 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             date: f.fee.postedAt.slice(0, 10)
           }
         : null,
-      allFees: ctx.bank.fees.map((x) => ({ code: x.code, name: x.name[ctx.lang] ?? x.name.en }))
+      allFees: ctx.bank.fees.map((x) => ({
+        code: x.code,
+        name: x.name[ctx.lang] ?? x.name.en
+      }))
     };
   }
 };

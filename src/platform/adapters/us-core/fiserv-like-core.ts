@@ -322,7 +322,8 @@ export function seedUsCore() {
       direction: 'DEBIT',
       beneficiary: { name: 'Bayview Property Mgmt', accountMasked: '****9902' },
       amountCents: 240000,
-      createdAt: iso(0, 10, 0),
+      // Sent last week and still held: the "my wire never arrived" call.
+      createdAt: iso(5, 10, 0),
       lifecycle: 'OFAC_REVIEW',
       expectedSettlement: iso(-1, 12, 0),
       traceNumber: 'FW20261213-0042'

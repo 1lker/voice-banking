@@ -77,7 +77,8 @@ async function openaiTransport(
   bank: ReturnType<typeof getBank>,
   lang: 'tr' | 'en',
   instructions: string,
-  tools: unknown[]
+  tools: unknown[],
+  text = false
 ): Promise<Transport> {
   // The exact session object a live phone call gets (voice, speed, reasoning, transcription, noise reduction).
   const session = buildRealtimeSession({
@@ -94,7 +95,8 @@ async function openaiTransport(
   });
   const s = new RealtimeSession(session.model);
   await s.ready;
-  s.configureSession(session);
+  if (text) s.configureTextSession(session);
+  else s.configureSession(session);
   return {
     provider: 'openai-realtime',
     model: session.model,
@@ -177,7 +179,8 @@ export async function openAgent(
   bankId: string,
   customerIndex: number,
   lang: 'tr' | 'en',
-  provider?: AgentProvider
+  provider?: AgentProvider,
+  opts: { text?: boolean } = {}
 ) {
   ensureBank(bankId);
   setActiveBank(bankId);
@@ -197,7 +200,7 @@ export async function openAgent(
   const t =
     which === 'gemini-live'
       ? await geminiTransport(bank, lang, instructions, tools)
-      : await openaiTransport(bank, lang, instructions, tools);
+      : await openaiTransport(bank, lang, instructions, tools, opts.text);
 
   /** One agent turn: respond, run any tool calls through the platform, respond again, until it speaks without tools. */
   async function turn(): Promise<AgentTurn> {

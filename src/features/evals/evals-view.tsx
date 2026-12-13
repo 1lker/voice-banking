@@ -6,6 +6,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import { useState } from 'react';
+import { PersonaEvals } from './persona-evals';
 import { VoiceEvals } from './voice-evals';
 
 interface R {
@@ -23,7 +24,7 @@ const LAYERS_OF_QUALITY = [
   {
     t: 'L1 · Text evals at scale',
     d: 'Deterministic bank-pack suite (policy + actions + adapter) on every bank, plus real-model text conversations in TR/EN. Cheap enough for 1000-scenario catalogs. Blocks a release.',
-    s: 'Live below · bun run eval:conversation'
+    s: 'Live below · persona stress test · bun run eval:conversation'
   },
   {
     t: 'L2 · TTS → STT round-trip',
@@ -151,6 +152,7 @@ export function EvalsView() {
           )}
         </CardContent>
       </Card>
+      <PersonaEvals />
       <VoiceEvals />
     </div>
   );

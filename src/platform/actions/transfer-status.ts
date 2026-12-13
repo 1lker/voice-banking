@@ -9,6 +9,7 @@ const P = z.object({
     .describe(
       'Only if the customer named the kind of transfer (e.g. "wire" -> WIRE, "havale" -> HAVALE)'
     ),
+  amount_hint: z.number().optional().describe('Amount the customer mentioned, as a number'),
   reference: z.string().optional(),
   counterparty_hint: z
     .string()
@@ -25,6 +26,22 @@ const RAIL_WORDS: [RegExp, z.infer<typeof P>['rail']][] = [
   [/\beft\b/i, 'EFT'],
   [/havale/i, 'HAVALE']
 ];
+
+/** Amounts in the customer's last few utterances: "15 bin", "15.000", "2,400", "2400 dollars", "15k". */
+export function amountsSaid(utterances: string[]) {
+  const out: number[] = [];
+  for (const u of utterances.slice(-4)) {
+    for (const m of u.matchAll(
+      /(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(bin|k\b|thousand)?/giu
+    )) {
+      let n = Number(m[1].replace(/[.,]/g, ''));
+      if (m[2]) n += Number(`0.${m[2]}`);
+      if (m[3]) n *= 1000;
+      if (n >= 10) out.push(n);
+    }
+  }
+  return out;
+}
 
 /** The rail the customer named most recently, if exactly one kind was named in that utterance. */
 function railSaid(utterances: string[]) {
@@ -69,6 +86,12 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
       if (byName.length) list = byName;
       else hintMissed = list.length > 0;
     }
+    // The amount the customer said identifies a transfer as well as a name does ("15 bin liralık EFT'im").
+    const amounts = [...(p.amount_hint ? [p.amount_hint] : []), ...amountsSaid(ctx.utterances)];
+    const byAmount = list.filter((x) =>
+      amounts.some((a) => Math.abs(Math.abs(x.amount.amount) - a) <= Math.max(1, a * 0.005))
+    );
+    if (byAmount.length) list = byAmount;
     // The kind of transfer is read from the customer's own words in code, so it does not depend on the
     // model passing `rail`. A filter that matches nothing must not hide transfers: fall back to the list.
     const rail = p.rail ?? railSaid(ctx.utterances);

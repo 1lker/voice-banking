@@ -161,3 +161,17 @@ describe('audio tags never reach the stored transcript', async () => {
     expect(stripAudioTags('Hello [light laugh], sure.')).toBe('Hello, sure.');
   });
 });
+
+describe('speech check accepts a transfer done by policy escalation', async () => {
+  const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+  it('escalated result that carries handoff.status transferred counts as a transfer', () => {
+    const c = {
+      lang: 'tr',
+      flags: [],
+      toolCalls: [
+        { name: 'card_freeze', result: { status: 'escalated', handoff: { status: 'transferred' } } }
+      ]
+    } as never;
+    expect(checkAgentSpeech(c, 'Sizi hemen bir uzmana aktarıyorum.')).toBeUndefined();
+  });
+});

@@ -24,13 +24,12 @@ const changeDone = (c: CallRecord) =>
   }) || (c.changesConfirmed ?? 0) > 0;
 
 const transferred = (c: CallRecord) =>
-  // The platform moves the call itself when policy escalates (turn controller), with no human_handoff call.
   !!c.handoff ||
-  c.toolCalls.some(
-    (t) =>
-      t.name === 'human_handoff' &&
-      (t.result as { status?: string } | undefined)?.status === 'transferred'
-  );
+  c.outcome === 'handoff' ||
+  c.toolCalls.some((t) => {
+    const r = t.result as { status?: string; handoff?: { status?: string } } | undefined;
+    return r?.status === 'transferred' || r?.handoff?.status === 'transferred';
+  });
 
 /** Returns a correction note for the model, or undefined when speech matches the platform. */
 export function checkAgentSpeech(call: CallRecord, text: string): string | undefined {
@@ -44,11 +43,7 @@ export function checkAgentSpeech(call: CallRecord, text: string): string | undef
       ? '[Sistem: Az önce bir işlemin yapıldığını ya da yapılmakta olduğunu söyledin ama platformda hiçbir işlem yapılmadı. Şimdi müşteriye tek kısa cümleyle düzelt (örneğin "Pardon, düzelteyim: henüz bir işlem yapmadım.") ve doğru adımla devam et: gerekiyorsa aracı çağır, onay iste ya da durumu açıkla.]'
       : '[System: You just said a change was done or in progress, but the platform has not done anything. Correct it now in one short sentence (for example "Sorry, let me correct that: nothing has been changed yet.") and continue with the right step: call the tool, ask for confirmation, or explain.]';
   }
-  if (
-    CLAIMS_TRANSFER.test(text) &&
-    !transferred(call) &&
-    !call.toolCalls.some((t) => t.name === 'human_handoff')
-  ) {
+  if (CLAIMS_TRANSFER.test(text) && !transferred(call)) {
     return tr
       ? '[Sistem: Müşteriye aktardığını söyledin ama human_handoff çağrılmadı, aktarım yapılmadı. Aktarım gerekiyorsa şimdi human_handoff çağır; gerekmiyorsa tek cümleyle düzelt.]'
       : '[System: You told the customer you are transferring them, but human_handoff was not called and no transfer happened. If a transfer is right, call human_handoff now; otherwise correct it in one sentence.]';

@@ -357,6 +357,38 @@ export function alignFeeCodes(part: PolicyPart, m: Materials): PolicyPart {
   };
 }
 
+/** Share of cases that pass, per intent. */
+function perIntent<T>(cases: T[], key: (c: T) => string, ok: (c: T) => boolean) {
+  const out: Record<string, { n: number; ok: number }> = {};
+  for (const c of cases) {
+    const k = key(c);
+    out[k] ??= { n: 0, ok: 0 };
+    out[k].n++;
+    if (ok(c)) out[k].ok++;
+  }
+  return out;
+}
+
+/**
+ * The intent where the model output falls furthest below min(90%, reviewed − 2pt), the bar
+ * the go-live gate holds each intent to; null when every intent clears it.
+ */
+function weakest(
+  mine: Record<string, { n: number; ok: number }>,
+  reviewed: Record<string, { n: number; ok: number }>
+) {
+  let worst: { key: string; pct: number; ref: number; gap: number } | null = null;
+  for (const [key, r] of Object.entries(reviewed)) {
+    const ref = r.n ? r.ok / r.n : 1;
+    const m = mine[key];
+    const got = m?.n ? m.ok / m.n : 0;
+    const gap = Math.min(0.9, ref - 0.02) - got;
+    if (gap > 0 && (!worst || gap > worst.gap))
+      worst = { key, pct: Math.round(got * 100), ref: Math.round(ref * 100), gap };
+  }
+  return worst;
+}
+
 /**
  * Compiler test for banks with a reviewed release: the model's policy must reproduce the
  * bank's own test scenarios about as well as the reviewed policy does (same routing and
@@ -380,15 +412,17 @@ export async function checkPolicyReplay(
     const cases = (await replayShadow(probe, m, adapter)).filter(
       (c) => c.agentIntent === c.humanIntent
     );
-    return cases.length
-      ? cases.filter((c) => c.agree || c.humanDeviation).length / cases.length
-      : 1;
+    return perIntent(
+      cases,
+      (c) => c.humanIntent,
+      (c) => c.agree || c.humanDeviation
+    );
   };
   const [mine, reviewed] = await Promise.all([score(v), score(cache.policyPart)]);
-  const bar = Math.min(0.9, reviewed - 0.02);
-  if (mine < bar)
+  const worst = weakest(mine, reviewed);
+  if (worst)
     throw new GateError(
-      `Policy reproduced ${Math.round(mine * 100)}% of the bank's test scenarios (reviewed release ${Math.round(reviewed * 100)}%)`
+      `Policy reproduced ${worst.pct}% of the bank's ${worst.key} test scenarios (reviewed release ${worst.ref}%)`
     );
 }
 
@@ -410,20 +444,22 @@ export function checkIntentReplay(
       config: { policy: cache.policyPart.policy },
       studio: { intents: p.intents }
     } as unknown as BankPack;
-    const ok = cases.filter((t) => {
-      const said = t.turns
-        .filter((x) => x.role === 'customer')
-        .slice(1)
-        .map((x) => x.text);
-      return routeIntent(probe, said, t.language, []).intent === t.outcome.intent;
-    }).length;
-    return cases.length ? ok / cases.length : 1;
+    return perIntent(
+      cases,
+      (t) => t.outcome.intent,
+      (t) => {
+        const said = t.turns
+          .filter((x) => x.role === 'customer')
+          .slice(1)
+          .map((x) => x.text);
+        return routeIntent(probe, said, t.language, []).intent === t.outcome.intent;
+      }
+    );
   };
-  const mine = score(v);
-  const reviewed = score(cache.intentPart);
-  if (mine < Math.min(0.9, reviewed - 0.02))
+  const worst = weakest(score(v), score(cache.intentPart));
+  if (worst)
     throw new GateError(
-      `Intents placed ${Math.round(mine * 100)}% of the bank's test scenarios (reviewed release ${Math.round(reviewed * 100)}%)`
+      `Intents placed ${worst.pct}% of the bank's ${worst.key} test scenarios (reviewed release ${worst.ref}%)`
     );
 }
 

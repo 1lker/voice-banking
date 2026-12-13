@@ -229,6 +229,31 @@ export function usePhoneCall({
     return () => clearTimeout(id);
   }, [phase, voice.toolEvents, hangup]);
 
+  // Handoff (or a conduct hang-up): the platform ended the AI leg; hang up once the closing line has played.
+  const hangupSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (phase !== 'connected') {
+      hangupSeen.current = null;
+      return;
+    }
+    const h = voice.toolEvents.find(
+      (e) =>
+        (e.result as { hangup?: boolean } | undefined)?.hangup === true && e.name !== 'end_call'
+    );
+    if (!h || seenTools.current.has(h.id)) return;
+    hangupSeen.current ??= Date.now();
+    const since = Date.now() - hangupSeen.current;
+    const wait = voice.agentSpeaking ? 10_000 - since : Math.max(0, 2500 - since);
+    const id = setTimeout(
+      () => {
+        seenTools.current.add(h.id);
+        hangup('remote');
+      },
+      Math.max(0, wait) + 900
+    );
+    return () => clearTimeout(id);
+  }, [phase, voice.toolEvents, voice.agentSpeaking, hangup]);
+
   // Call timer.
   useEffect(() => {
     if (phase !== 'connected' || !connectedAt) return;

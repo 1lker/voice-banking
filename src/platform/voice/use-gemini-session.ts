@@ -332,7 +332,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
         if (fc.name === 'confirm_pending_action') setPending(null);
-        if (fc.name === 'end_call') endRequested.current = true;
+        if (fc.name === 'end_call' || result?.hangup === true) endRequested.current = true;
         responses.push({
           id: fc.id,
           name: fc.name,

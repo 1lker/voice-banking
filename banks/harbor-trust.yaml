@@ -90,6 +90,9 @@ policy:
       en: Member Care Team
       tr: Üye Hizmetleri Ekibi
     businessHours: "08:00-20:00 America/New_York"
+  conduct:                       # abusive callers: calm, redirect once, warn, then one outcome
+    onAbuse: end                   # transfer | end
+    warnings: 1
   readback:
     amounts: true
     identifiers: true

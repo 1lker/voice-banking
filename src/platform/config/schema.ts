@@ -105,6 +105,13 @@ export const BankConfigSchema = z.object({
       queueName: i18n,
       businessHours: z.string()
     }),
+    /** Abusive callers: calm, redirect once, one warning, then exactly one outcome. */
+    conduct: z
+      .object({
+        onAbuse: z.enum(['transfer', 'end']).default('transfer'),
+        warnings: z.number().int().min(0).max(3).default(1)
+      })
+      .optional(),
     readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() })
   }),
   fees: z.array(

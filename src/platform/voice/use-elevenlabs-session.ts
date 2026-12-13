@@ -108,7 +108,7 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       if (result?.status === 'awaiting_confirmation' && result.card)
         setPending(result.card as ConfirmationCard);
       if (name === 'confirm_pending_action') setPending(null);
-      if (name === 'end_call') {
+      if (name === 'end_call' || result?.hangup === true) {
         endRequested.current = true;
         // Let the goodbye play out, then hang up (the phone UI watches the end_call tool event).
         setTimeout(() => {

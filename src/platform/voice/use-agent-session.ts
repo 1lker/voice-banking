@@ -1,5 +1,6 @@
 'use client';
 
+import { useElevenLabsSession } from './use-elevenlabs-session';
 import { useGeminiSession } from './use-gemini-session';
 import {
   useVoiceSession,
@@ -7,11 +8,12 @@ import {
   type VoiceSession
 } from './use-voice-session';
 
-export type VoiceProvider = 'openai-realtime' | 'gemini-live';
+export type VoiceProvider = 'openai-realtime' | 'gemini-live' | 'elevenlabs';
 
 export const VOICE_PROVIDERS: { id: VoiceProvider; label: string; transport: string }[] = [
   { id: 'openai-realtime', label: 'OpenAI Realtime', transport: 'WebRTC' },
-  { id: 'gemini-live', label: 'Gemini Live', transport: 'WebSocket' }
+  { id: 'gemini-live', label: 'Gemini Live', transport: 'WebSocket' },
+  { id: 'elevenlabs', label: 'ElevenLabs', transport: 'WebRTC' }
 ];
 
 /**
@@ -26,5 +28,6 @@ export function useAgentSession(
   const { provider = 'openai-realtime', ...rest } = opts;
   const openai = useVoiceSession(rest);
   const gemini = useGeminiSession(rest);
-  return provider === 'gemini-live' ? gemini : openai;
+  const eleven = useElevenLabsSession(rest);
+  return provider === 'gemini-live' ? gemini : provider === 'elevenlabs' ? eleven : openai;
 }

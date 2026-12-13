@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface Candidate {
   id: string;
-  provider: 'openai' | 'gemini';
+  provider: 'openai' | 'gemini' | 'eleven';
   model: string;
   voice: string;
   label: string;
@@ -30,7 +30,7 @@ interface LabData {
   candidates: Candidate[];
   lines: Line[];
   votes: { total: number; tally: Record<string, { wins: number; losses: number }> };
-  ready: { openai: boolean; gemini: boolean };
+  ready: { openai: boolean; gemini: boolean; eleven?: boolean };
 }
 
 const sampleUrl = (c: string, l: string) =>

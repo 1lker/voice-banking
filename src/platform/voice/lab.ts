@@ -3,6 +3,8 @@ import WebSocket from 'ws';
 import { b64ToPcm, concat, durationMs, monoWav } from '../evals/voice/audio';
 import { transcribe } from '../evals/voice/openai';
 import { RealtimeSession } from '../evals/voice/realtime';
+import { rt } from '../runtime/state';
+import { ensureVoice, ttsPcm } from './elevenlabs';
 
 /**
  * Voice lab: the same banking lines spoken by each candidate voice, through the
@@ -11,7 +13,7 @@ import { RealtimeSession } from '../evals/voice/realtime';
  * transcriber must hear the amounts and digits back).
  */
 
-export type LabProvider = 'openai' | 'gemini';
+export type LabProvider = 'openai' | 'gemini' | 'eleven';
 
 export interface LabCandidate {
   id: string;
@@ -22,6 +24,20 @@ export interface LabCandidate {
 }
 
 export const LAB_CANDIDATES: LabCandidate[] = [
+  {
+    id: 'el-v4-turbo',
+    provider: 'eleven',
+    model: 'eleven_v4_turbo',
+    voice: 'auto',
+    label: 'ElevenLabs v4 Turbo · native voice'
+  },
+  {
+    id: 'el-v4',
+    provider: 'eleven',
+    model: 'eleven_v4',
+    voice: 'auto',
+    label: 'ElevenLabs v4 · native voice'
+  },
   {
     id: 'gm4-sulafat',
     provider: 'gemini',
@@ -163,6 +179,16 @@ async function speakOpenAI(c: LabCandidate, line: LabLine) {
   }
 }
 
+async function speakEleven(c: LabCandidate, line: LabLine) {
+  // Same persona voice the ElevenLabs agent would use: TR -> Boğaziçi (Deniz), EN -> Harbor (Riley).
+  const bank = rt().banks.find((b) =>
+    line.lang === 'tr' ? b.country === 'TR' : b.country === 'US'
+  );
+  if (!bank) throw new Error('no bank for language');
+  const voiceId = c.voice === 'auto' ? await ensureVoice(bank, line.lang) : c.voice;
+  return ttsPcm(line.text, voiceId, c.model, line.lang);
+}
+
 const GEMINI_WS =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 
@@ -255,7 +281,12 @@ export async function generateSample(candidateId: string, lineId: string): Promi
   const line = LAB_LINES.find((x) => x.id === lineId);
   if (!c || !line) return { candidateId, lineId, ok: false, error: 'unknown candidate or line' };
   try {
-    const out = c.provider === 'openai' ? await speakOpenAI(c, line) : await speakGemini(c, line);
+    const out =
+      c.provider === 'openai'
+        ? await speakOpenAI(c, line)
+        : c.provider === 'eleven'
+          ? await speakEleven(c, line)
+          : await speakGemini(c, line);
     if (!out.audio.length) throw new Error('no audio returned');
     let heard: string | undefined;
     let intelligibility: number | undefined;

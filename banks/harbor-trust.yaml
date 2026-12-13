@@ -36,7 +36,9 @@ voice:
       model: gpt-live-transcribe  # low latency, supports keywords
       keywords: [Harbor Trust, Riley, Zelle, ACH, routing number]
     preambles: true              # short "let me check" line before tool calls
+    naturalness: natural         # clean | light | natural: fillers ("şey", "hmm"), breaths, backchannels
     gemini: { model: gemini-4-live, voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
+    elevenlabs: { gender: male, llm: gemini-3.8-flash, ttsModel: eleven_v4_turbo, turnEagerness: normal }
 
 persona:
   name: Riley

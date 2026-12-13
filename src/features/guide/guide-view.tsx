@@ -311,6 +311,20 @@ export const GROUPS: Group[] = [
         ],
         watch:
           'Only the cases marked Built are enforced in code. Say "partly" and "design" as they are written.'
+      },
+      {
+        title: 'Peak capacity plan',
+        url: '/dashboard/capacity',
+        icon: 'trendingUp',
+        shortcut: 'p p',
+        purpose:
+          'A design for the production platform: when bank calls peak, how to size a fixed GPU pool, and what gets simpler when it is full.',
+        use: [
+          'Use it to answer "the GPUs are fixed, what happens at peak?"',
+          'In Figure 2, move the slider to a bank’s busiest hour to see calls in progress.'
+        ],
+        watch:
+          'It is a plan, not a measurement. We have not load tested; say so if asked for calls per GPU.'
       }
     ]
   }

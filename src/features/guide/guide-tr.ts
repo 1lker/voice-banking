@@ -395,6 +395,28 @@ export const GUIDE_TR: Record<string, GuideTr> = {
       ]
     ],
     demo: 'Seste müşteri geri dönüp okuyamaz, girdi gürültülüdür ve cevap bir saniyede başlamalıdır. Bu yüzden konuşmanın durumu modelin hafızasında değil, kodda yaşar. Bunun önemli olduğu çağrı burada; yanında on zor vaka ve her birinin durumu.'
+  },
+  '/dashboard/capacity': {
+    plain: 'Sabit sayıda GPU, en yoğun dakikaları arama düşürmeden nasıl taşımalı.',
+    purpose:
+      'Üretim platformu için bir tasarım: banka aramaları ne zaman pik yapar, sabit GPU havuzu nasıl boyutlanır ve dolunca ne sadeleşir.',
+    use: [
+      '"GPU sabit, pikte ne olacak?" sorusunu cevaplamak için kullanın.',
+      'Şekil 2’de kaydırıcıyı bankanın en yoğun saatine getirin, aynı anda süren arama sayısını görün.'
+    ],
+    watch:
+      'Bu bir plan, ölçüm değil. Yük testi yapmadık; GPU başına arama sorulursa bunu söyleyin.',
+    data: [
+      [
+        'Pik örüntüleri ve Türkiye çağrı hacmi',
+        'her şeklin altında linki olan yayınlanmış kaynaklar (Technion, Call Centre Helper, Bankrate, TBB)'
+      ],
+      [
+        'Eşzamanlı arama hesaplayıcısı',
+        'girdiğiniz sayı üzerinde aritmetik; bu sistemde hiçbir şey ölçülmedi'
+      ]
+    ],
+    demo: 'Pazartesi, öğleden önce, saatin ilk çeyreği. Arama başına daha az GPU-saniye harca, bekleyebileni pik dışına taşı, dolunca hizmeti sadeleştir, aramayı asla düşürme. Eşikleri banka imzalar.'
   }
 };
 

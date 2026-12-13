@@ -39,7 +39,7 @@ export async function GET(req: Request) {
 
 /**
  * Start a job: { personaIds?, categories?, langs?, repeats? (1-5), providers? ['openai-realtime'|'gemini-live'],
- * concurrency?, record? }. record: true also publishes each finished call as a "simulated caller" call
+ * concurrency?, record?, line? 'clean'|'light'|'noisy'|'bad' }. record: true also publishes each finished call as a "simulated caller" call
  * (Postgres, KPIs, Recordings); the conversation itself always runs on an isolated core copy.
  */
 export async function POST(req: Request) {
@@ -58,6 +58,9 @@ export async function POST(req: Request) {
       providers,
       concurrency: b.concurrency ? Number(b.concurrency) : undefined,
       record: b.record === true,
+      line: ['clean', 'light', 'noisy', 'bad'].includes(String(b.line))
+        ? (b.line as 'clean' | 'light' | 'noisy' | 'bad')
+        : undefined,
       // A person asked for this run: it goes next if a scheduled job is running.
       queueIfBusy: b.queue !== false
     });

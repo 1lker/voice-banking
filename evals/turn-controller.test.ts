@@ -55,7 +55,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       expect(r.say_mode).toBe('verbatim');
       expect(r.say).toContain(r.card.spoken);
       expect(r.say).not.toMatch(/\d{2}/); // digits are spoken as words
-      expect(r.say).toMatch(/press 1|1'e basın/); // phone: keypad prompt is part of the line
+      expect(r.say).not.toMatch(/press 1|1'e basın/); // no IVR menu; the keypad still works silently
       expect(c.call.phase).toBe('awaiting_confirmation');
     }));
 

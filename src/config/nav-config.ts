@@ -20,8 +20,8 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Deploy a bank',
     items: [
-      { title: '1 · Sources', url: '/dashboard/studio/sources', icon: 'sources', items: [] },
-      { title: '2 · Compile', url: '/dashboard/studio/compile', icon: 'cpu', items: [] },
+      { title: '1 · Sources', url: '/dashboard/studio#sources', icon: 'sources', items: [] },
+      { title: '2 · Compile', url: '/dashboard/studio#compile', icon: 'cpu', items: [] },
       {
         title: '3 · Bank pack',
         url: '/dashboard/banks',
@@ -36,8 +36,8 @@ export const navGroups: NavGroup[] = [
         shortcut: ['e', 'e'],
         items: []
       },
-      { title: '5 · Shadow', url: '/dashboard/studio/shadow', icon: 'eye', items: [] },
-      { title: '6 · Live rollout', url: '/dashboard/live', icon: 'rocket', items: [] }
+      { title: '5 · Shadow', url: '/dashboard/studio#shadow', icon: 'eye', items: [] },
+      { title: '6 · Live rollout', url: '/dashboard/studio#live', icon: 'rocket', items: [] }
     ]
   },
   {

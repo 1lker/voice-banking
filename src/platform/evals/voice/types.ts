@@ -150,6 +150,8 @@ export interface VoiceEvalState {
   v2v: V2VRun[];
   /** bankId -> configured voice provider (the stack the gate counts). */
   providers: Record<string, string>;
+  /** bankId -> display name. */
+  bankNames?: Record<string, string>;
   /** bankId -> intent -> summary */
   byIntent: Record<string, Partial<Record<EvalIntent, VoiceIntentSummary>>>;
 }

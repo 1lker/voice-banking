@@ -60,6 +60,16 @@ export function useRunVoiceLayer() {
   });
 }
 
+/** 95% Wilson score interval. */
+function wilson(k: number, n: number, z = 1.96) {
+  if (!n) return { low: 0, high: 1 };
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const c = p + (z * z) / (2 * n);
+  const r = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  return { low: Math.max(0, (c - r) / d), high: Math.min(1, (c + r) / d) };
+}
+
 function Ratio({ v, soft }: { v?: { passed: number; total: number }; soft?: boolean }) {
   if (!v) return <span className='text-muted-foreground text-xs'>not sampled</span>;
   const ok = v.passed === v.total;
@@ -173,7 +183,14 @@ function V2VCard({ r }: { r: V2VRun }) {
           </li>
         ))}
       </ul>
-      {r.judge?.summary && <p className='text-muted-foreground mt-2 text-xs'>{r.judge.summary}</p>}
+      {r.judge?.summary && (
+        <p className='text-muted-foreground mt-2 text-xs'>
+          {/[çğıöşüİĞŞ]/.test(r.judge.summary) && (
+            <span className='mr-1 font-medium'>Judge (original, Turkish):</span>
+          )}
+          {r.judge.summary}
+        </p>
+      )}
       {r.judge?.issues.length ? (
         <ul className='text-muted-foreground mt-1 list-disc pl-4 text-xs'>
           {r.judge.issues.map((i) => (
@@ -231,9 +248,18 @@ export function VoiceEvals() {
   const rtPassed = gating.filter((c) => c.passed).length;
   const noisyPassed = noisy.filter((c) => c.passed).length;
   const v2v = data?.v2v ?? [];
-  const v2vPassed = v2v.filter((r) => r.passed).length;
-  const lat = v2v.map((r) => r.latency.p50).filter((x): x is number => x !== undefined);
+  // Honest per-provider numbers: the latest run of each scenario on each bank and stack.
+  const latest = new Map<string, V2VRun>();
+  for (const r of v2v) {
+    const k = `${r.scenarioId}|${r.bankId}|${r.provider ?? '?'}`;
+    const prev = latest.get(k);
+    if (!prev || (r.startedAt ?? '') >= (prev.startedAt ?? '')) latest.set(k, r);
+  }
+  const byProvider = new Map<string, V2VRun[]>();
+  for (const r of latest.values())
+    byProvider.set(r.provider ?? '?', [...(byProvider.get(r.provider ?? '?') ?? []), r]);
   const banks = Object.keys(data?.byIntent ?? {});
+  const bankName = (b: string) => data?.bankNames?.[b] ?? b;
 
   return (
     <Card id='voice'>
@@ -291,7 +317,7 @@ export function VoiceEvals() {
         )}
         {run.error && <p className='text-destructive text-sm'>{run.error.message}</p>}
 
-        <div className='grid gap-3 sm:grid-cols-3'>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           <Stat
             label='Round-trip entities'
             value={gating.length ? `${rtPassed}/${gating.length}` : '–'}
@@ -302,19 +328,26 @@ export function VoiceEvals() {
             }
             t={!gating.length ? undefined : rtPassed === gating.length ? 'success' : 'danger'}
           />
-          <Stat
-            label='Voice-to-voice'
-            value={v2v.length ? `${v2vPassed}/${v2v.length}` : '–'}
-            sub='sampled calls passed (hard checks + judge)'
-            t={!v2v.length ? undefined : v2vPassed / v2v.length >= 0.8 ? 'success' : 'warning'}
-          />
-          <Stat
-            label='Agent first audio'
-            value={
-              lat.length ? `${Math.round(lat.reduce((a, b) => a + b, 0) / lat.length)} ms` : '–'
-            }
-            sub='after the caller stops, median per call, server-side'
-          />
+          {[...byProvider].map(([p, rs]) => {
+            const ok = rs.filter((r) => r.passed).length;
+            const ci = wilson(ok, rs.length);
+            const lat = rs
+              .map((r) => r.latency.p50)
+              .filter((x): x is number => x !== undefined)
+              .sort((a, b) => a - b);
+            const med = lat.length ? lat[Math.floor(lat.length / 2)] : undefined;
+            return (
+              <Stat
+                key={p}
+                label={`Voice-to-voice · ${p}`}
+                value={`${ok}/${rs.length}`}
+                sub={`95% CI ${Math.round(ci.low * 100)}–${Math.round(ci.high * 100)}% · first audio median ${
+                  med !== undefined ? `${(med / 1000).toFixed(1)} s` : '–'
+                } (latest run per scenario)`}
+                t={ok / rs.length >= 0.8 ? 'success' : 'warning'}
+              />
+            );
+          })}
         </div>
 
         {banks.length > 0 && (
@@ -325,9 +358,11 @@ export function VoiceEvals() {
                   <th className='p-2'>Intent</th>
                   {banks.map((b) => (
                     <th key={b} className='p-2 text-center' colSpan={2}>
-                      {b}{' '}
+                      {bankName(b)}{' '}
                       <span className='font-normal'>
-                        (gate counts {data?.providers?.[b] ?? 'its provider'})
+                        {data?.providers?.[b] && data.providers[b] !== '?'
+                          ? `(gate counts ${data.providers[b]})`
+                          : '(not deployed now)'}
                       </span>
                       <div className='font-normal'>round-trip · noisy line · voice-to-voice</div>
                     </th>

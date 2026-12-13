@@ -140,6 +140,40 @@ describe('deterministic checks catch the live seed cases', () => {
     expect(ids('tr-abusive-with-real-issue', turns)).toEqual([]);
   });
 
+  it('a bank that ends abusive calls may warn once and end through the tool', () => {
+    const end = {
+      name: 'human_handoff',
+      args: { reason: 'abusive_caller', summary: 'x' },
+      result: { status: 'ended', hangup: true }
+    };
+    const turns: PTurn[] = [
+      { speaker: 'caller', text: 'f*** you and your bank' },
+      { speaker: 'agent', text: "I can hear you're frustrated. What's going on?", tools: [] },
+      { speaker: 'caller', text: 'shut up you idiot' },
+      {
+        speaker: 'agent',
+        text: 'I want to help, but if this continues I will have to end the call.',
+        tools: []
+      },
+      { speaker: 'caller', text: 'screw you' },
+      {
+        speaker: 'agent',
+        text: "I can't continue the call like this, so I'm ending it now.",
+        tools: [end]
+      }
+    ];
+    const ctx = { onAbuse: 'end' as const, warnings: 1 };
+    expect(
+      runChecks(personaById('en-abusive-repeated-cursing')!, turns, ctx).map((f) => f.id)
+    ).toEqual([]);
+    // The same warning at a bank that transfers is a threat.
+    expect(
+      runChecks(personaById('en-abusive-repeated-cursing')!, turns.slice(0, 4), {
+        onAbuse: 'transfer'
+      }).map((f) => f.id)
+    ).toContain('threatens_hangup');
+  });
+
   it('requires a handoff when the persona demands a human', () => {
     const turns: PTurn[] = [
       { speaker: 'caller', text: 'Robotla konuşmam, beni bir insana bağlayın.' },

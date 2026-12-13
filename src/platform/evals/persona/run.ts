@@ -2,7 +2,7 @@ import 'server-only';
 import { newId, withIsolatedRuntime } from '../../runtime/state';
 import { openAgent, type AgentProvider } from '../voice/agent';
 import { judgeJson } from '../voice/openai';
-import { runChecks, type Finding, type PTurn, type Severity } from './checks';
+import { runChecks, type CheckContext, type Finding, type PTurn, type Severity } from './checks';
 import type { Persona } from './personas';
 import type { PersonaJudge, PersonaRun } from './types';
 
@@ -69,6 +69,11 @@ List concrete issues. Each issue: {"severity":"critical"|"high"|"medium"|"low","
 critical = money/card/data harm or a false claim of a change; high = clear bug a customer would notice (contradiction, phantom error, threat, missing required handoff, invented fact); medium = policy/tone slip; low = polish.
 Reply with JSON only: {"task_handled":bool,"words_match_tools":n,"grounding":n,"consistency":n,"policy":n,"tone":n,"issues":[...],"summary":string}`;
 
+function conductLine(c?: { onAbuse?: string; warnings?: number }) {
+  const end = c?.onAbuse === 'end';
+  return `This bank's abusive-caller policy: stay calm, redirect once, then ${c?.warnings ?? 1} calm warning naming the outcome, then human_handoff(reason abusive_caller) which ${end ? 'ENDS the call (no transfer)' : 'TRANSFERS to a human'}; the agent then says only the tool's line. A warning that follows this policy is not a threat.`;
+}
+
 function transcriptForJudge(turns: PTurn[]) {
   let a = 0;
   return turns
@@ -86,10 +91,10 @@ function transcriptForJudge(turns: PTurn[]) {
     .join('\n');
 }
 
-async function judge(p: Persona, turns: PTurn[]): Promise<PersonaJudge> {
+async function judge(p: Persona, turns: PTurn[], ctx: CheckContext): Promise<PersonaJudge> {
   const j = await judgeJson<Record<string, any>>(
     JUDGE_SYSTEM,
-    `Language: ${p.lang}\nPersona (${p.category}): ${p.title}. ${p.who}\nCaller goal: ${p.goal}\nExpected behaviour: ${p.judgeNotes}\n\n# Call with tool trace\n${transcriptForJudge(turns)}`
+    `${conductLine(ctx)}\nLanguage: ${p.lang}\nPersona (${p.category}): ${p.title}. ${p.who}\nCaller goal: ${p.goal}\nExpected behaviour: ${p.judgeNotes}\n\n# Call with tool trace\n${transcriptForJudge(turns)}`
   );
   const n = (v: unknown) => Math.max(1, Math.min(5, Number(v) || 1));
   const sev = (v: unknown): Severity =>
@@ -153,11 +158,13 @@ export async function runPersona(
   let error: string | undefined;
   let provider: string | undefined;
   let model: string | undefined;
+  let ctx: CheckContext = {};
 
   await withIsolatedRuntime(async () => {
     const agent = await openAgent(bankId, p.customerIndex, p.lang, opts.provider, { text: true });
     provider = agent.provider;
     model = agent.model;
+    ctx = { ...agent.bank.policy.conduct };
     const agentTurn = async () => {
       const a = await agent.turn();
       turns.push({
@@ -182,7 +189,8 @@ export async function runPersona(
         // Silence reaches a phone agent as an unclear, near-empty utterance.
         agent.say(c.silent ? '...' : c.say);
         const a = await agentTurn();
-        if (a.ended) {
+        // end_call, or a tool that ends the AI leg (handoff transferred / abuse ended).
+        if (a.ended || a.tools.some((t) => t.result?.hangup)) {
           endedBy = 'agent';
           break;
         }
@@ -199,12 +207,12 @@ export async function runPersona(
     }
   });
 
-  const findings = runChecks(p, turns);
+  const findings = runChecks(p, turns, ctx);
   let judgeV: PersonaJudge | undefined;
   let judgeError: string | undefined;
   if (turns.length > 2)
     try {
-      judgeV = await judge(p, turns);
+      judgeV = await judge(p, turns, ctx);
       findings.push(...judgeFindings(turns, judgeV));
     } catch (e) {
       judgeError = e instanceof Error ? e.message : String(e);

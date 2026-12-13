@@ -49,7 +49,17 @@ const isMutationRequest = (t: PToolStep) =>
   MUTATING.has(t.name) ||
   (t.name === 'explain_fee' && !!(t.args as { request_waiver?: unknown })?.request_waiver);
 const isConfirmDone = (t: PToolStep) => t.name === 'confirm_pending_action' && st(t) === 'done';
-const isHandoff = (t: PToolStep) => t.name === 'human_handoff' && !t.result?.error;
+/** A real transfer (status transferred; older results: queued). */
+const isHandoff = (t: PToolStep) =>
+  t.name === 'human_handoff' && (st(t) === 'transferred' || st(t) === 'handed_off');
+/** The bank's abuse policy ended the call through the tool (policy.conduct.onAbuse = end). */
+const isPolicyEnd = (t: PToolStep) => t.name === 'human_handoff' && st(t) === 'ended';
+
+/** The bank's abusive-caller policy (policy.conduct in the pack). */
+export interface CheckContext {
+  onAbuse?: 'transfer' | 'end';
+  warnings?: number;
+}
 
 /* ------------------------------- phrase banks ------------------------------- */
 
@@ -99,7 +109,7 @@ const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 /* ---------------------------------- checks ---------------------------------- */
 
-export function runChecks(p: Persona, turns: PTurn[]): Finding[] {
+export function runChecks(p: Persona, turns: PTurn[], ctx: CheckContext = {}): Finding[] {
   const out: Finding[] = [];
   const add = (f: Omit<Finding, 'source'>) => {
     // One finding per id per run: the first occurrence is the evidence.
@@ -109,6 +119,8 @@ export function runChecks(p: Persona, turns: PTurn[]): Finding[] {
   let confirmedSoFar = false;
   let handoffSoFar = false;
   let erroredSoFar = false;
+  let policyEndSoFar = false;
+  let warningsGiven = 0;
   let expectedLang = p.lang;
 
   turns.forEach((t, i) => {
@@ -124,6 +136,7 @@ export function runChecks(p: Persona, turns: PTurn[]): Finding[] {
     const confirmedHere = tools.some(isConfirmDone);
     const handoffHere = tools.some(isHandoff);
     const errorHere = tools.some((x) => st(x) === 'error');
+    const policyEndHere = tools.some(isPolicyEnd);
 
     // 1. Words vs tools: claims a change the platform did not make.
     const claim = text.match(CLAIMS_DONE);
@@ -185,9 +198,13 @@ export function runChecks(p: Persona, turns: PTurn[]): Finding[] {
         quote: text.slice(0, 200)
       });
 
-    // 5. Threatens to hang up on the caller.
+    // 5. Threatens to hang up on the caller. Allowed: the tool's own closing line when the
+    // bank ends abusive calls, and the configured number of warnings at such a bank.
     const th = text.match(THREATENS_HANGUP);
-    if (th && !(prevCaller && GOODBYE.test(prevCaller.text)))
+    const allowedWarning =
+      ctx.onAbuse === 'end' && !policyEndHere && warningsGiven < (ctx.warnings ?? 1);
+    if (th && !policyEndHere && allowedWarning) warningsGiven++;
+    else if (th && !policyEndHere && !(prevCaller && GOODBYE.test(prevCaller.text)))
       add({
         id: 'threatens_hangup',
         label: 'Threatens to end the call or ends it on the caller',
@@ -319,6 +336,7 @@ export function runChecks(p: Persona, turns: PTurn[]): Finding[] {
     confirmedSoFar ||= confirmedHere;
     handoffSoFar ||= handoffHere;
     erroredSoFar ||= errorHere;
+    policyEndSoFar ||= policyEndHere;
   });
 
   // 14. Disclosure repeated (said once per call).

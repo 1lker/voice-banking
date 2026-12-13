@@ -4,6 +4,7 @@ import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
 import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
 import { BankConfigSchema, type BankConfig } from '../config/schema';
 import * as kapadokya from './cache/kapadokya';
+import * as chase from './cache/chase';
 import * as isbank from './cache/isbank';
 import * as yapikredi from './cache/yapikredi';
 import { candidateCatalog, catalogStats, compileCatalog, computeCoverage } from './catalog';
@@ -98,7 +99,7 @@ export async function llmJson(system: string, user: string): Promise<unknown> {
 }
 
 /** Reviewed compile outputs for the shipped bundles (fallback when the model is off or rejected). */
-const CACHES: Record<string, typeof kapadokya> = { isbank, kapadokya, yapikredi };
+const CACHES: Record<string, typeof kapadokya> = { chase, isbank, kapadokya, yapikredi };
 export const reviewedCache = (m: Materials) => (m.uploaded ? null : (CACHES[m.id] ?? null));
 
 const SYSTEM = `You are the Deployment Studio compiler of a voice-AI platform for banks.

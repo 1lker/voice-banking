@@ -1,0 +1,927 @@
+{
+  "snapshotTs": "2026-12-13T15:00:00Z",
+  "members": [
+    {
+      "memberNumber": "2210458",
+      "givenName": "Michael",
+      "familyName": "Brennan",
+      "mobilePhone": "+12125550134",
+      "language": "EN",
+      "tier": "PREMIER",
+      "joinedOn": "2009-03-14",
+      "watchCodes": []
+    },
+    {
+      "memberNumber": "3378120",
+      "givenName": "Angela",
+      "familyName": "Whitfield",
+      "mobilePhone": "+17185550177",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2017-09-05",
+      "watchCodes": [
+        "FRAUD_HOLD"
+      ]
+    },
+    {
+      "memberNumber": "1904633",
+      "givenName": "Dorothy",
+      "familyName": "Kowalski",
+      "mobilePhone": "+13125550109",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "1998-11-20",
+      "watchCodes": [
+        "ELDER_FINANCIAL_ABUSE_WATCH"
+      ]
+    },
+    {
+      "memberNumber": "5561902",
+      "givenName": "Jason",
+      "familyName": "Park",
+      "mobilePhone": "+12135550162",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2026-05-20",
+      "watchCodes": []
+    },
+    {
+      "memberNumber": "4127785",
+      "givenName": "Marcus",
+      "familyName": "Reyes",
+      "mobilePhone": "+17135550188",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2014-07-08",
+      "watchCodes": []
+    },
+    {
+      "memberNumber": "6043317",
+      "givenName": "Emily",
+      "familyName": "Chen",
+      "mobilePhone": "+14155550121",
+      "language": "EN",
+      "tier": "STANDARD",
+      "joinedOn": "2020-02-11",
+      "watchCodes": []
+    }
+  ],
+  "shares": [
+    {
+      "shareId": "S-2210458-01",
+      "memberNumber": "2210458",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****3318",
+      "balanceCents": 842215,
+      "availableCents": 842215
+    },
+    {
+      "shareId": "S-2210458-02",
+      "memberNumber": "2210458",
+      "nickname": "Chase Savings",
+      "shareType": "SAVINGS",
+      "routingAcct": "021000021-****3326",
+      "balanceCents": 6120440,
+      "availableCents": 6120440
+    },
+    {
+      "shareId": "S-2210458-03",
+      "memberNumber": "2210458",
+      "nickname": "Chase Sapphire Preferred",
+      "shareType": "VISA",
+      "routingAcct": "****7741",
+      "balanceCents": 248932,
+      "availableCents": 1751068
+    },
+    {
+      "shareId": "S-2210458-04",
+      "memberNumber": "2210458",
+      "nickname": "Chase Freedom Unlimited",
+      "shareType": "VISA",
+      "routingAcct": "****5530",
+      "balanceCents": 41287,
+      "availableCents": 958713
+    },
+    {
+      "shareId": "S-3378120-01",
+      "memberNumber": "3378120",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****9024",
+      "balanceCents": 121540,
+      "availableCents": 0
+    },
+    {
+      "shareId": "S-1904633-01",
+      "memberNumber": "1904633",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****4407",
+      "balanceCents": 318870,
+      "availableCents": 318870
+    },
+    {
+      "shareId": "S-1904633-02",
+      "memberNumber": "1904633",
+      "nickname": "Chase Savings",
+      "shareType": "SAVINGS",
+      "routingAcct": "021000021-****4415",
+      "balanceCents": 8754300,
+      "availableCents": 8754300
+    },
+    {
+      "shareId": "S-5561902-01",
+      "memberNumber": "5561902",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****6612",
+      "balanceCents": -4120,
+      "availableCents": 0
+    },
+    {
+      "shareId": "S-5561902-02",
+      "memberNumber": "5561902",
+      "nickname": "Chase Freedom Unlimited",
+      "shareType": "VISA",
+      "routingAcct": "****2098",
+      "balanceCents": 63410,
+      "availableCents": 136590
+    },
+    {
+      "shareId": "S-4127785-01",
+      "memberNumber": "4127785",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****8150",
+      "balanceCents": 265433,
+      "availableCents": 265433
+    },
+    {
+      "shareId": "S-4127785-02",
+      "memberNumber": "4127785",
+      "nickname": "Chase Savings",
+      "shareType": "SAVINGS",
+      "routingAcct": "021000021-****8168",
+      "balanceCents": 1405500,
+      "availableCents": 1405500
+    },
+    {
+      "shareId": "S-4127785-03",
+      "memberNumber": "4127785",
+      "nickname": "Chase Freedom Unlimited",
+      "shareType": "VISA",
+      "routingAcct": "****4471",
+      "balanceCents": 187620,
+      "availableCents": 512380
+    },
+    {
+      "shareId": "S-6043317-01",
+      "memberNumber": "6043317",
+      "nickname": "Chase Total Checking",
+      "shareType": "CHECKING",
+      "routingAcct": "021000021-****2276",
+      "balanceCents": 509915,
+      "availableCents": 509915
+    },
+    {
+      "shareId": "S-6043317-02",
+      "memberNumber": "6043317",
+      "nickname": "Chase Sapphire Preferred",
+      "shareType": "VISA",
+      "routingAcct": "****9063",
+      "balanceCents": 95408,
+      "availableCents": 904592
+    }
+  ],
+  "plastics": [
+    {
+      "plasticId": "PL-71501",
+      "memberNumber": "2210458",
+      "shareId": "S-2210458-01",
+      "panMasked": "************3318",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-71502",
+      "memberNumber": "2210458",
+      "shareId": "S-2210458-03",
+      "panMasked": "************7741",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-71503",
+      "memberNumber": "2210458",
+      "shareId": "S-2210458-04",
+      "panMasked": "************5530",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-72210",
+      "memberNumber": "3378120",
+      "shareId": "S-3378120-01",
+      "panMasked": "************9024",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "LOCKED"
+    },
+    {
+      "plasticId": "PL-70388",
+      "memberNumber": "1904633",
+      "shareId": "S-1904633-01",
+      "panMasked": "************4407",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-75120",
+      "memberNumber": "5561902",
+      "shareId": "S-5561902-01",
+      "panMasked": "************6612",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-75121",
+      "memberNumber": "5561902",
+      "shareId": "S-5561902-02",
+      "panMasked": "************2098",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-73004",
+      "memberNumber": "4127785",
+      "shareId": "S-4127785-01",
+      "panMasked": "************8150",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "LOST"
+    },
+    {
+      "plasticId": "PL-73377",
+      "memberNumber": "4127785",
+      "shareId": "S-4127785-01",
+      "panMasked": "************8193",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-73005",
+      "memberNumber": "4127785",
+      "shareId": "S-4127785-03",
+      "panMasked": "************4471",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-74450",
+      "memberNumber": "6043317",
+      "shareId": "S-6043317-01",
+      "panMasked": "************2276",
+      "network": "VISA",
+      "plasticType": "DEBIT",
+      "state": "OPEN"
+    },
+    {
+      "plasticId": "PL-74451",
+      "memberNumber": "6043317",
+      "shareId": "S-6043317-02",
+      "panMasked": "************9063",
+      "network": "VISA",
+      "plasticType": "CREDIT",
+      "state": "OPEN"
+    }
+  ],
+  "postings": [
+    {
+      "postingId": "PST-770001",
+      "shareId": "S-2210458-01",
+      "plasticId": null,
+      "postedTs": "2026-11-14T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP HUDSON MEDIA GROUP",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 612450,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770002",
+      "shareId": "S-2210458-01",
+      "plasticId": null,
+      "postedTs": "2026-11-17T14:05:00Z",
+      "description": "ACH MORTGAGE PMT CHASE HOME LENDING",
+      "merchantCategory": "HOUSING",
+      "amountCents": -284000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770003",
+      "shareId": "S-2210458-03",
+      "plasticId": "PL-71502",
+      "postedTs": "2026-11-22T20:14:00Z",
+      "description": "CARBONE NEW YORK NY",
+      "merchantCategory": "DINING",
+      "amountCents": -18760,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770004",
+      "shareId": "S-2210458-01",
+      "plasticId": "PL-71501",
+      "postedTs": "2026-11-25T16:02:00Z",
+      "description": "ATM WITHDRAWAL 1ST CITIZENS BK NEWARK NJ",
+      "merchantCategory": "ATM",
+      "amountCents": -20000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770005",
+      "shareId": "S-2210458-01",
+      "plasticId": null,
+      "postedTs": "2026-11-25T16:02:00Z",
+      "description": "NON-CHASE ATM FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -300,
+      "postingState": "POSTED",
+      "feeCode": "OON_ATM"
+    },
+    {
+      "postingId": "PST-770006",
+      "shareId": "S-2210458-04",
+      "plasticId": "PL-71503",
+      "postedTs": "2026-11-28T13:40:00Z",
+      "description": "HOME DEPOT #6177 BROOKLYN NY",
+      "merchantCategory": "HOME IMPROVEMENT",
+      "amountCents": -14322,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770008",
+      "shareId": "S-2210458-01",
+      "plasticId": null,
+      "postedTs": "2026-11-28T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP HUDSON MEDIA GROUP",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 612450,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770009",
+      "shareId": "S-2210458-03",
+      "plasticId": "PL-71502",
+      "postedTs": "2026-12-03T09:31:00Z",
+      "description": "UNITED AIRLINES 0162 HOUSTON TX",
+      "merchantCategory": "TRAVEL",
+      "amountCents": -64210,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770010",
+      "shareId": "S-2210458-04",
+      "plasticId": "PL-71503",
+      "postedTs": "2026-12-05T18:22:00Z",
+      "description": "WHOLE FOODS MKT #10232 NEW YORK NY",
+      "merchantCategory": "GROCERY",
+      "amountCents": -9634,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770011",
+      "shareId": "S-2210458-01",
+      "plasticId": "PL-71501",
+      "postedTs": "2026-12-06T08:15:00Z",
+      "description": "SHELL OIL 57444 JERSEY CITY NJ",
+      "merchantCategory": "FUEL",
+      "amountCents": -6120,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770012",
+      "shareId": "S-2210458-03",
+      "plasticId": "PL-71502",
+      "postedTs": "2026-12-08T21:47:00Z",
+      "description": "NETFLIX.COM LOS GATOS CA",
+      "merchantCategory": "ENTERTAINMENT",
+      "amountCents": -2299,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770013",
+      "shareId": "S-2210458-04",
+      "plasticId": "PL-71503",
+      "postedTs": "2026-12-10T22:18:00Z",
+      "description": "SQ *ONLINE GAME STORE",
+      "merchantCategory": "ENTERTAINMENT",
+      "amountCents": -8999,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770014",
+      "shareId": "S-2210458-03",
+      "plasticId": "PL-71502",
+      "postedTs": "2026-12-11T19:05:00Z",
+      "description": "SWEETGREEN NOMAD NEW YORK NY",
+      "merchantCategory": "DINING",
+      "amountCents": -3488,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770015",
+      "shareId": "S-2210458-01",
+      "plasticId": null,
+      "postedTs": "2026-12-12T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP HUDSON MEDIA GROUP",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 612450,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770016",
+      "shareId": "S-2210458-04",
+      "plasticId": "PL-71503",
+      "postedTs": "2026-12-12T17:44:00Z",
+      "description": "TARGET 00012 BROOKLYN NY",
+      "merchantCategory": "GENERAL MERCHANDISE",
+      "amountCents": -5617,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770017",
+      "shareId": "S-2210458-03",
+      "plasticId": "PL-71502",
+      "postedTs": "2026-12-13T08:02:00Z",
+      "description": "STARBUCKS STORE 11823 NEW YORK NY",
+      "merchantCategory": "DINING",
+      "amountCents": -745,
+      "postingState": "PENDING",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770018",
+      "shareId": "S-3378120-01",
+      "plasticId": "PL-72210",
+      "postedTs": "2026-12-09T03:12:00Z",
+      "description": "GIFTCARDMALL.COM",
+      "merchantCategory": "GIFT CARD",
+      "amountCents": -50000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770019",
+      "shareId": "S-3378120-01",
+      "plasticId": "PL-72210",
+      "postedTs": "2026-12-09T03:20:00Z",
+      "description": "GIFTCARDMALL.COM",
+      "merchantCategory": "GIFT CARD",
+      "amountCents": -50000,
+      "postingState": "PENDING",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770020",
+      "shareId": "S-3378120-01",
+      "plasticId": null,
+      "postedTs": "2026-12-01T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP QUEENS MEDICAL",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 224000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770021",
+      "shareId": "S-1904633-01",
+      "plasticId": null,
+      "postedTs": "2026-12-01T11:00:00Z",
+      "description": "SSA TREAS 310 XXSOC SEC",
+      "merchantCategory": "GOVERNMENT",
+      "amountCents": 241200,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770022",
+      "shareId": "S-1904633-01",
+      "plasticId": "PL-70388",
+      "postedTs": "2026-12-04T15:30:00Z",
+      "description": "JEWEL OSCO 3412 CHICAGO IL",
+      "merchantCategory": "GROCERY",
+      "amountCents": -6845,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770023",
+      "shareId": "S-1904633-01",
+      "plasticId": null,
+      "postedTs": "2026-12-10T14:00:00Z",
+      "description": "ONLINE TRANSFER TO SAV ...4415",
+      "merchantCategory": "TRANSFER",
+      "amountCents": -50000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770024",
+      "shareId": "S-1904633-02",
+      "plasticId": null,
+      "postedTs": "2026-12-10T14:00:00Z",
+      "description": "ONLINE TRANSFER FROM CHK ...4407",
+      "merchantCategory": "TRANSFER",
+      "amountCents": 50000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770025",
+      "shareId": "S-5561902-01",
+      "plasticId": null,
+      "postedTs": "2026-11-28T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP SUNSET STUDIOS",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 165000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770026",
+      "shareId": "S-5561902-01",
+      "plasticId": null,
+      "postedTs": "2026-12-01T14:00:00Z",
+      "description": "ACH RENT PAYMENT ECHO PARK LOFTS",
+      "merchantCategory": "HOUSING",
+      "amountCents": -172500,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770027",
+      "shareId": "S-5561902-01",
+      "plasticId": "PL-75120",
+      "postedTs": "2026-12-02T12:10:00Z",
+      "description": "TRADER JOES #121 LOS ANGELES CA",
+      "merchantCategory": "GROCERY",
+      "amountCents": -8340,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770028",
+      "shareId": "S-5561902-01",
+      "plasticId": null,
+      "postedTs": "2026-12-02T23:59:00Z",
+      "description": "OVERDRAFT FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -3400,
+      "postingState": "POSTED",
+      "feeCode": "OD_FEE"
+    },
+    {
+      "postingId": "PST-770029",
+      "shareId": "S-5561902-02",
+      "plasticId": "PL-75121",
+      "postedTs": "2026-12-07T20:40:00Z",
+      "description": "AMAZON MKTPL*ZX4KQ12 SEATTLE WA",
+      "merchantCategory": "GENERAL MERCHANDISE",
+      "amountCents": -31275,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770030",
+      "shareId": "S-5561902-02",
+      "plasticId": "PL-75121",
+      "postedTs": "2026-12-11T19:15:00Z",
+      "description": "SPOTIFY USA",
+      "merchantCategory": "ENTERTAINMENT",
+      "amountCents": -1199,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770031",
+      "shareId": "S-5561902-01",
+      "plasticId": null,
+      "postedTs": "2026-12-12T11:00:00Z",
+      "description": "MONTHLY SERVICE FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -1500,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770032",
+      "shareId": "S-4127785-01",
+      "plasticId": "PL-73004",
+      "postedTs": "2026-11-29T22:41:00Z",
+      "description": "BESTBUY.COM 00099",
+      "merchantCategory": "ELECTRONICS",
+      "amountCents": -48999,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770033",
+      "shareId": "S-4127785-03",
+      "plasticId": "PL-73005",
+      "postedTs": "2026-12-02T18:20:00Z",
+      "description": "HEB #522 HOUSTON TX",
+      "merchantCategory": "GROCERY",
+      "amountCents": -11230,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770034",
+      "shareId": "S-4127785-03",
+      "plasticId": "PL-73005",
+      "postedTs": "2026-12-04T12:00:00Z",
+      "description": "PLANET FITNESS CLUB FEES",
+      "merchantCategory": "FITNESS",
+      "amountCents": -2499,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770035",
+      "shareId": "S-4127785-03",
+      "plasticId": "PL-73005",
+      "postedTs": "2026-12-04T12:01:00Z",
+      "description": "PLANET FITNESS CLUB FEES",
+      "merchantCategory": "FITNESS",
+      "amountCents": -2499,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770036",
+      "shareId": "S-4127785-01",
+      "plasticId": null,
+      "postedTs": "2026-12-05T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP GULF ENERGY SVCS",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 398000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770037",
+      "shareId": "S-4127785-01",
+      "plasticId": "PL-73377",
+      "postedTs": "2026-12-09T09:12:00Z",
+      "description": "PURCHASE INTL CANCUN MX OXXO",
+      "merchantCategory": "GENERAL MERCHANDISE",
+      "amountCents": -4200,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770038",
+      "shareId": "S-4127785-01",
+      "plasticId": null,
+      "postedTs": "2026-12-09T09:12:00Z",
+      "description": "FOREIGN EXCH RT ADJ FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -126,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770039",
+      "shareId": "S-6043317-01",
+      "plasticId": null,
+      "postedTs": "2026-11-27T11:00:00Z",
+      "description": "PAYROLL DIRECT DEP BAYVIEW BIOTECH",
+      "merchantCategory": "PAYROLL",
+      "amountCents": 455000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770040",
+      "shareId": "S-6043317-01",
+      "plasticId": null,
+      "postedTs": "2026-11-30T16:20:00Z",
+      "description": "INTL WIRE FEE",
+      "merchantCategory": "FEE",
+      "amountCents": -4000,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770041",
+      "shareId": "S-6043317-02",
+      "plasticId": "PL-74451",
+      "postedTs": "2026-12-03T19:45:00Z",
+      "description": "ZUMA TOKYO JP",
+      "merchantCategory": "DINING",
+      "amountCents": -21890,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770042",
+      "shareId": "S-6043317-02",
+      "plasticId": "PL-74451",
+      "postedTs": "2026-12-06T10:30:00Z",
+      "description": "SQ *BLUE BOTTLE COFFEE",
+      "merchantCategory": "DINING",
+      "amountCents": -1450,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770043",
+      "shareId": "S-6043317-01",
+      "plasticId": "PL-74450",
+      "postedTs": "2026-12-08T17:02:00Z",
+      "description": "SAFEWAY #1711 SAN FRANCISCO CA",
+      "merchantCategory": "GROCERY",
+      "amountCents": -7712,
+      "postingState": "POSTED",
+      "feeCode": null
+    },
+    {
+      "postingId": "PST-770044",
+      "shareId": "S-6043317-02",
+      "plasticId": "PL-74451",
+      "postedTs": "2026-10-02T14:10:00Z",
+      "description": "EVENTBRITE*TECH SUMMIT",
+      "merchantCategory": "ENTERTAINMENT",
+      "amountCents": -39900,
+      "postingState": "POSTED",
+      "feeCode": null
+    }
+  ],
+  "payments": [
+    {
+      "paymentId": "PAY-81120",
+      "shareId": "S-2210458-01",
+      "rail": "WIRE",
+      "direction": "DEBIT",
+      "counterpartyName": "Coastal Title & Escrow LLC",
+      "counterpartyAcct": "****6672",
+      "amountCents": 1850000,
+      "initiatedTs": "2026-12-12T15:10:00Z",
+      "paymentState": "HELD",
+      "stateReason": "BSA/AML review: first wire to new beneficiary over $10,000; customer call-back verification pending",
+      "expectedTs": "2026-12-15T17:00:00Z"
+    },
+    {
+      "paymentId": "PAY-81044",
+      "shareId": "S-2210458-01",
+      "rail": "ZELLE",
+      "direction": "DEBIT",
+      "counterpartyName": "Kevin Brennan",
+      "counterpartyAcct": "****0457",
+      "amountCents": 25000,
+      "initiatedTs": "2026-12-09T19:30:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-80971",
+      "shareId": "S-2210458-04",
+      "rail": "ACH",
+      "direction": "CREDIT",
+      "counterpartyName": "Chase Freedom Autopay",
+      "counterpartyAcct": "****3318",
+      "amountCents": 63110,
+      "initiatedTs": "2026-12-01T09:00:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-81150",
+      "shareId": "S-2210458-03",
+      "rail": "ACH",
+      "direction": "CREDIT",
+      "counterpartyName": "Chase Sapphire Autopay",
+      "counterpartyAcct": "****3318",
+      "amountCents": 248932,
+      "initiatedTs": "2026-12-13T09:00:00Z",
+      "paymentState": "SCHEDULED",
+      "stateReason": null,
+      "expectedTs": "2026-12-22T14:00:00Z"
+    },
+    {
+      "paymentId": "PAY-81101",
+      "shareId": "S-2210458-02",
+      "rail": "ACH",
+      "direction": "DEBIT",
+      "counterpartyName": "Vanguard Brokerage",
+      "counterpartyAcct": "****9921",
+      "amountCents": 500000,
+      "initiatedTs": "2026-12-11T13:00:00Z",
+      "paymentState": "PENDING",
+      "stateReason": null,
+      "expectedTs": "2026-12-15T14:00:00Z"
+    },
+    {
+      "paymentId": "PAY-81130",
+      "shareId": "S-3378120-01",
+      "rail": "ZELLE",
+      "direction": "DEBIT",
+      "counterpartyName": "R. Lawson",
+      "counterpartyAcct": "****0093",
+      "amountCents": 120000,
+      "initiatedTs": "2026-12-09T03:05:00Z",
+      "paymentState": "HELD",
+      "stateReason": "Fraud review",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-81122",
+      "shareId": "S-1904633-01",
+      "rail": "WIRE",
+      "direction": "DEBIT",
+      "counterpartyName": "Global Prize Processing Ltd",
+      "counterpartyAcct": "****4410",
+      "amountCents": 950000,
+      "initiatedTs": "2026-12-11T10:30:00Z",
+      "paymentState": "HELD",
+      "stateReason": "Elder financial exploitation review",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-81090",
+      "shareId": "S-5561902-01",
+      "rail": "ZELLE",
+      "direction": "DEBIT",
+      "counterpartyName": "Tyler Nguyen",
+      "counterpartyAcct": "****7781",
+      "amountCents": 6000,
+      "initiatedTs": "2026-12-10T21:15:00Z",
+      "paymentState": "PENDING",
+      "stateReason": "Recipient not yet enrolled with Zelle",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-80955",
+      "shareId": "S-4127785-02",
+      "rail": "ACH",
+      "direction": "CREDIT",
+      "counterpartyName": "Ally Bank",
+      "counterpartyAcct": "****2208",
+      "amountCents": 150000,
+      "initiatedTs": "2026-12-03T13:00:00Z",
+      "paymentState": "RETURNED",
+      "stateReason": "R03 No Account/Unable to Locate Account",
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-81066",
+      "shareId": "S-6043317-01",
+      "rail": "WIRE",
+      "direction": "DEBIT",
+      "counterpartyName": "Mizuho Bank Ltd (Tokyo)",
+      "counterpartyAcct": "****8830",
+      "amountCents": 300000,
+      "initiatedTs": "2026-11-30T16:20:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    },
+    {
+      "paymentId": "PAY-81140",
+      "shareId": "S-6043317-01",
+      "rail": "ZELLE",
+      "direction": "DEBIT",
+      "counterpartyName": "Sara Lopez",
+      "counterpartyAcct": "****1102",
+      "amountCents": 4500,
+      "initiatedTs": "2026-12-12T20:05:00Z",
+      "paymentState": "SETTLED",
+      "stateReason": null,
+      "expectedTs": null
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+# Chase Personal Banking IVR (1-800-935-9935) — menu tree prepared for this demo.
+#
+# Real menu facts taken from chase.com public pages (retrieved 2026-12-13):
+#   8       Fraud for debit card / personal checking & savings is "1-800-935-9935, opt. 8"
+#           (Report Fraud page: Mon-Fri 8 a.m.-midnight ET, Sat-Sun 9 a.m.-6 p.m. ET)
+#   0       ATM headphone requests: "call 1-800-935-9935 and choose option 0" (Accessibility page)
+#   9       "Spanish: press 9" (Chase By Phone Internet Service Center menu guide, 1-877-242-7372)
+#   1/7/2-4/5/0-3  Labels follow the Internet Service Center guide (1 account information,
+#           2 enrollment/password, 3 online bill payment, 4 suspicious emails, 5 credit card,
+#           6 loan information) but are re-numbered here.
+# Everything else (other branch numbers, sub-menus, prompt wording) is CONSTRUCTED for the demo
+# and must be replaced with the bank's real IVR export.
+# Every leaf carries reason_codes that map 1:1 to crm/call-reasons.csv (ivr_path = keys joined by ">").
+name: "Chase Personal Banking IVR (1-800-935-9935)"
+greeting: "Thank you for calling Chase. This call may be monitored or recorded. Para español, oprima 9. For account information, press 1. For transfers and payments, press 2. For card services, press 3. For transaction disputes, press 4. For your credit card account, press 5. For fees and overdraft, press 6. For online and mobile banking, press 7. To report fraud or a lost or stolen card, press 8. For other services or to speak with a representative, press 0."
+menu:
+- key: "1"
+  prompt: "Account information: balances, pending transactions, history and card purchases"
+  children:
+  - key: "1"
+    prompt: "For checking and savings balances, press 1."
+    reason_codes: [ACC-BALANCE]
+  - key: "2"
+    prompt: "For recent and pending transactions, press 2."
+    reason_codes: [ACC-TXN-HISTORY, ACC-SPEND-SUMMARY]
+  - key: "3"
+    prompt: "For credit card balance, available credit and recent card purchases, press 3."
+    reason_codes: [CC-BALANCE]
+  - key: "4"
+    prompt: "For statements and tax documents, press 4."
+    reason_codes: [ACC-STATEMENT]
+  - key: "5"
+    prompt: "For deposit holds and funds availability, press 5."
+    reason_codes: [ACC-DEPOSIT-HOLD]
+  - key: "6"
+    prompt: "For your account and routing number, press 6."
+    reason_codes: [ACC-ROUTING]
+- key: "2"
+  prompt: "Transfers and payments: Zelle, wires, ACH and bill pay"
+  children:
+  - key: "1"
+    prompt: "Zelle"
+    children:
+    - key: "1"
+      prompt: "To check on a Zelle payment you sent, press 1."
+      reason_codes: [TRF-ZELLE-STATUS]
+    - key: "2"
+      prompt: "If a Zelle payment to you hasn't arrived, press 2."
+      reason_codes: [TRF-ZELLE-NOT-RECEIVED]
+    - key: "3"
+      prompt: "To cancel a Zelle payment, press 3."
+      reason_codes: [TRF-ZELLE-CANCEL]
+    - key: "4"
+      prompt: "For Zelle enrollment and limits, press 4."
+      reason_codes: [TRF-ZELLE-ENROLL]
+  - key: "2"
+    prompt: "Wire transfers"
+    children:
+    - key: "1"
+      prompt: "For the status of a wire you sent, press 1."
+      reason_codes: [TRF-WIRE-OUT-STATUS]
+    - key: "2"
+      prompt: "For an incoming wire, press 2."
+      reason_codes: [TRF-WIRE-IN]
+    - key: "3"
+      prompt: "To cancel or recall a wire, press 3."
+      reason_codes: [TRF-WIRE-CANCEL]
+    - key: "4"
+      prompt: "To send an international wire or for SWIFT and exchange-rate questions, press 4."
+      reason_codes: [TRF-WIRE-INTL-INFO]
+  - key: "3"
+    prompt: "ACH and external transfers"
+    children:
+    - key: "1"
+      prompt: "For the status of a transfer to or from another bank, press 1."
+      reason_codes: [TRF-ACH-STATUS]
+    - key: "2"
+      prompt: "For a returned transfer, press 2."
+      reason_codes: [TRF-ACH-RETURNED]
+    - key: "3"
+      prompt: "To stop a payment on a check or automatic debit, press 3."
+      reason_codes: [TRF-STOP-PAYMENT]
+  - key: "4"
+    prompt: "Online bill pay"
+    children:
+    - key: "1"
+      prompt: "For the status of a bill payment, press 1."
+      reason_codes: [BILL-STATUS]
+    - key: "2"
+      prompt: "To add or change a payee or cancel a payment, press 2."
+      reason_codes: [BILL-PAYEE]
+- key: "3"
+  prompt: "Card services"
+  children:
+  - key: "1"
+    prompt: "To lock or unlock your card, press 1."
+    reason_codes: [CARD-LOCK]
+  - key: "2"
+    prompt: "To replace a damaged card or one that hasn't arrived, press 2."
+    reason_codes: [CARD-REPLACE]
+  - key: "3"
+    prompt: "To activate a card, press 3."
+    reason_codes: [CARD-ACTIVATE]
+  - key: "4"
+    prompt: "To change your PIN, press 4."
+    reason_codes: [CARD-PIN]
+  - key: "5"
+    prompt: "For using your card while traveling or abroad, press 5."
+    reason_codes: [CARD-TRAVEL]
+  - key: "6"
+    prompt: "For Apple Pay, Google Pay and digital wallets, press 6."
+    reason_codes: [CARD-WALLET]
+  - key: "7"
+    prompt: "For card spending and ATM limits, press 7."
+    reason_codes: [CARD-LIMITS]
+- key: "4"
+  prompt: "Transaction disputes"
+  children:
+  - key: "1"
+    prompt: "For a charge you don't recognize, press 1."
+    reason_codes: [DSP-UNRECOGNIZED]
+  - key: "2"
+    prompt: "If you were charged twice, press 2."
+    reason_codes: [DSP-DUPLICATE]
+  - key: "3"
+    prompt: "For an item or service that never arrived, press 3."
+    reason_codes: [DSP-NOT-RECEIVED]
+  - key: "4"
+    prompt: "For a wrong amount or a canceled subscription, press 4."
+    reason_codes: [DSP-WRONG-AMOUNT, DSP-SUBSCRIPTION]
+  - key: "5"
+    prompt: "For the status of a dispute, press 5."
+    reason_codes: [DSP-STATUS]
+  - key: "6"
+    prompt: "To cancel a dispute you submitted, press 6."
+    reason_codes: [DSP-WITHDRAW]
+- key: "5"
+  prompt: "Credit card account"
+  children:
+  - key: "1"
+    prompt: "To make a payment or for your due date, press 1."
+    reason_codes: [CC-PAYMENT]
+  - key: "2"
+    prompt: "For your credit limit, press 2."
+    reason_codes: [CC-LIMIT]
+  - key: "3"
+    prompt: "For Chase Ultimate Rewards points, press 3."
+    reason_codes: [CC-REWARDS]
+  - key: "4"
+    prompt: "For APR, balance transfers and promotional rates, press 4."
+    reason_codes: [CC-APR]
+  - key: "5"
+    prompt: "For your annual fee, press 5."
+    reason_codes: [CC-ANNUAL-FEE]
+- key: "6"
+  prompt: "Fees and overdraft"
+  children:
+  - key: "1"
+    prompt: "For the monthly service fee, press 1."
+    reason_codes: [FEE-MONTHLY]
+  - key: "2"
+    prompt: "For overdraft fees and Chase Overdraft Assist, press 2."
+    reason_codes: [FEE-OVERDRAFT]
+  - key: "3"
+    prompt: "For ATM fees, press 3."
+    reason_codes: [FEE-ATM]
+  - key: "4"
+    prompt: "For wire transfer fees, press 4."
+    reason_codes: [FEE-WIRE]
+  - key: "5"
+    prompt: "For foreign transaction and exchange-rate fees, press 5."
+    reason_codes: [FEE-FOREIGN]
+  - key: "6"
+    prompt: "For other fees, including stop payment and cashier's checks, press 6."
+    reason_codes: [FEE-OTHER]
+- key: "7"
+  prompt: "Online and mobile banking"
+  children:
+  - key: "1"
+    prompt: "To reset your password or if you're locked out, press 1."
+    reason_codes: [DIG-PASSWORD]
+  - key: "2"
+    prompt: "To enroll in chase.com or Chase Mobile, press 2."
+    reason_codes: [DIG-ENROLL]
+  - key: "3"
+    prompt: "If you didn't receive a verification code, press 3."
+    reason_codes: [DIG-OTP]
+  - key: "4"
+    prompt: "For a suspicious email or text claiming to be from Chase, press 4."
+    reason_codes: [DIG-PHISHING]
+  - key: "5"
+    prompt: "For app or website technical problems, press 5."
+    reason_codes: [DIG-TECH]
+- key: "8"
+  prompt: "Fraud, lost or stolen cards"
+  children:
+  - key: "1"
+    prompt: "If your card is lost, press 1."
+    reason_codes: [FRD-LOST-CARD]
+  - key: "2"
+    prompt: "If your card was stolen, press 2."
+    reason_codes: [FRD-STOLEN-CARD]
+  - key: "3"
+    prompt: "To report transactions you didn't make, press 3."
+    reason_codes: [FRD-UNAUTHORIZED]
+  - key: "4"
+    prompt: "If you sent money to a scammer, press 4."
+    reason_codes: [FRD-SCAM]
+  - key: "5"
+    prompt: "For identity theft, press 5."
+    reason_codes: [FRD-ID-THEFT]
+  - key: "6"
+    prompt: "To respond to a fraud alert we sent you, press 6."
+    reason_codes: [FRD-ALERT]
+- key: "9"
+  prompt: "Para español, oprima 9."
+  children:
+  - key: "1"
+    prompt: "Para saldos y movimientos, oprima 1."
+    reason_codes: [ES-SALDO]
+  - key: "2"
+    prompt: "Si su tarjeta se perdió o se la robaron, oprima 2."
+    reason_codes: [ES-TARJETA-PERDIDA, ES-TARJETA-ROBADA]
+  - key: "3"
+    prompt: "Para disputar un cargo, oprima 3."
+    reason_codes: [ES-DISPUTA]
+  - key: "4"
+    prompt: "Para transferencias y Zelle, oprima 4."
+    reason_codes: [ES-TRANSFERENCIA]
+  - key: "5"
+    prompt: "Para cargos y comisiones, oprima 5."
+    reason_codes: [ES-COMISIONES]
+  - key: "0"
+    prompt: "Para hablar con un representante, oprima 0."
+    reason_codes: [ES-REPRESENTANTE]
+- key: "0"
+  prompt: "Other services and to speak with a representative"
+  children:
+  - key: "0"
+    prompt: "To speak with a representative, press 0."
+    reason_codes: [REP-AGENT]
+  - key: "1"
+    prompt: "To file a complaint, press 1."
+    reason_codes: [CMP-COMPLAINT, CMP-REGULATOR]
+  - key: "2"
+    prompt: "For accessibility services, including Braille statements and ATM headphones, press 2."
+    reason_codes: [ACC-SERVICES]
+  - key: "3"
+    prompt: "Loans"
+    children:
+    - key: "1"
+      prompt: "For your mortgage or home equity line, press 1."
+      reason_codes: [LN-MORTGAGE]
+    - key: "2"
+      prompt: "For auto loans and leases, press 2."
+      reason_codes: [LN-AUTO]
+    - key: "3"
+      prompt: "To apply for a mortgage, press 3."
+      reason_codes: [LN-APPLY]
+  - key: "4"
+    prompt: "To update your address, phone or email, press 4."
+    reason_codes: [PRF-UPDATE]
+  - key: "5"
+    prompt: "For J.P. Morgan investing, press 5."
+    reason_codes: [INV-JPM]
+  - key: "6"
+    prompt: "To open or close an account, press 6."
+    reason_codes: [ACC-OPEN-CLOSE]
+  - key: "7"
+    prompt: "To report the death of an account holder, press 7."
+    reason_codes: [ACC-BEREAVEMENT]
+  - key: "8"
+    prompt: "For business banking and merchant services, press 8."
+    reason_codes: [BIZ-MERCHANT]
+  - key: "9"
+    prompt: "For insurance offered with your card, press 9."
+    reason_codes: [INS-CARD]

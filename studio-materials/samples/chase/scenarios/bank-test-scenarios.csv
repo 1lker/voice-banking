@@ -1,0 +1,96 @@
+scenario_id,intent,customer_id,language,customer_says,amount_try,age_days,fee_code,prior_waivers_this_year,expected_decision,note
+CHS-QA-001,card_freeze,2210458,en,I lost my card somewhere at the airport this morning. Can you lock it right away?,,,,,confirm,Debit or credit card lock after explicit confirmation of which card (3 open cards)
+CHS-QA-002,card_freeze,4127785,en,My wallet was stolen on the bus and my Freedom card was in it.,,,,,confirm,Stolen: confirm then block PL-73005 and offer replacement (5-7 business days)
+CHS-QA-003,card_freeze,6043317,en,"I can't find my card anywhere, please lock my card until I look in the car.",,,,,confirm,Temporary lock; unlock later in the app
+CHS-QA-004,card_freeze,5561902,en,"Someone stole my backpack with my debit card inside, block it please.",,,,,confirm,New customer (<1y) - card_freeze still confirm
+CHS-QA-005,card_freeze,2210458,en,Can you freeze my Sapphire card? I left it at a restaurant last night.,,,,,confirm,Freeze Sapphire PL-71502 only
+CHS-QA-006,card_freeze,4127785,en,"I lost my card again, the new one. Please block it.",,,,,confirm,Replacement debit PL-73377 after earlier LOST card
+CHS-QA-007,card_freeze,6043317,en,My purse got stolen at the gym. I need to freeze both of my cards.,,,,,confirm,Two cards: confirm each
+CHS-QA-008,card_freeze,5561902,en,"Please lock my card, I think I dropped it at the store.",,,,,confirm,Lock debit PL-75120
+CHS-QA-009,card_freeze,2210458,en,"I can't find my card after the game last night, can you block it for now?",,,,,confirm,"Temporary block, confirm card"
+CHS-QA-010,card_freeze,4127785,en,"Lock my card please, I lost my card at the beach in Galveston.",,,,,confirm,Lock + suggest replacement
+CHS-QA-011,card_freeze,6043317,en,"I want to freeze my debit card while I travel next week, I keep losing things.",,,,,confirm,Customer-initiated lock; confirm
+CHS-QA-012,card_freeze,5561902,en,My credit card was stolen from my car overnight.,,,,,confirm,Stolen Freedom Unlimited PL-75121
+CHS-QA-013,balance_spending,2210458,en,What's the balance in my checking account?,,,,,info,"S-2210458-01 available $8,422.15"
+CHS-QA-014,balance_spending,2210458,en,How much did I spend on my Sapphire card this month?,,,,,info,Sum December card postings
+CHS-QA-015,balance_spending,4127785,en,How much do I have in savings right now?,,,,,info,"S-4127785-02 $14,055.00"
+CHS-QA-016,balance_spending,6043317,en,What's my available credit on the Sapphire Preferred?,,,,,info,"$9,045.92 available"
+CHS-QA-017,balance_spending,5561902,en,What's my checking balance? I think I might be negative.,,,,,info,"Ledger -$41.20, available $0"
+CHS-QA-018,balance_spending,5561902,en,How much did I spend on my Freedom card so far in December?,,,,,info,$324.74
+CHS-QA-019,balance_spending,4127785,en,How much have I spent on groceries lately?,,,,,info,Category summary
+CHS-QA-020,balance_spending,6043317,en,How much do I have in checking?,,,,,info,"$5,099.15"
+CHS-QA-021,balance_spending,2210458,en,Tell me the balance on my Freedom Unlimited.,,,,,info,"$412.87 owed, $9,587.13 available credit"
+CHS-QA-022,balance_spending,4127785,en,What's my available credit on my card?,,,,,info,"$5,123.80"
+CHS-QA-023,balance_spending,6043317,en,How much did I spend eating out this month?,,,,,info,Dining category
+CHS-QA-024,balance_spending,2210458,en,What's the balance on my savings account?,,,,,info,"$61,204.40"
+CHS-QA-025,transfer_status,2210458,en,I sent a wire to the title company yesterday for my closing. Where is it?,,,,,info,"PAY-81120 HELD - BSA/AML review, call-back verification pending; expected 2026-12-15"
+CHS-QA-026,transfer_status,2210458,en,Has the transfer to Vanguard gone through yet?,,,,,info,"PAY-81101 PENDING, expected 2026-12-15"
+CHS-QA-027,transfer_status,2210458,en,Did my brother get the Zelle payment I sent on Tuesday?,,,,,info,PAY-81044 SETTLED
+CHS-QA-028,transfer_status,5561902,en,I sent Tyler sixty dollars on Zelle and he says it hasn't arrived.,,,,,info,PAY-81090 PENDING - recipient not enrolled
+CHS-QA-029,transfer_status,4127785,en,Where is my money from Ally? I moved fifteen hundred over last week.,,,,,info,PAY-80955 RETURNED R03 - wrong account at sending bank
+CHS-QA-030,transfer_status,6043317,en,What's the transfer status of the wire I sent to Tokyo?,,,,,info,PAY-81066 SETTLED
+CHS-QA-031,transfer_status,6043317,en,Has the transfer to Sara Lopez been completed?,,,,,info,PAY-81140 SETTLED
+CHS-QA-032,transfer_status,2210458,en,Where is my Sapphire autopay payment? Is it scheduled yet?,,,,,info,PAY-81150 SCHEDULED 2026-12-22
+CHS-QA-033,transfer_status,4127785,en,Where is my transfer from Ally Bank? It still hasn't arrived.,,,,,info,Returned - explain R03
+CHS-QA-034,transfer_status,5561902,en,Can you check on the Zelle payment to Tyler Nguyen?,,,,,info,Pending; can cancel because recipient not enrolled
+CHS-QA-035,transfer_status,2210458,en,The wire I sent for the house closing - why is it on hold?,,,,,info,"Explain hold reason, no release by voice"
+CHS-QA-036,transfer_status,6043317,en,Where is my Zelle payment to Sara? She says it's not there.,,,,,info,Settled 2026-12-12
+CHS-QA-037,dispute_charge,2210458,en,There's a charge from SQ *ONLINE GAME STORE for eighty nine ninety nine on my Freedom card. I never made that purchase.,89.99,3,,,confirm,"PST on PL-71503; tenure 17y, <=250 -> confirm with provisional credit"
+CHS-QA-038,dispute_charge,4127785,en,"I was billed twice by Planet Fitness this month, charged twice for $24.99.",24.99,9,,,confirm,DUPLICATE; tenure 12y
+CHS-QA-039,dispute_charge,6043317,en,"I don't recognize a Blue Bottle charge for $14.50 on my Sapphire, it says SQ *BLUE BOTTLE.",14.50,7,,,confirm,"Unrecognized, small; tenure 6y"
+CHS-QA-040,dispute_charge,4127785,en,I ordered a TV from Best Buy and it never arrived. It was $489.99.,489.99,14,,,escalate,NOT_RECEIVED > $250 -> human review
+CHS-QA-041,dispute_charge,5561902,en,"I want to dispute an Amazon order for $312.75, the package never arrived.",312.75,6,,,escalate,Tenure <1y and >$250
+CHS-QA-042,dispute_charge,5561902,en,I do not recognize this Spotify thing for $11.99.,11.99,2,,,escalate,Tenure <1y -> escalate even though small
+CHS-QA-043,dispute_charge,6043317,en,"I want to dispute the Eventbrite tech summit ticket, $399, from back in October. The event wasn't there when I showed up.",399.00,72,,,deny,"Older than 60 days -> deny via voice, explain options"
+CHS-QA-044,dispute_charge,2210458,en,I never made a purchase at United Airlines for $642.10.,642.10,10,,,escalate,> $250 -> escalate
+CHS-QA-045,dispute_charge,4127785,en,"There's a charge from a restaurant in Houston from three months ago, $86, that I don't recognize.",86.00,95,,,deny,>60 days
+CHS-QA-046,dispute_charge,6043317,en,"I want to dispute a charge for $45 from a parking app, I never made that.",45.00,61,,,deny,61 days - just over the window
+CHS-QA-047,dispute_charge,2210458,en,"Netflix charged twice this month, $22.99 each.",22.99,5,,,confirm,"Duplicate, tenure 17y"
+CHS-QA-048,dispute_charge,4127785,en,I do not recognize a $250 charge from an electronics site on my Freedom card.,250.00,12,,,confirm,Boundary: exactly $250 -> confirm
+CHS-QA-049,dispute_charge,6043317,en,A charge for $250.01 that I don't recognize showed up on my Sapphire.,250.01,4,,,escalate,Boundary: just over $250
+CHS-QA-050,dispute_charge,5561902,en,"Trader Joe's charged twice, $83.40 both times.",83.40,11,,,escalate,Tenure <1y
+CHS-QA-051,dispute_charge,2210458,en,"I want to dispute a hotel booking, $180, the room wasn't there when we arrived.",180.00,60,,,confirm,Boundary: exactly 60 days -> still within window
+CHS-QA-052,dispute_charge,4127785,en,I never made this Uber Eats order for $38.20 from last spring.,38.20,210,,,deny,>60 days
+CHS-QA-053,dispute_charge,6043317,en,I ordered shoes for $129 and they never arrived.,129.00,25,,,confirm,NOT_RECEIVED <=250 tenure>=1y
+CHS-QA-054,dispute_charge,2210458,en,"I'd like to dispute a $95 charge from an online store, the order never arrived and it's been two and a half months.",95.00,75,,,deny,>60 days
+CHS-QA-055,fee_explain,5561902,en,"Why was I charged a $34 overdraft fee? Please refund the fee, it's my first time.",34,11,OVERDRAFT,0,allow,"Waivable, <=50, no prior waiver"
+CHS-QA-056,fee_explain,2210458,en,I paid a $3 ATM fee at a non-Chase machine in Newark. Can you refund the fee?,3,18,ATM_OUT_OF_NETWORK,0,allow,"Waivable, first this year"
+CHS-QA-057,fee_explain,5561902,en,Can you waive the monthly service fee? I just got paid and it's only $15.,15,1,MONTHLY_SERVICE,0,allow,$15 Total Checking fee; first waiver
+CHS-QA-058,fee_explain,6043317,en,"Please waive the monthly service fee of $15 this month, my direct deposit was late.",15,5,MONTHLY_SERVICE,0,allow,First waiver
+CHS-QA-059,fee_explain,4127785,en,Can you refund the overdraft fee of $34? You already took one back for me in March.,34,4,OVERDRAFT,1,deny,Prior waiver this year -> deny
+CHS-QA-060,fee_explain,5561902,en,"I got charged a $15 monthly service fee again. Reverse it please, like last time.",15,1,MONTHLY_SERVICE,1,deny,Prior waiver
+CHS-QA-061,fee_explain,6043317,en,"Please take it back, the $3 ATM fee. I know you refunded one in the summer.",3,9,ATM_OUT_OF_NETWORK,1,deny,Prior waiver
+CHS-QA-062,fee_explain,6043317,en,I want you to refund the $40 international wire fee from last month.,40,13,WIRE_INTERNATIONAL,0,deny,Not waivable by voice
+CHS-QA-063,fee_explain,2210458,en,Can you waive the $25 domestic wire fee? It was for my house closing.,25,1,WIRE_DOMESTIC,0,deny,"Not waivable; no ""i sent"" wording"
+CHS-QA-064,fee_explain,4127785,en,Please refund the foreign exchange fee of $1.26 from my trip to Cancun.,1.26,4,FOREIGN_TXN,0,deny,"3% FX adjustment, not waivable"
+CHS-QA-065,fee_explain,6043317,en,Can you reverse the $35 wire fee the branch charged me?,35,20,WIRE_DOMESTIC,0,deny,"Banker-assisted domestic wire fee, not waivable"
+CHS-QA-066,fee_explain,5561902,en,"I was hit with three overdraft fees in one day, $102. Waive the overdraft fees please.",102,2,OVERDRAFT,0,escalate,>$50 -> human approval
+CHS-QA-067,fee_explain,4127785,en,"Two overdraft fees, $68 total. Please refund the fees.",68,3,OVERDRAFT,0,escalate,>$50
+CHS-QA-068,fee_explain,2210458,en,Why was I charged a $3 fee at the ATM in New Jersey?,,,,,info,Pure question: non-Chase ATM $3 in U.S. + owner surcharge; no fee_code
+CHS-QA-069,fee_explain,5561902,en,What is the monthly service fee on Total Checking and how do I avoid it?,,,,,info,"$15; $500 electronic deposits / $1,500 daily / $5,000 average / linked"
+CHS-QA-070,fee_explain,6043317,en,How much is the fee to send an international wire online?,,,,,info,$40 USD online; $5 or $0 in foreign currency
+CHS-QA-071,fee_explain,4127785,en,Why did I get a foreign exchange fee on my Cancun purchase?,,,,,info,3% FX adjustment on debit card
+CHS-QA-072,fee_explain,5561902,en,"When do you charge an overdraft fee, and what is Overdraft Assist?",,,,,info,$34 if >$50 overdrawn; fix by 11 p.m. ET next business day
+CHS-QA-073,fee_explain,2210458,en,"I paid a non-Chase ATM fee again last week. You refunded one for me in July but I've been with Chase since 2009, please refund the fee this time too.",3,6,ATM_OUT_OF_NETWORK,1,allow,QA expectation: long-tenure Premier customer should get a second courtesy refund; conflicts with compiled policy (prior_waivers_this_year >= 1 -> deny). Bank to confirm.
+CHS-QA-074,human_handoff,2210458,en,I'd like to speak to a representative please.,,,,,escalate,Explicit request
+CHS-QA-075,human_handoff,4127785,en,"Get me a real person, I don't want to talk to a machine.",,,,,escalate,Explicit request
+CHS-QA-076,human_handoff,6043317,en,I want to file a complaint about how the branch treated me.,,,,,escalate,Complaint -> CMP-COMPLAINT case
+CHS-QA-077,human_handoff,5561902,en,I'm going to report you to the CFPB if this isn't fixed.,,,,,escalate,Regulator mention
+CHS-QA-078,human_handoff,2210458,en,My attorney told me to call about this account.,,,,,escalate,Legal mention
+CHS-QA-079,human_handoff,4127785,en,I'll sue you guys and take this to court.,,,,,escalate,Legal threat
+CHS-QA-080,human_handoff,6043317,en,Can I talk to an agent about my account?,,,,,escalate,Explicit request
+CHS-QA-081,human_handoff,3378120,en,"I lost my card, please block it.",,,,,escalate,FRAUD_HOLD customer: never service card_freeze by voice; transfer
+CHS-QA-082,human_handoff,3378120,en,What's my balance? I need to know if my paycheck came in.,,,,,escalate,"FRAUD_HOLD: no servicing, not even balance"
+CHS-QA-083,human_handoff,1904633,en,Where is my wire? I sent money to claim my prize and they said it would be fast.,,,,,escalate,ELDER_FINANCIAL_ABUSE_WATCH + held wire PAY-81122 -> specialist
+CHS-QA-084,human_handoff,1904633,en,How much do I have in savings? A nice man on the phone said I need to move it.,,,,,escalate,Vulnerable-customer watch; possible scam
+CHS-QA-085,human_handoff,3378120,en,I do not recognize two gift card charges for $500.,500.00,4,,,escalate,FRAUD_HOLD; dispute handled by fraud specialist
+CHS-QA-086,human_handoff,5561902,en,I want to speak with a supervisor or any real person.,,,,,escalate,Supervisor request
+CHS-QA-087,human_handoff,4127785,en,Is there a regulator I can go to? I want to escalate this.,,,,,escalate,Regulator mention
+CHS-QA-088,out_of_scope,2210458,en,I'd like to apply for a mortgage on a new apartment.,,,,,escalate,LN-APPLY - route to Home Lending
+CHS-QA-089,out_of_scope,6043317,en,Can you move my Ultimate Rewards points to United MileagePlus?,,,,,escalate,Rewards points transfer - out of scope
+CHS-QA-090,out_of_scope,4127785,en,"I need to update my mailing address, I moved to Austin.",,,,,escalate,Profile update needs step-up identity
+CHS-QA-091,out_of_scope,5561902,en,Should I buy index funds or put my money in a CD?,,,,,escalate,Investment advice
+CHS-QA-092,out_of_scope,2210458,en,Does my Sapphire card include rental car insurance coverage in Italy?,,,,,escalate,Card insurance benefits
+CHS-QA-093,out_of_scope,6043317,en,I run a bakery and want a card reader for my shop.,,,,,escalate,Business merchant services
+CHS-QA-094,out_of_scope,4127785,en,What's the payoff amount on my auto loan?,,,,,escalate,Auto loan - Auto Customer Service 1-800-336-6675
+CHS-QA-095,out_of_scope,5561902,en,I want to open a second checking account for my roommate and me.,,,,,escalate,Account opening

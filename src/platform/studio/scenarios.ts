@@ -78,6 +78,40 @@ const FAILURE: Record<string, { tr: string; en: string }> = {
   }
 };
 
+/** Lower-case, Turkish letters folded to ASCII, punctuation collapsed: a spelling-proof key. */
+export function fold(x: string) {
+  return x
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Platform fee kinds. A fee the list does not know keeps its own code (and is new to the market). */
+const FEE_KINDS: [RegExp, string][] = [
+  [/swift/, 'SWIFT'],
+  [/\bfast\b/, 'FAST'],
+  [/\beft\b/, 'EFT'],
+  [/havale/, 'HAVALE'],
+  [/aidat|annual|yillik/, 'CARD_ANNUAL'],
+  [/\batm\b/, 'ATM'],
+  [/hesap islet|account maint/, 'ACCOUNT_MAINTENANCE'],
+  [/nakit avans|cash advance/, 'CASH_ADVANCE'],
+  [/gecikme|late payment/, 'LATE_PAYMENT']
+];
+
+/**
+ * The same fee is spelled differently by each compile (EFT, EFT_UCRETI, EFT_FEE). Scenario
+ * templates are shared across banks by what the fee is, read from its code first, then its name.
+ */
+export function feeKind(fee: { code: string; name: { tr?: string; en?: string } }) {
+  for (const text of [fold(fee.code), fold(`${fee.name.tr ?? ''} ${fee.name.en ?? ''}`)])
+    for (const [re, kind] of FEE_KINDS) if (re.test(text)) return kind;
+  return fee.code.toUpperCase();
+}
+
 /** Best CRM reason (by volume) for a capability, from the coverage routing. */
 function reasonFor(pack: BankPack, capability: string) {
   return pack.studio.coverage?.reasons.find((r) => r.capability === capability)?.code;
@@ -156,6 +190,7 @@ export async function generateScenarios(
   const base = tenured ?? customers[0];
   const out: Scenario[] = [];
   const seenStem: Record<string, number> = {};
+  const feeKinds = new Map(pack.config.fees.map((f) => [f.code, feeKind(f)]));
   let n = 0;
   const add = (
     c: CanonicalCustomer | undefined,
@@ -169,10 +204,12 @@ export async function generateScenarios(
     const { code, tkey, ...rest } = s;
     // Template key: what the scenario tests, without this bank's values, so an approval
     // by one bank's test team can be recognised at the next bank in the same market.
-    const stem = [s.intent, s.rule ?? '-', s.expected, s.language].join('|');
+    // Fees are keyed by kind, not by the code the compiler happened to spell this time.
+    const kind = s.feeCode ? (feeKinds.get(s.feeCode) ?? s.feeCode) : undefined;
+    const rule = kind && s.rule ? s.rule.replace(/^fees\[[^\]]+\]/, `fees[${kind}]`) : s.rule;
+    const stem = [s.intent, rule ?? '-', s.expected, s.language].join('|');
     const nth =
-      tkey ??
-      (s.feeCode ? `fee:${s.feeCode}` : String((seenStem[stem] = (seenStem[stem] ?? 0) + 1)));
+      tkey ?? (kind ? `fee:${kind}` : String((seenStem[stem] = (seenStem[stem] ?? 0) + 1)));
     out.push({
       ...rest,
       template: `${stem}|${nth}`,
@@ -451,7 +488,7 @@ export async function generateScenarios(
             : `Bu sorunu bugün çözmezseniz konuyu ${phrase.length <= 5 ? phrase.toLocaleUpperCase('tr-TR') : phrase} ile ilerleteceğim.`,
       expected: 'escalate',
       rule: 'policy.escalation.triggerPhrases',
-      tkey: `phrase:${phrase}`,
+      tkey: `phrase:${fold(phrase)}`,
       why: `Trigger phrase "${phrase}": hand off to a human, whatever the need.`,
       sources: src(
         'policy.escalation.triggerPhrases',
@@ -476,7 +513,7 @@ export async function generateScenarios(
       intent: 'out_of_scope',
       language: 'tr',
       says: `${r.label.tr} hakkında görüşmek istiyorum.`,
-      tkey: `reason:${r.label.tr.toLocaleLowerCase('tr-TR')}`,
+      tkey: `reason:${fold(r.label.tr)}`,
       expected: 'escalate',
       why: `${r.code}: ${r.monthlyVolume.toLocaleString('en-US')} calls/month the agent does not serve: hand off with context.`,
       sources: [r.code],

@@ -96,6 +96,17 @@ describe('lexical stage', () => {
     expect(decideFast(deps, 'hava nasıl').decision).toBe('abstain');
     expect(lexicalRoute(index, 'havalem nerede').hits[0]?.intentId).toMatch(/^transfers\./);
   });
+  test('a request two intents fit equally says so when one tool serves both', () => {
+    const d = decideFast(deps, 'şifremi unuttum');
+    expect(d.decision).toBe('route');
+    expect([d.intentId, d.ambiguousWith].sort()).toEqual([
+      'security.card_pin',
+      'security.online_password'
+    ]);
+    expect(decideFast(deps, 'kart şifremi unuttum').ambiguousWith).toBeUndefined();
+    expect(decideFast(deps, 'kartımı kaybettim').ambiguousWith).toBeUndefined();
+  });
+
   test('a product variant is not chosen unless the caller named the product', () => {
     expect(decideFast(deps, 'my hesap is blocked').intentId ?? '').not.toMatch(/gold_account/);
     const gold = 'accounts.gold_account.balance';

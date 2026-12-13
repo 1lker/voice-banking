@@ -14,6 +14,7 @@ Answer NONE when:
 
 Life events (a death, a divorce, a new job, moving abroad) ARE banking requests when a candidate covers what the bank does for them.
 If several candidates differ only by product and the caller did not name the product, pick the generic intent when one is listed (a two-part id such as accounts.balance), otherwise the everyday product (checking account, credit card), never a niche one (gold, kids, business).
+The caller is a personal customer unless they say they run a business: "my card does not go through at the POS" is the caller's own card being declined in a shop, not a merchant's card terminal problem.
 Money stolen, a scam or someone else using the account is fraud, not a lost card.
 
 Reply with JSON only: {"id": "<candidate id or NONE>", "confidence": <0..1>, "why": "<one short sentence in English>"}`;

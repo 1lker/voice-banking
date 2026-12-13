@@ -58,6 +58,11 @@ export interface RouteDecision {
    * then transfer or end), not to a catalog intent.
    */
   signal?: Signal;
+  /**
+   * Another intent the words fit just as fully (şifremi unuttum: card PIN or online password).
+   * Only set when both are served by the same tool, so the route is safe and the tool asks which one.
+   */
+  ambiguousWith?: string;
 }
 /** 'injection': an attempt to change the agent's instructions. 'crisis': the caller may be at risk; a person takes over. */
 export type Signal = 'abuse' | 'injection' | 'crisis';
@@ -296,6 +301,20 @@ export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
       : 'Has content words.'
   };
   const traces = [gate, trace];
+  // The words can fit a second intent just as fully. When the same tool serves both, the route
+  // stands and the tool asks which one is meant; the decision says so instead of pretending to know.
+  const rival =
+    accept && top
+      ? lex.hits.find(
+          (h) =>
+            h.intentId !== top.intentId &&
+            family(h.intentId) !== family(top.intentId) &&
+            h.coverage >= top.coverage &&
+            top.score - h.score <= 0.1 &&
+            deps.byId.get(h.intentId)?.capability !== undefined &&
+            deps.byId.get(h.intentId)?.capability === deps.byId.get(top.intentId)?.capability
+        )
+      : undefined;
   return {
     lex,
     features,
@@ -309,7 +328,10 @@ export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
           intentId: preferDefault(deps, top.intentId, text, lex.hits),
           confidence: r2(confidence),
           decidedBy: 'lexical',
-          reason: `Words match this intent directly (${bits[0]}).`,
+          reason: rival
+            ? `Words match this intent and "${rival.intentId}" equally (${bits[0]}); the same tool serves both and asks which one is meant.`
+            : `Words match this intent directly (${bits[0]}).`,
+          ...(rival ? { ambiguousWith: rival.intentId } : {}),
           ms,
           stages: traces,
           candidates,

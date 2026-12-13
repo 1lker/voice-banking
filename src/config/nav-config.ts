@@ -2,6 +2,18 @@ import { NavGroup } from '@/types';
 
 export const navGroups: NavGroup[] = [
   {
+    label: '',
+    items: [
+      {
+        title: 'Platform',
+        url: '/dashboard/overview',
+        icon: 'dashboard',
+        shortcut: ['h', 'h'],
+        items: []
+      }
+    ]
+  },
+  {
     label: 'Customer channels',
     items: [
       {

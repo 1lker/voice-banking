@@ -56,6 +56,7 @@ interface Report {
   byCategory: Record<string, Bucket>;
   byStage: Record<string, { decided: number; correct: number; p50Ms: number; p95Ms: number }>;
   latency: { p50Ms: number; p95Ms: number; meanMs: number };
+  baseline?: { label: string; overall: Bucket; inScope: Bucket; outOfScope: Bucket; p50Ms: number };
 }
 interface EvalState {
   live: Report | null;
@@ -185,6 +186,7 @@ export function RouterPanel({
   }, [request]);
 
   const report = ev?.live ?? ev?.snapshot ?? null;
+  const before = ev?.snapshot?.baseline;
   const routed = res?.decision === 'route';
 
   return (
@@ -373,6 +375,18 @@ export function RouterPanel({
           )}
           {report && (
             <>
+              {before && (
+                <div className='rounded-md border px-3 py-2 text-xs'>
+                  <span className='font-semibold'>Before and after, same utterances.</span>{' '}
+                  {before.label}: {pct(before.overall.correct, before.overall.n)} right decisions (
+                  {before.overall.correct} of {before.overall.n}), {before.overall.wrongRoute} wrong
+                  routes, abstained on {before.outOfScope.correct} of {before.outOfScope.n}{' '}
+                  off-domain. This cascade: {pct(report.overall.correct, report.overall.n)} right (
+                  {report.overall.correct} of {report.overall.n}), {report.overall.wrongRoute} wrong
+                  routes, abstained on {report.outOfScope.correct} of {report.outOfScope.n}{' '}
+                  off-domain.
+                </div>
+              )}
               <div className='grid gap-2 md:grid-cols-4'>
                 {[
                   {

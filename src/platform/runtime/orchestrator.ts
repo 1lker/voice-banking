@@ -3,9 +3,10 @@ import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
 import { evaluatePolicy } from '../policy/engine';
+import { persistCall } from '../audit/persist';
 import { tighter } from '../guards';
 import { runGuards } from '../guards/run';
-import { routeCallUtterance, routingSettled } from './calls';
+import { addTranscript, ensureCall, routeCallUtterance, routingSettled } from './calls';
 import { emit, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord, ExceptionItem, ToolCallRecord } from './types';
 
@@ -60,8 +61,13 @@ export async function handleToolCall(
   args: unknown,
   toolCallId = newId('tc')
 ) {
-  const call = rt().calls.get(callId);
-  if (!call) return { error: 'unknown call' };
+  const call = await ensureCall(callId);
+  if (!call)
+    return {
+      error: 'unknown call',
+      instruction:
+        "Nothing was done: the system lost this call. Say so honestly in the customer's language, apologise and ask them to call back. Do not say you transferred or changed anything."
+    };
   const started = Date.now();
   const rec: ToolCallRecord = { id: toolCallId, name, args, at: new Date().toISOString() };
   call.toolCalls.push(rec);
@@ -203,9 +209,45 @@ export async function handleToolCall(
     });
   }
   if (verdict.decision === 'escalate') {
-    const result =
-      name === 'human_handoff' ? await action.execute(ctx, parsed.data, prep.facts) : undefined;
+    const result = (
+      name === 'human_handoff' ? await action.execute(ctx, parsed.data, prep.facts) : undefined
+    ) as { status?: string; queue?: string } | undefined;
     const a = parsed.data as { summary?: string; reason?: string };
+    if (result?.status === 'ended') {
+      (call.flags ??= []).includes('abusive_caller') || call.flags.push('abusive_caller');
+      addTranscript(
+        callId,
+        'system',
+        t(
+          call.lang,
+          'Görüşme kötü üslup nedeniyle sonlandırıldı.',
+          'Call ended for abusive language.'
+        )
+      );
+      return finish(rec, started, result);
+    }
+    if (result?.status === 'transferred') {
+      call.handoff = {
+        queue: result.queue ?? '',
+        reason: a.reason ?? '',
+        at: new Date().toISOString()
+      };
+      emit({
+        ...base,
+        type: 'call.handoff',
+        layer: 'ops',
+        data: { queue: result.queue, reason: a.reason }
+      });
+      addTranscript(
+        callId,
+        'system',
+        t(
+          call.lang,
+          `Temsilciye aktarıldı: ${result.queue}`,
+          `Transferred to a colleague: ${result.queue}`
+        )
+      );
+    }
     createException({
       bankId: call.bankId,
       callId,
@@ -231,9 +273,10 @@ export async function handleToolCall(
     );
   }
   if (verdict.decision === 'confirm' && prep.card) {
-    const confirmationId = newId('cnf');
+    // The call id rides in the confirmation id, so a fresh instance can find and restore it.
+    const confirmationId = `${newId('cnf')}.${callId}`;
     const card = { id: confirmationId, ...prep.card };
-    rt().pending.set(confirmationId, {
+    const pending = {
       confirmationId,
       callId,
       action: name,
@@ -241,7 +284,10 @@ export async function handleToolCall(
       facts: prep.facts,
       card,
       toolCallId
-    });
+    };
+    rt().pending.set(confirmationId, pending);
+    (call.pendingConfirmations ??= []).push(pending);
+    persistCall(call);
     emit({ ...base, type: 'confirmation.requested', layer: 'policy', data: { card } });
     return finish(rec, started, {
       status: 'awaiting_confirmation',
@@ -287,10 +333,19 @@ export async function resolveConfirmation(
   approved: boolean,
   via: 'screen' | 'voice'
 ) {
+  if (!rt().pending.has(confirmationId)) {
+    // Not on this instance (redeploy mid-call): restoring the call restores its open confirmations.
+    const callId = confirmationId.split('.')[1];
+    if (callId) await ensureCall(callId);
+  }
   const p = rt().pending.get(confirmationId);
   if (!p) return { error: 'confirmation not found or already used' };
   rt().pending.delete(confirmationId);
   const call = rt().calls.get(p.callId)!;
+  call.pendingConfirmations = call.pendingConfirmations?.filter(
+    (x) => x.confirmationId !== confirmationId
+  );
+  persistCall(call);
   emit({
     bankId: call.bankId,
     callId: call.id,
@@ -318,6 +373,7 @@ export async function resolveConfirmation(
   });
   const result = await action.execute(ctx, p.params, p.facts);
   markIntent(call, action.intent);
+  call.changesConfirmed = (call.changesConfirmed ?? 0) + 1;
   emit({
     bankId: call.bankId,
     callId: call.id,

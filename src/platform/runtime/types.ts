@@ -65,8 +65,15 @@ export interface CallRecord {
   routedIntent?: RoutedIntent;
   /** Flags raised during the call (e.g. injection_suspected by a guard). */
   flags?: string[];
+  /** Open confirmations, saved with the call so a redeploy mid-call doesn't lose them. */
+  pendingConfirmations?: PendingAction[];
+  /** Changes executed after a screen/keypad/voice confirmation. */
+  changesConfirmed?: number;
+  /** Set when the AI handed the call to a human queue. */
+  handoff?: { queue: string; reason: string; at: string };
   costUsd: number;
-  seeded?: boolean;
+  /** A simulated caller (persona agent) on the live runtime: a real run of the system, persisted and shown, but labelled. */
+  simulated?: boolean;
   /** Eval / benchmark call: never persisted, hidden from Call recordings. */
   synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
@@ -187,6 +194,8 @@ export interface PlatformEvent {
     | 'bank.registered'
     | 'call.started'
     | 'call.ended'
+    | 'call.resumed'
+    | 'call.handoff'
     | 'transcript'
     | 'layer'
     | 'tool.proposed'

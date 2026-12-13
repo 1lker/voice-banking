@@ -36,10 +36,20 @@ export function spokenWhen(iso: string | undefined, lang: Lang, timeZone: string
     month: 'long',
     day: 'numeric'
   }).format(d);
-  const time = new Intl.DateTimeFormat(loc, {
+  const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone,
     hour: 'numeric',
-    minute: '2-digit'
-  }).format(d);
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(d);
+  const h = Number(parts.find((x) => x.type === 'hour')?.value ?? 0);
+  const m = Number(parts.find((x) => x.type === 'minute')?.value ?? 0);
+  // Said the way people say it: "saat on üç" (not "on üç sıfır sıfır"), "1 PM", "1:30 PM".
+  const time =
+    lang === 'tr'
+      ? m
+        ? `${h}.${String(m).padStart(2, '0')}`
+        : `${h}`
+      : `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
   return lang === 'tr' ? `${day}, saat ${time} civarı` : `${day}, around ${time}`;
 }

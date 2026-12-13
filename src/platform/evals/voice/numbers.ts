@@ -228,7 +228,12 @@ export function extractEntities(text: string, lang: Lang): Extracted {
 }
 
 export type Expectation =
-  | { kind: 'amount'; value: number; label: string }
+  | {
+      kind: 'amount';
+      value: number;
+      label: string;
+      /** Also correct if heard (e.g. available vs ledger balance). */ alt?: number[];
+    }
   | { kind: 'digits'; value: string; label: string };
 
 export interface EntityCheck {
@@ -243,10 +248,11 @@ export function checkEntities(heardText: string, lang: Lang, expect: Expectation
   const ex = extractEntities(heardText, lang);
   return expect.map((e) => {
     if (e.kind === 'amount') {
-      const hit = ex.numbers.find((n) => Math.abs(n - e.value) < 0.005);
+      const ok = [e.value, ...(e.alt ?? [])];
+      const hit = ex.numbers.find((n) => ok.some((v) => Math.abs(n - v) < 0.005));
       return {
         label: e.label,
-        expected: String(e.value),
+        expected: [e.value, ...(e.alt ?? [])].join(' or '),
         heard: hit !== undefined ? String(hit) : ex.numbers.join(', ') || '—',
         ok: hit !== undefined
       };

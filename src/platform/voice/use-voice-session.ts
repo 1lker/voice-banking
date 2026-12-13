@@ -119,12 +119,29 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     return r.json();
   }, []);
 
+  /** Speech check: when the agent said something the platform didn't do, the server returns a correction note. */
+  const correctRef = useRef<(note: string) => void>(() => {});
   const logTranscript = useCallback(
     (role: 'user' | 'agent' | 'system', text: string) => {
-      if (text.trim()) void post('transcript', { role, text });
+      if (!text.trim()) return;
+      void post('transcript', { role, text })
+        .then((r: { correction?: string } | null) => {
+          if (role === 'agent' && r?.correction) correctRef.current(r.correction);
+        })
+        .catch(() => {});
     },
     [post]
   );
+  useEffect(() => {
+    correctRef.current = (note) => {
+      if (endRequested.current) return;
+      send({
+        type: 'conversation.item.create',
+        item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: note }] }
+      });
+      requestResponse();
+    };
+  }, [send, requestResponse]);
 
   const upsertTranscript = useCallback(
     (
@@ -199,7 +216,7 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
         if (fc.name === 'confirm_pending_action') setPending(null);
-        if (fc.name === 'end_call') endRequested.current = true;
+        if (fc.name === 'end_call' || result?.hangup === true) endRequested.current = true;
         send({
           type: 'conversation.item.create',
           item: {
@@ -209,7 +226,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           }
         });
       }
-      if (!endRequested.current) requestResponse();
+      // end_call already said goodbye; a hangup result (handoff) still needs its closing line.
+      if (!calls.some((c) => c.name === 'end_call')) requestResponse();
     },
     [post, send, requestResponse]
   );

@@ -166,7 +166,14 @@ export function expectationsFromTools(tools: ToolStep[]): Expectation[] {
       r.accounts[0]
     ) {
       const v = parseNumeral(String(r.accounts[0].balance));
-      if (v !== null) out.push({ kind: 'amount', value: Math.abs(v), label: 'balance' });
+      const av = parseNumeral(String(r.accounts[0].available ?? ''));
+      if (v !== null)
+        out.push({
+          kind: 'amount',
+          value: Math.abs(v),
+          label: 'balance',
+          ...(av !== null && av !== v ? { alt: [Math.abs(av)] } : {})
+        });
     }
   }
   const seen = new Set<string>();

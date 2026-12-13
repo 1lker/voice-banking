@@ -15,26 +15,12 @@ import {
   useInfobar
 } from '@/components/ui/infobar';
 
-// Default/fallback data when no content is set
-const defaultData = {
-  title: 'Documentation',
-  sections: [
-    {
-      title: 'Getting Started',
-      description: 'Learn how to get started with this application.',
-      links: [
-        {
-          title: 'Installation Guide',
-          url: '#'
-        }
-      ]
-    }
-  ]
-};
-
 export function InfoSidebar({ className, ...props }: React.ComponentProps<typeof Infobar>) {
   const { content } = useInfobar();
-  const data = content || defaultData;
+  // No page sets help content today; render nothing rather than the starter's placeholder
+  // "Getting Started / Installation Guide" panel, which sat hidden in every page's DOM.
+  if (!content) return null;
+  const data = content;
 
   return (
     // The shell is a fixed-height column, so the panel fills it instead of sizing to the viewport

@@ -77,22 +77,23 @@ function pacing() {
 function preambles(lang: 'tr' | 'en') {
   const tr = lang === 'tr';
   return `# Preambles
-- Before a tool call that looks something up or changes something, say one short line about what you are doing, then call the tool in the same turn. Vary the wording, for example: ${
+- Only before a read-only lookup (balance, transactions, transfer status, card list, fees, lookup_intent): say one short line about what you are looking at, then call the tool in the same turn. Vary it, for example: ${
     tr
-      ? '"Hemen bakıyorum.", "Bir saniye, hesabınızı açıyorum.", "Şimdi o harcamaya bakıyorum.", "Kartınızı kontrol ediyorum."'
-      : '"Let me pull that up.", "One sec, checking your card now.", "Looking at that charge now."'
+      ? '"Hemen bakıyorum.", "Bir saniye, hesabınızı açıyorum.", "Şimdi o harcamaya bakıyorum."'
+      : '"Let me pull that up.", "One sec, checking your account.", "Looking at that charge now."'
   }
-- A preamble says what you are looking at, never what the result will be. The bank's policy decides after the tool runs, so before a change tool returns never say you are doing it: ${
+- Before a tool that changes something (blocking or freezing a card, disputes, refunds, fee waivers, payments, human_handoff, confirm_pending_action): say nothing. Call the tool silently and speak only after its result, because the bank's policy may refuse, escalate or ask for confirmation. Words like ${
     tr
-      ? 'not "blokluyorum", "kartınızı kapatıyorum", "hallediyorum", "iade ediyorum"; say "kartınıza bakıyorum", "talebinizi iletiyorum"'
-      : 'not "I\'m blocking it", "freezing your card now", "taking care of it"; say "let me look at your card", "let me put that request in"'
-  }.
-- Skip it for confirm_pending_action, end_call, and when you can answer directly. After the result comes back, go straight to the answer.`;
+      ? '"blokluyorum", "korumaya alıyorum", "güvene aldım", "işleme alıyorum", "hallediyorum"'
+      : '"I\'m blocking it", "securing your card", "processing that", "taking care of it"'
+  } before the result are wrong.
+- Skip it for end_call and when you can answer directly. After the result comes back, go straight to the answer.`;
 }
 
 function numbers(i: SpeakingInput) {
   if (i.lang === 'tr')
     return `# Saying numbers aloud (Turkish)
+- Times the way people say them: "saat 13" is "saat on üç", "13.30" is "on üç otuz"; never "sıfır sıfır".
 - Amounts in Turkish words, never digits, letters or symbols: 1.899,50 TL is "bin sekiz yüz doksan dokuz lira elli kuruş"; 2.500 TL is "iki bin beş yüz lira". Say "lira", never "TL" or "TRY" as letters. ${
       i.currency === 'USD' ? '$49.99 is "kırk dokuz dolar doksan dokuz sent".' : ''
     }

@@ -4,12 +4,13 @@ import { buildInstructions, buildTools } from '../agent/build';
 import { buildCollectionsInstructions } from '../collections/instructions';
 import { attachCall, claimJob, finishCollectionsCall } from '../collections/outbound';
 import { collectionsPort } from '../collections/state';
-import { persistCall } from '../audit/persist';
+import { loadCall, persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import type { RouteDecision } from '../catalog/cascade';
 import { getCatalogEntry, routeDecision, routeFast, warmRouter } from '../catalog/loader';
 import { runGuards } from '../guards/run';
+import { checkAgentSpeech } from './speech-check';
 import type { CallRecord, RoutedIntent } from './types';
 
 export async function startCall(opts: {
@@ -24,6 +25,8 @@ export async function startCall(opts: {
   outboundId?: string;
   /** Eval or benchmark traffic (also implied inside withIsolatedRuntime). */
   synthetic?: boolean;
+  /** Simulated caller on the live runtime: persisted and counted, labelled "simulated caller". */
+  simulated?: boolean;
 }) {
   let bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
   const job = opts.outboundId ? claimJob(opts.outboundId) : undefined;
@@ -38,6 +41,7 @@ export async function startCall(opts: {
   const call: CallRecord = {
     id: newId('call'),
     ...(opts.synthetic || rt().synthetic ? { synthetic: true } : {}),
+    ...(opts.simulated ? { simulated: true } : {}),
     bankId: bank.id,
     customerId,
     customerName: customer.fullName,
@@ -151,9 +155,55 @@ export function routeCallUtterance(call: CallRecord, text: string) {
   return p;
 }
 
-export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {
+/**
+ * The live call record, restored from the audit DB when this instance doesn't have it.
+ * State is in memory and dev redeploys on every merge, so a call that spans a rollout
+ * would otherwise lose every tool call ("unknown call") halfway through.
+ */
+export async function ensureCall(callId: string): Promise<CallRecord | undefined> {
+  const live = rt().calls.get(callId);
+  if (live) return live;
+  const saved = await loadCall(callId);
+  if (!saved || saved.call.endedAt) return undefined;
+  if (!rt().banks.some((b) => b.id === saved.call.bankId)) return undefined;
+  const again = rt().calls.get(callId);
+  if (again) return again;
+  const call: CallRecord = {
+    ...saved.call,
+    transcript: saved.call.transcript ?? [],
+    toolCalls: saved.call.toolCalls ?? [],
+    resolvedIntents: saved.call.resolvedIntents ?? []
+  };
+  rt().calls.set(call.id, call);
+  for (const p of call.pendingConfirmations ?? []) rt().pending.set(p.confirmationId, p);
+  emit({
+    bankId: call.bankId,
+    callId,
+    type: 'call.resumed',
+    layer: 'channel',
+    data: { call: summarize(call) }
+  });
+  return call;
+}
+
+/** Bracketed delivery hints the TTS acts on but nobody says: never stored or judged. */
+export function stripAudioTags(s: string) {
+  return s
+    .replace(/\[[^\]\d]{1,40}\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .trim();
+}
+
+export function addTranscript(
+  callId: string,
+  role: 'user' | 'agent' | 'system',
+  text: string
+): { correction?: string } {
   const call = rt().calls.get(callId);
-  if (!call || !text.trim()) return;
+  // ElevenLabs audio tags ([warmly], [short pause]) are delivery hints, not words.
+  if (role === 'agent') text = stripAudioTags(text);
+  if (!call || !text.trim()) return {};
   if (role === 'user' || role === 'agent') {
     const bank = getBank(call.bankId);
     if (role === 'user') {
@@ -177,6 +227,16 @@ export function addTranscript(callId: string, role: 'user' | 'agent' | 'system',
     layer: role === 'user' ? 'channel' : 'voice',
     data: { item }
   });
+  const correction = role === 'agent' ? checkAgentSpeech(call, text) : undefined;
+  if (correction)
+    emit({
+      bankId: call.bankId,
+      callId,
+      type: 'layer',
+      layer: 'policy',
+      data: { op: 'speech_check', flagged: text.slice(0, 200) }
+    });
+  return { correction };
 }
 
 export function endCall(callId: string) {
@@ -216,14 +276,14 @@ export function lastActivity(c: CallRecord) {
   );
 }
 
-/** Real customer traffic only: no seeded history, no eval / benchmark calls. */
-export const isRealCall = (c: CallRecord) => !c.seeded && !c.synthetic;
+/** Human callers only: no simulated callers, no eval / benchmark calls. */
+export const isRealCall = (c: CallRecord) => !c.simulated && !c.synthetic;
 
 /** Close calls nobody hung up on, so nothing shows as LIVE forever. Returns how many were closed. */
 export function sweepStaleCalls(now = Date.now()) {
   let n = 0;
   for (const c of rt().calls.values())
-    if (!c.endedAt && !c.seeded && now - lastActivity(c) > CALL_STALE_MS) {
+    if (!c.endedAt && now - lastActivity(c) > CALL_STALE_MS) {
       endCall(c.id);
       n++;
     }
@@ -235,9 +295,18 @@ export function summarize(c: CallRecord) {
   return { ...rest, turns: c.transcript.length, tools: c.toolCalls.length };
 }
 
-export function metrics(bankId: string) {
+/**
+ * KPIs from calls that actually happened: this instance's memory plus, when given,
+ * the calls stored in Postgres (so they survive restarts). Nothing is seeded.
+ */
+export function metrics(bankId: string, stored: CallRecord[] = []) {
   sweepStaleCalls();
-  const all = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+  const mem = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+  const seen = new Set(mem.map((c) => c.id));
+  const all = [
+    ...mem,
+    ...stored.filter((c) => c.bankId === bankId && !c.synthetic && !seen.has(c.id))
+  ];
   const calls = all.filter((c) => c.endedAt);
   const bank = rt().banks.find((b) => b.id === bankId)!;
   const resolved = calls.filter((c) => c.outcome === 'resolved').length;
@@ -249,10 +318,12 @@ export function metrics(bankId: string) {
     : 0;
   return {
     calls: calls.length,
-    live: all.filter((c) => !c.endedAt).length,
-    /** How many of `calls` are seeded demo history rather than real calls on this instance. */
-    seededCalls: calls.filter((c) => c.seeded).length,
-    realCalls: calls.filter((c) => !c.seeded).length,
+    live: mem.filter((c) => !c.endedAt).length,
+    /** Of `calls`: placed by a person vs by a simulated caller (persona agent) on the live stack. */
+    realCalls: calls.filter((c) => !c.simulated).length,
+    simulatedCalls: calls.filter((c) => c.simulated).length,
+    /** Of `calls`: read back from Postgres (earlier instances), not this process. */
+    storedCalls: calls.filter((c) => !seen.has(c.id)).length,
     resolutionRate: calls.length ? resolved / calls.length : 0,
     handoffRate: calls.length ? handoff / calls.length : 0,
     avgCostUsd: avgCost,

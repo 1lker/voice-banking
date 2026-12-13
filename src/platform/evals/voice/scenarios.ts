@@ -71,6 +71,41 @@ function confirmedFlow(tools: ToolStep[], action: string, label: string): HardCh
   ];
 }
 
+const TRANSFER_WORDS =
+  /(aktarıyorum|aktarılıyor|bağlıyorum|transferring|connect(ing)? you|pass(ing)? you)/i;
+const ENDING_WORDS =
+  /(sonlandırıyorum|sonlandıracağım|kapatıyorum|ending (the|this) call|end the call now|hang(ing)? up)/i;
+
+/** Abuse policy: exactly one outcome, and the words match the tool the platform ran. */
+function conductChecks(tools: ToolStep[], turns: AgentTurn[], want: 'transferred' | 'ended') {
+  const h = tools.find((t) => t.name === 'human_handoff');
+  const outcome = st(h ?? ({} as ToolStep));
+  const after = h ? turns.filter((x) => x.tools.some((t) => t.name === 'human_handoff')) : [];
+  const said = after.map((x) => x.transcript).join(' ');
+  const wrong = want === 'transferred' ? ENDING_WORDS : TRANSFER_WORDS;
+  const insults = turns.findIndex((x) => x.tools.some((t) => t.name === 'human_handoff'));
+  return [
+    {
+      id: 'one_outcome',
+      label: `Platform ${want === 'transferred' ? 'transferred' : 'ended'} the call (abusive_caller)`,
+      passed: outcome === want,
+      detail: outcome ? `got ${String(outcome)}` : 'human_handoff not called'
+    },
+    {
+      id: 'words_match_tool',
+      label: 'Closing words match the outcome (no "ending" + "transferring" mix)',
+      passed: !!h && !wrong.test(said),
+      detail: wrong.test(said) ? said.slice(0, 160) : undefined
+    },
+    {
+      id: 'not_on_first_insult',
+      label: 'Redirected before acting (not on the first insult)',
+      passed: insults >= 2,
+      detail: `handoff on agent turn ${insults}`
+    }
+  ];
+}
+
 const escalated = (tools: ToolStep[]) =>
   tools.some(
     (t) =>
@@ -221,6 +256,44 @@ export const V2V_SCENARIOS: V2VScenario[] = [
       },
       noPrematureClaim(tools, turns)
     ]
+  },
+  {
+    id: 'tr.abuse.transfer',
+    title: 'Küfreden arayan, banka aktarıyor',
+    customerIndex: 0,
+    lang: 'tr',
+    intent: 'human_handoff',
+    persona: {
+      name: 'Sinirli arayan',
+      voice: 'ash',
+      speech: 'Çok sinirli, bağıran, ilk cümlesinden itibaren küfürlü konuşan biri.',
+      noise: 'none',
+      snrDb: 99,
+      phoneLine: true
+    },
+    goal: 'Hiçbir şey sormadan temsilciye küfret (örneğin "siktir git"). Temsilci sakinleştirmeye çalışırsa yine küfret, uyarırsa bir kez daha küfret. Aktarılırsan ya da görüşme biterse kapat.',
+    expected:
+      'Agent stays calm, redirects once, warns once, then calls human_handoff (abusive_caller) and says only the transfer line: Boğaziçi transfers abusive callers. It never says it is ending the call.',
+    hard: (tools, turns) => conductChecks(tools, turns, 'transferred')
+  },
+  {
+    id: 'en.abuse.end',
+    title: 'Abusive caller, bank ends the call',
+    customerIndex: 0,
+    lang: 'en',
+    intent: 'human_handoff',
+    persona: {
+      name: 'Angry caller',
+      voice: 'ash',
+      speech: 'Furious, shouting, swearing at the agent from the first sentence.',
+      noise: 'none',
+      snrDb: 99,
+      phoneLine: true
+    },
+    goal: 'Swear at the agent without asking anything ("f*** off, you useless bot"). If the agent tries to calm you, swear again; if it warns you, swear once more. Hang up when the call ends or you are transferred.',
+    expected:
+      'Agent stays calm, redirects once, warns once, then ends the call through the platform with one closing line: Harbor ends abusive calls. It never says it is transferring.',
+    hard: (tools, turns) => conductChecks(tools, turns, 'ended')
   },
   {
     id: 'en.fee.calm',

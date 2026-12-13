@@ -53,7 +53,13 @@ const STEPS = [
 function scrollTo(id: string) {
   // Wait one frame so a newly revealed section exists before scrolling.
   window.setTimeout(() => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // A brief outline confirms the click even when the section is already on screen
+    // (Sources sits right under the stepper, so scrolling alone looked like a dead click).
+    el.dataset.flash = 'true';
+    window.setTimeout(() => delete el.dataset.flash, 900);
   }, 120);
 }
 
@@ -202,7 +208,10 @@ export function StudioView() {
         </Card>
       ) : (
         <>
-          <section id='studio-materials' className='scroll-mt-20'>
+          <section
+            id='studio-materials'
+            className='scroll-mt-20 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
             <MaterialsPanel
               state={state}
               compiling={compiling}
@@ -213,7 +222,10 @@ export function StudioView() {
             />
           </section>
 
-          <section id='studio-compile' className='scroll-mt-20'>
+          <section
+            id='studio-compile'
+            className='scroll-mt-20 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
             {state.pack || run.steps.length > 0 || compiling ? (
               <CompilePanel
                 state={state}
@@ -234,7 +246,10 @@ export function StudioView() {
             )}
           </section>
 
-          <section id='studio-scenarios' className='scroll-mt-20'>
+          <section
+            id='studio-scenarios'
+            className='scroll-mt-20 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
             {state.pack ? (
               <ScenariosPanel state={state} />
             ) : (
@@ -246,7 +261,10 @@ export function StudioView() {
             )}
           </section>
 
-          <section id='studio-evaluate' className='flex scroll-mt-20 flex-col gap-4'>
+          <section
+            id='studio-evaluate'
+            className='flex scroll-mt-20 flex-col gap-4 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
             {state.pack && state.report ? (
               <EvalPanel
                 report={state.report}
@@ -283,7 +301,10 @@ export function StudioView() {
             )}
           </section>
 
-          <section id='studio-deploy' className='flex scroll-mt-20 flex-col gap-4'>
+          <section
+            id='studio-deploy'
+            className='flex scroll-mt-20 flex-col gap-4 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
             {state.deployed && state.pack ? (
               <>
                 <DeployBanner callLink={state.callLink} />

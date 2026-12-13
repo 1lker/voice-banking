@@ -23,6 +23,7 @@ export function DisputeBoard() {
   const { snap, reload } = useSnapshot(active?.id);
   const [busy, setBusy] = useState(false);
   const disputes = snap?.disputes ?? [];
+  const earlier = snap?.earlierDisputes ?? [];
 
   return (
     <div className='flex flex-col gap-4'>
@@ -54,7 +55,7 @@ export function DisputeBoard() {
           </Button>
         </CardHeader>
       </Card>
-      {disputes.length === 0 && (
+      {disputes.length === 0 && earlier.length === 0 && (
         <EmptyPanel
           icon='gavel'
           title='No disputes yet'
@@ -69,7 +70,9 @@ export function DisputeBoard() {
             <Card key={d.id}>
               <CardHeader className='flex flex-row items-start justify-between gap-2'>
                 <div>
-                  <CardTitle className='font-mono text-base'>{d.id}</CardTitle>
+                  <CardTitle className='flex items-center gap-2 font-mono text-base'>
+                    {d.id}
+                  </CardTitle>
                   <CardDescription>
                     {d.transactionId} · {d.amount.amount.toLocaleString()} {d.amount.currency} ·{' '}
                     {d.reason} {d.callId ? '· from voice call' : '· back-office'}
@@ -143,6 +146,56 @@ export function DisputeBoard() {
           );
         })}
       </div>
+      {earlier.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className='text-base'>Earlier disputes</CardTitle>
+            <CardDescription>
+              Handled before the last server restart, kept in Postgres. Read-only: the sandbox core
+              that held them has been reset.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <table className='w-full text-sm'>
+              <thead>
+                <tr className='text-muted-foreground border-b text-left text-xs'>
+                  <th className='py-2'>Filed</th>
+                  <th>Dispute</th>
+                  <th>Amount</th>
+                  <th>Reason</th>
+                  <th>Source</th>
+                  <th>Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                {earlier.map((d) => (
+                  <tr key={`${d.id}:${d.createdAt}`} className='border-b last:border-0'>
+                    <td className='py-2 text-xs tabular-nums'>
+                      {new Date(d.createdAt).toLocaleString()}
+                    </td>
+                    <td className='font-mono text-xs'>{d.id}</td>
+                    <td className='tabular-nums'>
+                      {d.amount.amount.toLocaleString()} {d.amount.currency}
+                    </td>
+                    <td className='text-xs'>{d.reason}</td>
+                    <td className='text-xs'>{d.callId ? 'voice call' : 'back-office'}</td>
+                    <td>
+                      <span
+                        className={cn(
+                          'rounded px-2 py-0.5 text-xs font-semibold',
+                          STATUS[d.status]
+                        )}
+                      >
+                        {d.status.replaceAll('_', ' ')}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { buildRealtimeSession, resolveTuning } from '../../voice/tuning';
 import { concat } from './audio';
 import { GeminiLiveSession } from './gemini';
 import { RealtimeSession } from './realtime';
+import { ElevenSession } from './elevenlabs';
+import { elevenCallPrompt, ensureAgent, ensureVoice } from '../../voice/elevenlabs';
 
 const MAX_TOOL_ROUNDS = 6;
 
@@ -52,7 +54,8 @@ export function ensureBank(bankId: string) {
   r.adapters.set(bankId, adapterFactory(pack)());
 }
 
-export type AgentProvider = 'openai-realtime' | 'gemini-live';
+export type AgentProvider = 'openai-realtime' | 'gemini-live' | 'elevenlabs';
+export const AGENT_PROVIDERS: AgentProvider[] = ['openai-realtime', 'gemini-live', 'elevenlabs'];
 
 interface RawResponse {
   audio: Int16Array;
@@ -77,7 +80,8 @@ async function openaiTransport(
   bank: ReturnType<typeof getBank>,
   lang: 'tr' | 'en',
   instructions: string,
-  tools: unknown[]
+  tools: unknown[],
+  text = false
 ): Promise<Transport> {
   // The exact session object a live phone call gets (voice, speed, reasoning, transcription, noise reduction).
   const session = buildRealtimeSession({
@@ -94,7 +98,8 @@ async function openaiTransport(
   });
   const s = new RealtimeSession(session.model);
   await s.ready;
-  s.configureSession(session);
+  if (text) s.configureTextSession(session);
+  else s.configureSession(session);
   return {
     provider: 'openai-realtime',
     model: session.model,
@@ -169,22 +174,56 @@ async function geminiTransport(
   };
 }
 
+/** ElevenLabs Agents: the same agent, client tools and per-call overrides the live /api/elevenlabs/session route uses. */
+async function elevenTransport(
+  bank: ReturnType<typeof getBank>,
+  lang: 'tr' | 'en',
+  instructions: string,
+  tools: ToolSpec[]
+): Promise<Transport> {
+  const tuning = resolveTuning(bank.voice.tuning).elevenlabs;
+  const [agentId, voiceId] = await Promise.all([ensureAgent(bank, tools), ensureVoice(bank, lang)]);
+  const s = new ElevenSession(agentId, {
+    agent: {
+      prompt: { prompt: elevenCallPrompt(instructions) },
+      first_message: '',
+      language: lang
+    },
+    tts: { voice_id: voiceId }
+  });
+  await s.ready;
+  return {
+    provider: 'elevenlabs',
+    model: `elevenlabs:${tuning.llm}+${tuning.ttsModel}`,
+    say: (text) => s.sendText(text),
+    hear: (pcm) => s.sendAudio(pcm),
+    heardText: async (id, ms) => (id ? s.heardText(id, ms) : ''),
+    respond: () => s.collect(),
+    toolOutputs: (outs) =>
+      s.sendToolResults(
+        outs.map((o) => ({ id: o.id, result: o.result, error: !!(o.result as any)?.error }))
+      ),
+    close: () => s.close()
+  };
+}
+
 /**
  * Opens the bank's agent on its CONFIGURED voice provider (bank.voice.provider),
- * or the one forced by `provider`. ElevenLabs is not wired into the evals yet.
+ * or the one forced by `provider`.
  */
 export async function openAgent(
   bankId: string,
   customerIndex: number,
   lang: 'tr' | 'en',
-  provider?: AgentProvider
+  provider?: AgentProvider,
+  opts: { text?: boolean } = {}
 ) {
   ensureBank(bankId);
   setActiveBank(bankId);
   const bank = getBank(bankId);
   const customer = bank.demoCustomers[customerIndex] ?? bank.demoCustomers[0];
   const which = provider ?? (bank.voice.provider as string);
-  if (which !== 'openai-realtime' && which !== 'gemini-live')
+  if (!AGENT_PROVIDERS.includes(which as AgentProvider))
     throw new Error(`voice evals do not support provider ${which} yet`);
   const { call, instructions, tools } = await startCall({
     customerId: customer.id,
@@ -197,7 +236,9 @@ export async function openAgent(
   const t =
     which === 'gemini-live'
       ? await geminiTransport(bank, lang, instructions, tools)
-      : await openaiTransport(bank, lang, instructions, tools);
+      : which === 'elevenlabs'
+        ? await elevenTransport(bank, lang, instructions, tools)
+        : await openaiTransport(bank, lang, instructions, tools, opts.text);
 
   /** One agent turn: respond, run any tool calls through the platform, respond again, until it speaks without tools. */
   async function turn(): Promise<AgentTurn> {
@@ -208,6 +249,7 @@ export async function openAgent(
     let ended = false;
     let elapsed = 0;
     let toolMs = 0;
+    let corrected = false;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const t0 = Date.now();
       const r = await t.respond();
@@ -215,11 +257,20 @@ export async function openAgent(
         firstAudioMs = elapsed + r.firstAudioMs;
       elapsed += Date.now() - t0;
       if (r.audio.length) audio.push(r.audio);
+      let correction: string | undefined;
       if (r.transcript) {
         transcript += (transcript ? ' ' : '') + r.transcript;
-        addTranscript(call.id, 'agent', r.transcript);
+        correction = addTranscript(call.id, 'agent', r.transcript).correction;
       }
-      if (!r.calls.length) break;
+      // Same speech check as live calls: a claim the platform didn't make gets corrected on air.
+      if (!r.calls.length) {
+        if (correction && !corrected) {
+          corrected = true;
+          await t.say(correction);
+          continue;
+        }
+        break;
+      }
       const outs: { id: string; name: string; result: unknown }[] = [];
       for (const fc of r.calls) {
         let result: any;
@@ -249,6 +300,7 @@ export async function openAgent(
   function greet() {
     if (t.provider === 'gemini-live')
       t.say('[The customer is connected. Greet them now as instructed.]');
+    if (t.provider === 'elevenlabs') t.say('[call connected]');
     return turn();
   }
 
@@ -256,6 +308,8 @@ export async function openAgent(
     call,
     bank,
     customer,
+    /** The exact system instructions the agent got (for judges). */
+    instructions,
     provider: t.provider,
     model: t.model,
     say: t.say,

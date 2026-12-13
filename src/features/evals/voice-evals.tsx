@@ -131,7 +131,10 @@ function V2VCard({ r }: { r: V2VRun }) {
             {r.pinned && ' · recorded run'}
           </div>
         </div>
-        <ToneBadge t={r.passed ? 'success' : 'warning'}>{r.passed ? 'Pass' : 'Fail'}</ToneBadge>
+        <ToneBadge t={r.passed ? 'success' : 'warning'}>
+          {r.passed ? <Icons.check /> : <Icons.close />}
+          {r.passed ? 'Pass' : 'Fail'}
+        </ToneBadge>
       </div>
       <div className='mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5'>
         <div>

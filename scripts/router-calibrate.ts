@@ -100,7 +100,8 @@ const report = summarize(rows, {
   models: { embed: null, judge: null },
   split: 'test'
 });
-if (!process.argv.includes('--keep-snapshot'))
+// The committed snapshot is the live full-cascade run; overwrite it only on request.
+if (process.argv.includes('--write-snapshot'))
   fs.writeFileSync(path.join(dir, 'eval/snapshot.json'), JSON.stringify(report, null, 1) + '\n');
 const { rows: _rows, ...head } = report;
 console.log(JSON.stringify(head, null, 1));

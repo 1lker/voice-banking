@@ -117,6 +117,15 @@ export interface LiveFacts {
     firstAudio: Dist | null;
     toolMs: Dist | null;
   };
+  /** Text conversation eval (real realtime model, scripted customer turns), run once after each server start. */
+  textEval: {
+    passed: number;
+    total: number;
+    ranAt: string;
+    model: string;
+  } | null;
+  /** True while that run is in progress. */
+  textEvalRunning: boolean;
   /** Blind A/B votes from the Voice lab on this server. */
   voiceLab: {
     total: number;
@@ -140,10 +149,11 @@ export interface LiveFacts {
     deployed: boolean;
     rollout: Record<string, string>;
   };
-  /** Real calls in this server's memory (seeded demo history excluded). */
+  /** Calls that happened (memory + Postgres; eval scratch calls excluded). Nothing is seeded. */
   traffic: {
     calls: number;
-    seededCalls: number;
+    /** Of `calls`: placed by a simulated caller (persona agent) on the live stack. */
+    simulatedCalls: number;
     toolCalls: number;
     decisions: Record<Decision, number>;
     toolLatency: Dist | null;

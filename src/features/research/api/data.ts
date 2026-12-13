@@ -2,6 +2,7 @@ import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
+import type { ConversationSnapshot } from '@/platform/evals/conversation';
 import { ACTIONS } from '@/platform/actions/registry';
 import { GUARDS, guardConfig, type TextIn } from '@/platform/guards';
 import { buildInstructions, buildTools } from '@/platform/agent/build';
@@ -9,6 +10,8 @@ import { getCatalog, registerCatalog } from '@/platform/catalog/loader';
 import { routingAccuracy } from '@/platform/catalog/router';
 import { allIntents } from '@/platform/catalog/schema';
 import { SCENARIOS } from '@/platform/evals/suite';
+import { storedCalls } from '@/platform/audit/call-detail';
+import { recordRun } from '@/platform/audit/runs';
 import { voiceStore } from '@/platform/evals/voice/results';
 import { startCall } from '@/platform/runtime/calls';
 import { handleToolCall } from '@/platform/runtime/orchestrator';
@@ -25,7 +28,7 @@ import { compileBankPack } from '@/platform/studio/compile';
 import { SHADOW_GATE, evaluatePack } from '@/platform/studio/evaluate';
 import { adapterFactory, studio, studioState } from '@/platform/studio/store';
 import type { BankPack, EvalReport } from '@/platform/studio/types';
-import { LAB_CANDIDATES, voteSummary } from '@/platform/voice/lab';
+import { LAB_CANDIDATES, loadVotes, voteSummary } from '@/platform/voice/lab';
 import { resolveTuning } from '@/platform/voice/tuning';
 import type {
   BankFact,
@@ -345,16 +348,21 @@ function catalogFacts(): LiveFacts['catalogs'] {
   });
 }
 
-function trafficFacts(): LiveFacts['traffic'] {
-  const all = [...rt().calls.values()];
-  const real = all.filter((c) => !c.seeded);
-  const tc = real.flatMap((c) => c.toolCalls);
+async function trafficFacts(): Promise<LiveFacts['traffic']> {
+  // Calls that happened: this process plus Postgres (earlier instances). Eval scratch calls excluded.
+  const mem = [...rt().calls.values()].filter((c) => !c.synthetic);
+  const seen = new Set(mem.map((c) => c.id));
+  const stored = (await Promise.all(rt().banks.map((b) => storedCalls(b.id))))
+    .flat()
+    .filter((c) => !seen.has(c.id));
+  const all = [...mem, ...stored];
+  const tc = all.flatMap((c) => c.toolCalls ?? []);
   const decisions: Record<Decision, number> = { allow: 0, confirm: 0, deny: 0, escalate: 0 };
   for (const t of tc) if (t.decision) decisions[t.decision]++;
   const lat = tc.map((t) => t.latencyMs).filter((x): x is number => typeof x === 'number');
   return {
-    calls: real.length,
-    seededCalls: all.length - real.length,
+    calls: all.length,
+    simulatedCalls: all.filter((c) => c.simulated).length,
     toolCalls: tc.length,
     decisions,
     toolLatency: lat.length ? dist(lat) : null
@@ -452,25 +460,71 @@ function computeHeavyOffThread(): Promise<Heavy> {
   });
 }
 
-let heavy: { key: string; value: Heavy } | null = null;
-let inflight: { key: string; p: Promise<Heavy> } | null = null;
+/** Every heavy recompute is a real suite + shadow run: keep it in the run history. */
+function recordHeavyRuns(h: Heavy, trigger: 'deploy' | 'pack-change') {
+  try {
+    const runs = h.suite.runs.map(({ steps: _s, ...r }) => r);
+    recordRun({
+      kind: 'suite',
+      trigger,
+      at: h.suite.ranAt,
+      bankIds: [...new Set(runs.map((r) => r.bankId))],
+      ms: h.suite.ms,
+      passed: runs.filter((r) => r.passed).length,
+      total: runs.length,
+      detail: runs
+    });
+    if (h.shadow)
+      recordRun({
+        kind: 'shadow',
+        trigger,
+        at: h.shadow.ranAt,
+        bankIds: [h.shadow.bankId],
+        ms: 0,
+        passed: h.shadow.agree,
+        total: h.shadow.calls
+      });
+  } catch (e) {
+    console.warn('[runs] heavy run not recorded:', e instanceof Error ? e.message : e);
+  }
+}
+
+// Kept on globalThis: Next bundles instrumentation.ts (which warms this at
+// boot) separately from the route handlers, so plain module state would give
+// the warm-up and the API two different caches.
+interface ResearchCache {
+  heavy: { key: string; value: Heavy } | null;
+  inflight: { key: string; p: Promise<Heavy> } | null;
+  text: { snap: ConversationSnapshot | null; running: boolean; started: boolean };
+}
+const G = globalThis as typeof globalThis & { __researchCache?: ResearchCache };
+const cache = (G.__researchCache ??= {
+  heavy: null,
+  inflight: null,
+  text: { snap: null, running: false, started: false }
+});
+
 function refreshHeavy(key: string) {
+  const { inflight, heavy } = cache;
   if (inflight?.key === key) return inflight.p;
+  const first = !heavy;
   const p = computeHeavyOffThread()
     .then((value) => {
-      heavy = { key, value };
+      cache.heavy = { key, value };
+      recordHeavyRuns(value, first ? 'deploy' : 'pack-change');
       return value;
     })
     .finally(() => {
-      if (inflight?.p === p) inflight = null;
+      if (cache.inflight?.p === p) cache.inflight = null;
     });
-  inflight = { key, p };
+  cache.inflight = { key, p };
   return p;
 }
 
 export async function getLiveFacts(): Promise<LiveFacts> {
   const key = heavyKey();
   let h: Heavy;
+  const heavy = cache.heavy;
   if (!heavy) h = await refreshHeavy(key);
   else {
     // Serve what we have; recompute in the background if a bank pack changed.
@@ -478,6 +532,7 @@ export async function getLiveFacts(): Promise<LiveFacts> {
     h = heavy.value;
   }
   const st = studioState();
+  await loadVotes();
   const v = voteSummary();
   return {
     generatedAt: new Date().toISOString(),
@@ -491,6 +546,7 @@ export async function getLiveFacts(): Promise<LiveFacts> {
     })),
     ...h,
     voice: voiceFacts(),
+    ...textEvalFacts(),
     voiceLab: {
       total: v.total,
       candidates: LAB_CANDIDATES.map((c) => ({
@@ -507,13 +563,44 @@ export async function getLiveFacts(): Promise<LiveFacts> {
       deployed: st.deployed,
       rollout: st.rollout
     },
-    traffic: trafficFacts()
+    traffic: await trafficFacts()
   };
 }
 
 /** Called once at server start so the first viewer does not wait for the suite. */
 export function warmLiveFacts() {
-  void refreshHeavy(heavyKey()).catch(() => {});
+  void refreshHeavy(heavyKey())
+    .catch(() => {})
+    .finally(() => void startTextEval());
+}
+
+// The text conversation eval calls the real model (network-bound, cents per
+// run), so it runs once per server start, after the heavy facts, never per
+// request. Without OPENAI_API_KEY the page falls back to the committed snapshot.
+export async function startTextEval() {
+  const t = cache.text;
+  const key = process.env.OPENAI_API_KEY;
+  if (!key || t.started || process.env.VITEST || process.env.RESEARCH_TEXT_EVAL === 'off') return;
+  t.started = true;
+  t.running = true;
+  try {
+    const { runConversationEval } = await import('@/platform/evals/conversation');
+    t.snap = await runConversationEval({ key, concurrency: 2 });
+  } catch (e) {
+    console.error('[research] text eval failed:', e);
+  } finally {
+    t.running = false;
+  }
+}
+function textEvalFacts(): Pick<LiveFacts, 'textEval' | 'textEvalRunning'> {
+  const textEval = cache.text;
+  // Safety net if the boot warm-up never ran in this process.
+  if (!textEval.started && cache.heavy) void startTextEval();
+  const s = textEval.snap;
+  return {
+    textEval: s ? { passed: s.passed, total: s.total, ranAt: s.ranAt, model: s.model } : null,
+    textEvalRunning: textEval.running
+  };
 }
 
 // ---------------------------------------------------------------------------

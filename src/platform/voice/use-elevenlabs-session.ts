@@ -23,6 +23,7 @@ type ElConversation = {
   setVolume(o: { volume: number }): void;
   sendUserMessage(t: string): void;
   sendContextualUpdate(t: string): void;
+  getId(): string;
 };
 
 const CONNECT_TIMEOUT_MS = 20_000;
@@ -64,7 +65,13 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       if (!text.trim() || /^\[call connected\]$/i.test(text.trim())) return;
       const id = `el_${++seq.current}`;
       setTranscript((p) => [...p, { id, role, text, final: true }]);
-      if (role !== 'system') void post('transcript', { role, text });
+      if (role !== 'system')
+        void post('transcript', { role, text })
+          .then((r: { correction?: string } | null) => {
+            if (role === 'agent' && r?.correction && !endRequested.current)
+              conv.current?.sendUserMessage(r.correction);
+          })
+          .catch(() => {});
     },
     [post]
   );
@@ -80,6 +87,18 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
     const id = callIdRef.current;
     // keepalive: the request survives the tab closing (see the pagehide effect below).
     if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST', keepalive: true });
+    // The agent's audio lives at ElevenLabs: the server fetches it as the call recording.
+    let conversationId = '';
+    try {
+      conversationId = c?.getId() ?? '';
+    } catch {}
+    if (id && conversationId)
+      void fetch('/api/elevenlabs/recording', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callId: id, conversationId }),
+        keepalive: true
+      }).catch(() => {});
   }, []);
 
   // Closing or reloading the tab mid-call must still end the call, or it stays "live" forever.
@@ -108,7 +127,7 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       if (result?.status === 'awaiting_confirmation' && result.card)
         setPending(result.card as ConfirmationCard);
       if (name === 'confirm_pending_action') setPending(null);
-      if (name === 'end_call') {
+      if (name === 'end_call' || result?.hangup === true) {
         endRequested.current = true;
         // Let the goodbye play out, then hang up (the phone UI watches the end_call tool event).
         setTimeout(() => {

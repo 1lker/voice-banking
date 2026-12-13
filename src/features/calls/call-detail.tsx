@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CodeView } from '@/components/code-view';
+import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { useEvents } from '@/features/platform/use-platform';
 import type { AuditEvent, CallRecord, PolicyRuleResult } from '@/platform/runtime/types';
@@ -188,6 +190,11 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
         <CardHeader>
           <CardTitle className='flex flex-wrap items-center gap-2 text-base'>
             Call with {call.customerName}
+            {call.simulated && (
+              <Badge variant='outline' className='text-[10px]'>
+                simulated caller
+              </Badge>
+            )}
             {!call.endedAt ? (
               <Badge className='bg-emerald-600 text-[10px]'>LIVE</Badge>
             ) : (
@@ -294,7 +301,7 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                   >
                     {r.role === 'user' ? 'Customer' : r.role === 'system' ? 'System' : 'Agent'}
                   </span>
-                  {r.text}
+                  {r.role === 'user' ? r.text : spoken(r.text)}
                   {r.via === 'sideband' && (
                     <span className='text-muted-foreground ml-1 text-[10px]'>(server)</span>
                   )}
@@ -347,9 +354,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                 {r.result !== undefined && (
                   <details className='mt-1'>
                     <summary className='text-muted-foreground cursor-pointer'>result</summary>
-                    <pre className='overflow-x-auto whitespace-pre-wrap'>
-                      {JSON.stringify(r.result, null, 2)}
-                    </pre>
+                    <CodeView
+                      lang='json'
+                      lineNumbers={false}
+                      text={JSON.stringify(r.result)}
+                      className='mt-1 max-h-72'
+                    />
                   </details>
                 )}
               </div>
@@ -378,9 +388,12 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                     </span>{' '}
                     [{e.source}] {e.type}
                   </summary>
-                  <pre className='overflow-x-auto whitespace-pre-wrap'>
-                    {JSON.stringify(e.data, null, 2)}
-                  </pre>
+                  <CodeView
+                    lang='json'
+                    lineNumbers={false}
+                    text={JSON.stringify(e.data ?? null)}
+                    className='my-1 max-h-72'
+                  />
                 </details>
               ))}
             </div>

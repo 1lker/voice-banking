@@ -99,6 +99,13 @@ export const navGroups: NavGroup[] = [
         icon: 'checks',
         shortcut: ['m', 'm'],
         items: []
+      },
+      {
+        title: 'Page guide',
+        url: '/dashboard/guide',
+        icon: 'book',
+        shortcut: ['g', 'g'],
+        items: []
       }
     ]
   }

@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Dispute } from '../domain/types';
 import type { AuditEvent, CallRecord } from '../runtime/types';
 
 /**
@@ -84,7 +85,7 @@ function enqueue(label: string, write: (sql: Sql) => Promise<unknown>) {
 const plain = (x: unknown) => JSON.parse(JSON.stringify(x ?? null));
 
 export function persistCall(call: CallRecord) {
-  if (!dbEnabled() || call.seeded || call.synthetic) return;
+  if (!dbEnabled() || call.synthetic) return;
   const snapshot = plain(call);
   enqueue(
     `call ${call.id} not persisted`,
@@ -146,6 +147,60 @@ export async function loadRecentCalls(bankId: string, limit = 200): Promise<Call
     return rows.map((r: any) => r.record as CallRecord);
   } catch (e) {
     warn('load recent calls', e);
+    return [];
+  }
+}
+
+/**
+ * Disputes live in the sandbox core (memory). Each create/update on the live runtime is also
+ * written here, so the Dispute agent page keeps its history across restarts. Core ids restart
+ * with the process, so the key also carries bank and creation time.
+ */
+export const disputeKey = (bankId: string, d: { id: string; createdAt: string }) =>
+  `${bankId}:${d.id}:${d.createdAt}`;
+
+let disputesTable: Promise<unknown> | undefined;
+async function disputesDb() {
+  const sql = await db();
+  if (!sql) return null;
+  disputesTable ??= sql`create table if not exists disputes (
+      pk text primary key,
+      bank_id text not null,
+      created_at timestamptz not null,
+      record jsonb not null,
+      updated_at timestamptz not null default now()
+    )`.catch((e: unknown) => {
+    disputesTable = undefined;
+    throw e;
+  });
+  await disputesTable;
+  return sql;
+}
+
+export function persistDispute(bankId: string, dispute: Dispute) {
+  if (!dbEnabled()) return;
+  const snapshot = plain(dispute);
+  const pk = disputeKey(bankId, dispute);
+  queue = queue
+    .then(async () => {
+      const sql = await disputesDb();
+      if (sql)
+        await sql`insert into disputes (pk, bank_id, created_at, record, updated_at)
+          values (${pk}, ${bankId}, ${snapshot.createdAt}, ${sql.json(snapshot)}, now())
+          on conflict (pk) do update set record = excluded.record, updated_at = now()`;
+    })
+    .catch((e) => warn(`dispute ${dispute.id} not persisted`, e));
+}
+
+export async function loadStoredDisputes(bankId: string, limit = 50): Promise<Dispute[]> {
+  try {
+    const sql = await disputesDb();
+    if (!sql) return [];
+    const rows = await sql`select record from disputes where bank_id = ${bankId}
+      order by created_at desc limit ${limit}`;
+    return rows.map((r: any) => r.record as Dispute);
+  } catch (e) {
+    warn('load disputes', e);
     return [];
   }
 }

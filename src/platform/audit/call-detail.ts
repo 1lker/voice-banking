@@ -14,15 +14,24 @@ export async function getCallDetail(
 }
 
 /** Recent calls for a bank: live memory merged with Postgres (when configured). */
-export async function listCalls(bankId: string, includeSeeded = false): Promise<CallRecord[]> {
-  const mem = [...rt().calls.values()].filter(
-    (c) => c.bankId === bankId && !c.synthetic && (includeSeeded || !c.seeded)
-  );
+export async function listCalls(bankId: string): Promise<CallRecord[]> {
+  const mem = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
   const seen = new Set(mem.map((c) => c.id));
   const stored = (await loadRecentCalls(bankId))
     .filter((c) => !seen.has(c.id) && !c.synthetic)
     .map(settleOrphan);
   return [...mem, ...stored].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+/** Stored calls (earlier instances) for KPIs, cached briefly: dashboards poll /api/state. */
+const STORED_TTL_MS = 15_000;
+const storedCache = new Map<string, { at: number; calls: Promise<CallRecord[]> }>();
+export function storedCalls(bankId: string): Promise<CallRecord[]> {
+  const hit = storedCache.get(bankId);
+  if (hit && Date.now() - hit.at < STORED_TTL_MS) return hit.calls;
+  const calls = loadRecentCalls(bankId, 1000).then((cs) => cs.map(settleOrphan));
+  storedCache.set(bankId, { at: Date.now(), calls });
+  return calls;
 }
 
 /** A stored call still "in progress" that no running server holds and is long past any real call length

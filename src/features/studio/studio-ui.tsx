@@ -3,6 +3,7 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
+import { CodeView } from '@/components/code-view';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -35,14 +36,23 @@ export type Tone = keyof typeof tone;
 export function ToneBadge({
   t,
   className,
-  children
+  children,
+  title
 }: {
   t: Tone;
   className?: string;
   children: React.ReactNode;
+  /** Hover text that explains the status */
+  title?: string;
 }) {
+  // Status labels, not chips: squarer corners and a default cursor so they don't read as
+  // buttons or filters (pill-shaped outlined badges looked clickable in the QA click-through).
   return (
-    <Badge variant='outline' className={cn(tone[t].badge, className)}>
+    <Badge
+      variant='outline'
+      title={title}
+      className={cn('cursor-default rounded-md select-none', tone[t].badge, className)}
+    >
       {children}
     </Badge>
   );
@@ -91,14 +101,7 @@ export function CodeBlock({
           <Icons.copy className='size-3.5' /> Copy
         </Button>
       )}
-      <pre
-        className={cn(
-          'bg-muted max-h-[480px] overflow-auto rounded-md p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap',
-          className
-        )}
-      >
-        {children}
-      </pre>
+      <CodeView text={children} className={cn('max-h-[480px]', className)} />
     </div>
   );
 }

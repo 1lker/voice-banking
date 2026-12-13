@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
+import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
-import { useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
+import { callCaptions, useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -74,19 +75,23 @@ export function OpsConsole() {
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-5'>
         <Kpi
           label='Resolution rate (no human)'
-          value={m ? pct(m.resolutionRate) : '–'}
+          value={m && m.calls ? pct(m.resolutionRate) : '–'}
           sub={
             m
-              ? `${m.calls} calls (${m.seededCalls ?? 0} seeded demo history) · ${pct(m.handoffRate)} handed off`
+              ? m.calls
+                ? `${callCaptions(m).resolved} · ${callCaptions(m).who}`
+                : 'No completed calls yet: place one from Phone call'
               : ''
           }
           accent
         />
         <Kpi
           label='Cost per call (AI)'
-          value={m ? usd(m.avgCostUsd) : '–'}
+          value={m && m.calls ? usd(m.avgCostUsd) : '–'}
           sub={
-            m ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg` : ''
+            m && m.calls
+              ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg`
+              : 'minutes × model $/min, from the first completed call'
           }
         />
         <Kpi
@@ -96,8 +101,12 @@ export function OpsConsole() {
         />
         <Kpi
           label='Saving per call'
-          value={m ? usd(m.savingPerCallUsd) : '–'}
-          sub={m ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper` : ''}
+          value={m && m.calls ? usd(m.savingPerCallUsd) : '–'}
+          sub={
+            m && m.calls
+              ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper`
+              : 'human baseline minus AI cost per call'
+          }
           accent
         />
         <Kpi
@@ -206,7 +215,7 @@ export function OpsConsole() {
                     >
                       {item.role === 'user' ? 'Customer' : 'Agent'}
                     </span>
-                    {item.text}
+                    {item.role === 'user' ? item.text : spoken(item.text)}
                   </div>
                 ) : (
                   <div

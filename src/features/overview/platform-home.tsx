@@ -5,10 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import { useBanks, useSnapshot } from '@/features/platform/use-platform';
+import { callCaptions, useBanks, useSnapshot } from '@/features/platform/use-platform';
 import Link from 'next/link';
 
-type Status = 'live' | 'mock' | 'vision';
+type Status = 'live' | 'sandbox' | 'vision';
 const PIPELINE = [
   {
     name: 'Sources',
@@ -46,9 +46,10 @@ const MODULES: {
         href: '/call'
       },
       {
-        name: 'Proactive outbound',
-        what: 'Fraud alerts, failed payments, card expiry: the bank calls first.',
-        status: 'mock'
+        name: 'Outbound collections',
+        what: 'The bank calls first: pre-dial compliance, identity check before any detail, payment plans within limits, dispositions.',
+        status: 'live',
+        href: '/dashboard/collections'
       },
       { name: 'Chat & app', what: 'Same agent, same policies, text channels.', status: 'vision' }
     ]
@@ -74,8 +75,8 @@ const MODULES: {
         status: 'vision'
       },
       {
-        name: 'Collections',
-        what: 'Empathetic, compliant payment plans negotiated within bank limits.',
+        name: 'Proactive alerts',
+        what: 'Fraud alerts, failed payments, card expiry on the same outbound path.',
         status: 'vision'
       },
       {
@@ -109,13 +110,20 @@ const MODULES: {
       {
         name: 'Deployment studio',
         what: 'Compile a new bank pack from SOPs, fee schedules and API specs.',
-        status: 'mock',
+        status: 'live',
         href: '/dashboard/studio'
       },
       {
         name: 'Shadow mode',
-        what: 'Agent runs next to human agents and is scored before going live.',
-        status: 'vision'
+        what: 'Agent replays the bank’s past calls and is scored against what the human did, before going live.',
+        status: 'live',
+        href: '/dashboard/studio#shadow'
+      },
+      {
+        name: 'Sandbox core banking',
+        what: 'Simulated ledger and core adapters stand in for the bank’s core. Production plugs in the bank’s real core API.',
+        status: 'sandbox',
+        href: '/dashboard/banks'
       }
     ]
   }
@@ -123,7 +131,7 @@ const MODULES: {
 
 const STATUS_STYLE: Record<Status, string> = {
   live: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
-  mock: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+  sandbox: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
   vision: 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
 };
 
@@ -131,6 +139,9 @@ export function PlatformHome() {
   const { active } = useBanks();
   const { snap } = useSnapshot(active?.id);
   const m = snap?.metrics;
+  // Only calls that happened count. With none yet, show dashes rather than numbers derived from nothing.
+  const has = !!m && m.calls > 0;
+  const cap = has ? callCaptions(m) : null;
   return (
     <div className='flex flex-col gap-6'>
       {/* Hero: always dark, monochrome like the Freya mark. Colour is reserved for live state. */}
@@ -180,20 +191,20 @@ export function PlatformHome() {
               {[
                 [
                   'Resolved, no human',
-                  m ? `${Math.round(m.resolutionRate * 100)}%` : '–',
-                  m ? `${m.calls} calls, ${m.seededCalls ?? 0} seeded demo` : ''
+                  has ? `${Math.round(m.resolutionRate * 100)}%` : '–',
+                  cap ? cap.resolved : m ? 'No completed calls yet' : ''
                 ],
                 [
                   'Cost per call',
-                  m ? `$${m.avgCostUsd.toFixed(2)}` : '–',
-                  m ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human` : ''
+                  has ? `$${m.avgCostUsd.toFixed(2)}` : '–',
+                  m ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human (assumed)` : ''
                 ],
                 [
                   'Saving per call',
-                  m ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
-                  m && m.humanCostPerCallUsd > 0
+                  has ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
+                  has && m.humanCostPerCallUsd > 0
                     ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
-                    : ''
+                    : 'Human cost minus AI cost'
                 ],
                 ['Open exceptions', m ? String(m.openExceptions) : '–', 'for a person']
               ].map(([k, v, sub], i) => (
@@ -209,7 +220,9 @@ export function PlatformHome() {
             <div className='font-mono text-[11px] text-zinc-500'>
               {active ? `${active.adapter} · ${active.currency}` : ''}
               {m
-                ? ` · KPIs include ${m.seededCalls ?? 0} seeded demo calls; ${m.realCalls ?? 0} real calls on this instance. Costs are estimates from bank-pack rates.`
+                ? has
+                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
+                  : ' · No completed calls on this bank yet. Make a call and these KPIs fill in from it.'
                 : ''}
             </div>
           </div>
@@ -245,12 +258,16 @@ export function PlatformHome() {
       </Card>
 
       <div className='flex items-center gap-3 text-xs'>
-        {(['live', 'mock', 'vision'] as Status[]).map((s) => (
+        {(['live', 'sandbox', 'vision'] as Status[]).map((s) => (
           <span
             key={s}
             className={cn('rounded px-2 py-0.5 font-semibold uppercase', STATUS_STYLE[s])}
           >
-            {s === 'live' ? 'Working today' : s === 'mock' ? 'Mocked' : 'Vision'}
+            {s === 'live'
+              ? 'Working today'
+              : s === 'sandbox'
+                ? 'Sandbox (simulated bank side)'
+                : 'Vision'}
           </span>
         ))}
       </div>

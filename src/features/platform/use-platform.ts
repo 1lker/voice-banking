@@ -16,7 +16,13 @@ export interface BankSummary {
   theme: { primary: string; accent: string };
   persona: { name: string };
   adapter: string;
-  voice: { provider: string; model: string; voice: string; costPerMinuteUsd: number };
+  voice: {
+    provider: string;
+    model: string;
+    voice: string;
+    costPerMinuteUsd: number;
+    tuning?: import('@/platform/voice/tuning').VoiceTuning;
+  };
   actions: string[];
   demoCustomers: {
     id: string;
@@ -33,8 +39,11 @@ export interface Snapshot {
     calls: number;
     live: number;
     resolutionRate: number;
-    seededCalls?: number;
+    /** Of `calls`: placed by people vs by a simulated caller on the live stack. */
     realCalls?: number;
+    simulatedCalls?: number;
+    /** Of `calls`: read back from Postgres (earlier instances). */
+    storedCalls?: number;
     handoffRate: number;
     avgCostUsd: number;
     avgHandleMinutes: number;
@@ -45,6 +54,8 @@ export interface Snapshot {
   calls: (Omit<CallRecord, 'transcript' | 'toolCalls'> & { turns: number; tools: number })[];
   exceptions: ExceptionItem[];
   disputes: Dispute[];
+  /** Disputes from earlier server runs (Postgres), read-only. */
+  earlierDisputes?: Dispute[];
   pending: { callId: string; card: { id: string; title: string } }[];
   lastEventId: number;
 }
@@ -168,4 +179,21 @@ export function useSnapshot(bankId?: string) {
     timer.current = setTimeout(() => void load(), 250);
   });
   return { snap, reload: load };
+}
+
+/** Plain-language captions for the call KPIs, shared by Overview and Console. */
+export function callCaptions(m: Snapshot['metrics']) {
+  const people = m.realCalls ?? m.calls;
+  const sim = m.simulatedCalls ?? 0;
+  const resolved = Math.round(m.resolutionRate * m.calls);
+  const handoff = Math.round(m.handoffRate * m.calls);
+  return {
+    resolved: `${resolved} of ${m.calls} completed calls, ${handoff} handed to a person`,
+    who:
+      sim === 0
+        ? `all ${people} placed by people`
+        : people === 0
+          ? `all ${sim} placed by simulated callers`
+          : `${people} placed by people, ${sim} by simulated callers`
+  };
 }

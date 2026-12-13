@@ -1,7 +1,7 @@
 import { ZodError } from 'zod';
 import { plural } from './text';
 import { feeKind } from './scenarios';
-import { replayShadow } from './evaluate';
+import { replayShadow, routeIntent } from './evaluate';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import YAML from 'yaml';
@@ -392,6 +392,41 @@ export async function checkPolicyReplay(
     );
 }
 
+/**
+ * Compiler test for banks with a reviewed release: the model's intents, routed the way the
+ * replay routes (guardrails, trigger phrases, keywords, handoff), must place the bank's own
+ * test scenarios about as well as the reviewed intents do.
+ */
+export function checkIntentReplay(
+  v: IntentPart,
+  cache: NonNullable<ReturnType<typeof reviewedCache>>,
+  m: Materials
+) {
+  const cases = m.transcripts.filter(
+    (t) => t.labelled && t.outcome.intent !== 'out_of_scope' && t.outcome.intent !== 'human_handoff'
+  );
+  const score = (p: IntentPart) => {
+    const probe = {
+      config: { policy: cache.policyPart.policy },
+      studio: { intents: p.intents }
+    } as unknown as BankPack;
+    const ok = cases.filter((t) => {
+      const said = t.turns
+        .filter((x) => x.role === 'customer')
+        .slice(1)
+        .map((x) => x.text);
+      return routeIntent(probe, said, t.language, []).intent === t.outcome.intent;
+    }).length;
+    return cases.length ? ok / cases.length : 1;
+  };
+  const mine = score(v);
+  const reviewed = score(cache.intentPart);
+  if (mine < Math.min(0.9, reviewed - 0.02))
+    throw new GateError(
+      `Intents placed ${Math.round(mine * 100)}% of the bank's test scenarios (reviewed release ${Math.round(reviewed * 100)}%)`
+    );
+}
+
 /** Compiler test: citations must quote the documents, not paraphrase or invent. */
 export function checkCitations(part: PolicyPart, m: Materials) {
   const norm = (x: string) =>
@@ -658,17 +693,18 @@ export async function compileBankPack(
       useLlm
         ? async () => {
             const v = IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m)));
+            let out = v;
             try {
               checkIntentRouting(v, m);
-              return v;
             } catch (e) {
               if (!(e instanceof GateError)) throw e;
-              const fixed = IntentPartSchema.parse(
+              out = IntentPartSchema.parse(
                 await llmJson(SYSTEM, intentRepairPrompt(m, v, e.misses))
               );
-              checkIntentRouting(fixed, m);
-              return fixed;
+              checkIntentRouting(out, m);
             }
+            if (cache) checkIntentReplay(out, cache, m);
+            return out;
           }
         : null,
       cache?.intentPart ?? null,

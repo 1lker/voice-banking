@@ -44,6 +44,12 @@ export function AgentStudio() {
   const v = useAgentSession({ mode: 'ptt', lang, channel: 'web', customerId, provider });
   const live = v.state === 'live';
   const busy = live || v.state === 'connecting';
+  const missingKey =
+    data && provider === 'openai-realtime' && !data.voiceReady
+      ? 'OPENAI_API_KEY'
+      : data && provider === 'gemini-live' && data.geminiReady === false
+        ? 'GOOGLE_AI_API_KEY'
+        : null;
   const providerInfo = VOICE_PROVIDERS.find((p) => p.id === provider)!;
 
   // Space bar = push to talk
@@ -163,29 +169,20 @@ export function AgentStudio() {
 
       {/* Center: the conversation */}
       <Card className='flex h-[calc(100dvh-10rem)] min-h-[32rem] flex-col'>
-        <CardHeader className='flex flex-row items-center justify-between gap-2 border-b'>
-          <div>
-            <CardTitle className='text-base'>
+        {/* Title takes the free width (truncating if it must); status + action wrap below it on
+            narrow cards instead of squeezing it into a one-word column */}
+        <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b'>
+          <div className='min-w-[12rem] flex-1'>
+            <CardTitle className='truncate text-base'>
               {active ? `${active.persona.name} · ${active.name}` : '…'}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className='truncate'>
               {provider === 'gemini-live' ? 'Gemini Live' : active?.voice.model} ·{' '}
               {providerInfo.transport} speech-to-speech · {customer?.name}
             </CardDescription>
           </div>
-          <div className='flex items-center gap-2'>
-            {data && provider === 'openai-realtime' && !data.voiceReady && (
-              <Badge variant='destructive'>OPENAI_API_KEY missing</Badge>
-            )}
-            {data && provider === 'gemini-live' && data.geminiReady === false && (
-              <Badge variant='destructive'>GOOGLE_AI_API_KEY missing</Badge>
-            )}
-            <Badge
-              variant={live ? 'default' : 'secondary'}
-              className={cn(live && 'bg-emerald-600')}
-            >
-              {v.state}
-            </Badge>
+          <div className='flex shrink-0 items-center gap-2'>
+            <SessionState state={v.state} />
             {live ? (
               <Button size='sm' variant='destructive' onClick={v.stop}>
                 <Icons.stop className='size-4' /> End
@@ -203,6 +200,15 @@ export function AgentStudio() {
           </div>
         </CardHeader>
         <div ref={scroller} className='min-h-0 flex-1 space-y-3 overflow-y-auto p-4'>
+          {missingKey && (
+            <div className='bg-destructive/10 text-destructive flex items-center gap-2 rounded-md px-3 py-2 text-xs'>
+              <Icons.alertCircle className='size-3.5 shrink-0' />
+              <span>
+                Voice is off: <code className='font-mono font-medium'>{missingKey}</code> is not set
+                on the server.
+              </span>
+            </div>
+          )}
           {v.error && (
             <div className='rounded-md bg-red-500/10 p-3 text-sm text-red-600'>{v.error}</div>
           )}
@@ -355,5 +361,27 @@ export function AgentStudio() {
         </Card>
       </div>
     </div>
+  );
+}
+
+const SESSION_STATE: Record<string, { label: string; dot: string; text: string }> = {
+  idle: { label: 'Ready', dot: 'bg-muted-foreground/50', text: 'text-muted-foreground' },
+  connecting: { label: 'Connecting', dot: 'bg-amber-500 animate-pulse', text: 'text-foreground' },
+  live: { label: 'Live', dot: 'bg-emerald-500 animate-pulse', text: 'text-foreground' },
+  ended: { label: 'Ended', dot: 'bg-muted-foreground/50', text: 'text-muted-foreground' },
+  error: { label: 'Error', dot: 'bg-destructive', text: 'text-destructive' }
+};
+
+/** A quiet status dot instead of the raw lowercase state string in a badge. */
+function SessionState({ state }: { state: string }) {
+  const s = SESSION_STATE[state] ?? SESSION_STATE.idle;
+  return (
+    <span
+      role='status'
+      className={cn('inline-flex items-center gap-1.5 px-1 text-xs font-medium', s.text)}
+    >
+      <span className={cn('size-1.5 rounded-full', s.dot)} />
+      {s.label}
+    </span>
   );
 }

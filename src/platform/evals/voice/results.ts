@@ -129,7 +129,10 @@ export function voiceSummary(bankId: string): Partial<Record<EvalIntent, VoiceIn
   for (const c of s.roundtrip.values()) {
     if (c.bankId !== bankId || c.inconclusive) continue;
     const e = (out[c.intent] ??= {});
-    const r = (e.roundtrip ??= { passed: 0, total: 0, failures: [] });
+    const noisy = c.direction === 'caller_says' && c.condition !== 'clean';
+    const r = noisy
+      ? (e.robustness ??= { passed: 0, total: 0, failures: [] })
+      : (e.roundtrip ??= { passed: 0, total: 0, failures: [] });
     r.total++;
     if (c.passed) r.passed++;
     else r.failures.push(c.id);
@@ -147,13 +150,15 @@ export function voiceSummary(bankId: string): Partial<Record<EvalIntent, VoiceIn
 
 /** The voice part of the go-live gate. Missing evidence never blocks; failing evidence does. */
 export function voiceGate(s?: VoiceIntentSummary): { ok: boolean; note: string } {
-  if (!s || (!s.roundtrip && !s.v2v)) return { ok: true, note: 'voice not sampled yet' };
+  if (!s || (!s.roundtrip && !s.v2v && !s.robustness))
+    return { ok: true, note: 'voice not sampled yet' };
   const parts: string[] = [];
   let ok = true;
   if (s.roundtrip) {
     parts.push(`round-trip ${s.roundtrip.passed}/${s.roundtrip.total}`);
     if (s.roundtrip.passed < s.roundtrip.total) ok = false;
   }
+  if (s.robustness) parts.push(`noisy line ${s.robustness.passed}/${s.robustness.total}`);
   if (s.v2v) {
     parts.push(`voice-to-voice ${s.v2v.passed}/${s.v2v.total}`);
     if (s.v2v.passed / s.v2v.total < 0.8) ok = false;

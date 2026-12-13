@@ -109,7 +109,10 @@ export interface V2VRun {
 }
 
 export interface VoiceIntentSummary {
+  /** Gating: what the agent says, and caller utterances on a clean line. */
   roundtrip?: { passed: number; total: number; failures: string[] };
+  /** Informational: caller utterances with accent + noise + 8 kHz line (robustness, not a gate). */
+  robustness?: { passed: number; total: number; failures: string[] };
   v2v?: { passed: number; total: number; runIds: string[] };
 }
 

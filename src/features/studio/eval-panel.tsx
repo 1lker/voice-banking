@@ -26,6 +26,11 @@ function VoiceCell({ v }: { v: IntentReport['voice'] }) {
       {v.roundtrip && `RT ${v.roundtrip.passed}/${v.roundtrip.total}`}
       {v.roundtrip && v.v2v && ' · '}
       {v.v2v && `V2V ${v.v2v.passed}/${v.v2v.total}`}
+      {v.robustness && (
+        <span className={cn('block font-normal', tone.warning.text)}>
+          noisy {v.robustness.passed}/{v.robustness.total}
+        </span>
+      )}
     </span>
   );
 }

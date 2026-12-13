@@ -262,10 +262,21 @@ export function checkCitations(part: PolicyPart, m: Materials) {
 type Emit = (e: CompileEvent) => void;
 
 /** One readable line for why a model step was not used. */
-function failureReason(e: unknown): string {
-  if (e instanceof ZodError) {
-    const i = e.issues[0];
-    return `Model output failed the schema at ${i?.path.join('.') || 'root'} (${i?.message ?? 'invalid'})`;
+export function failureReason(e: unknown): string {
+  // A ZodError can come from another zod copy (instanceof fails) or arrive as its JSON message.
+  let issues: { path?: PropertyKey[]; message?: string; code?: string }[] | undefined =
+    e instanceof ZodError ? e.issues : (e as { issues?: [] } | null)?.issues;
+  if (!issues && e instanceof Error && e.message.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(e.message);
+      if (Array.isArray(parsed)) issues = parsed;
+    } catch {
+      /* not a zod message */
+    }
+  }
+  if (issues?.length) {
+    const i = issues[0];
+    return `Model output failed the schema at ${i?.path?.map(String).join('.') || 'root'} (${i?.message ?? i?.code ?? 'invalid'})`;
   }
   if (e instanceof Error && (e.name === 'AbortError' || /aborted/i.test(e.message)))
     return `Model did not answer within ${Math.round(LLM_TIMEOUT_MS / 1000)} s`;

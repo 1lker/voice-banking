@@ -54,7 +54,7 @@ export const GROUPS: Group[] = [
         purpose:
           'What the bank can share (scenarios, SOPs, IVR tree, API spec, sandbox data). Raw data never leaves the bank.',
         use: [
-          'Pick a bank at the top (Yapı Kredi, İş Bankası, Kapadokya, Lakeside) or upload your own bundle.',
+          'Pick a bank at the top (each card is one bank’s bundle of shareable materials) or upload your own bundle.',
           'Click any tile, or "Browse all files", to open a file: CSVs open as tables, YAML/JSON highlighted, docs formatted.',
           '"Ask the bank" lists rules the documents do not state; those go to a human until answered.'
         ]

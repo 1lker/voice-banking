@@ -188,7 +188,20 @@ async function bankFacts(): Promise<BankFact[]> {
         languages: b.languages,
         adapter: b.core.adapter,
         persona: b.persona.name,
-        voice: { provider: b.voice.provider, model: b.voice.model, voice: b.voice.voice },
+        voice: {
+          provider: b.voice.provider,
+          model: b.voice.model,
+          voice: b.voice.voice,
+          label:
+            b.voice.provider === 'gemini-live'
+              ? `${tuning.gemini.model ?? 'Gemini Live'} · ${tuning.gemini.voice ?? 'default voice'}`
+              : b.voice.provider === 'elevenlabs'
+                ? `ElevenLabs ${tuning.elevenlabs.ttsModel ?? ''} · ${tuning.elevenlabs.gender ?? ''} voice`.replace(
+                    /\s+/g,
+                    ' '
+                  )
+                : `${b.voice.model} · ${[...new Set(Object.values(tuning.voiceByLang ?? {}))].join(' / ') || b.voice.voice}`
+        },
         actions: Object.entries(b.actions)
           .filter(([, v]) => v.enabled)
           .map(([k]) => k),
@@ -546,6 +559,9 @@ export async function getLiveFacts(): Promise<LiveFacts> {
       description: a.description.en
     })),
     ...h,
+    // Same source as the Studio page: when a Studio report exists, read it now
+    // (cheap), so Methodology never shows an older replay than the Studio.
+    shadow: studio().report ? await shadowFacts().catch(() => h.shadow) : h.shadow,
     voice: voiceFacts(),
     ...textEvalFacts(),
     voiceLab: {

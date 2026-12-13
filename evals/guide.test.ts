@@ -7,7 +7,8 @@ import { PAGE_EXTRAS } from '@/features/guide/extras';
 // when a page is added.
 const navUrls = navGroups
   .flatMap((g) => g.items.map((i) => i.url))
-  .filter((u) => u !== '/dashboard/guide');
+  // Pages only: '?film=1' and similar entries are actions, not pages.
+  .filter((u) => u.startsWith('/') && u !== '/dashboard/guide');
 const guideUrls = new Set(GROUPS.flatMap((g) => g.pages.map((p) => p.url)));
 
 describe('page guide', () => {

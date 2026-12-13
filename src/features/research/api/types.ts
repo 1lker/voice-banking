@@ -21,7 +21,8 @@ export interface BankFact {
   languages: string[];
   adapter: string;
   persona: string;
-  voice: { provider: string; model: string; voice: string };
+  /** label: the default provider's model and voice as a caller hears it. */
+  voice: { provider: string; model: string; voice: string; label: string };
   actions: string[];
   source: 'yaml' | 'studio';
   policy: {

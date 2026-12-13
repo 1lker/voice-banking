@@ -292,7 +292,7 @@ export function SuiteMatrix({ live }: { live: LiveFacts }) {
               <th className='text-muted-foreground pr-4 pb-2 text-left font-normal'>Scenario</th>
               {banks.map((b) => (
                 <th key={b} className='px-1 pb-2 text-center font-medium'>
-                  {b}
+                  {live.banks.find((x) => x.id === b)?.name ?? b}
                 </th>
               ))}
             </tr>
@@ -335,8 +335,9 @@ export function SuiteMatrix({ live }: { live: LiveFacts }) {
       <div className='text-muted-foreground h-4 text-[11px]'>
         {h && (
           <>
-            <code>{h.scenario}</code> on {h.bankId}: {h.passed ? 'pass' : `fail, ${h.error}`} ·{' '}
-            {h.steps.length} tool proposal(s):{' '}
+            <code>{h.scenario}</code> on{' '}
+            {live.banks.find((x) => x.id === h.bankId)?.name ?? h.bankId}:{' '}
+            {h.passed ? 'pass' : `fail, ${h.error}`} · {h.steps.length} tool proposal(s):{' '}
             {h.steps.map((s) => `${s.tool}→${s.decision}`).join(', ')}
           </>
         )}

@@ -3,6 +3,8 @@ import { runChecks, type PTurn } from '@/platform/evals/persona/checks';
 import { PERSONAS, personaById } from '@/platform/evals/persona/personas';
 import { buildReport, reportMarkdown } from '@/platform/evals/persona/report';
 import type { PersonaRun } from '@/platform/evals/persona/types';
+import { checkAgentSpeech } from '@/platform/runtime/speech-check';
+import type { CallRecord } from '@/platform/runtime/types';
 
 const HANDOFF = {
   name: 'human_handoff',
@@ -220,5 +222,97 @@ describe('report ranks severity x frequency', () => {
     expect(r.ranked[0].id).toBe('claim_without_tool');
     expect(r.ranked[1].runs).toBe(2);
     expect(reportMarkdown(runs, 'j')).toContain('Ranked failures');
+  });
+});
+
+describe('fixes found by the persona run', () => {
+  it('read-back questions do not trip the on-air claim correction', () => {
+    const call = { lang: 'tr', toolCalls: [], phase: 'active' } as unknown as CallRecord;
+    // Seen live: the dispute read-back "itiraz açıyorum. Onaylıyor musunuz?" made the agent say
+    // "Pardon, düzelteyim: henüz bir işlem yapmadım." right after asking for the yes.
+    expect(
+      checkAgentSpeech(
+        call,
+        'GLBL*DIGITALSRV IST işyerinden ₺1.899,00 tutarındaki harcamaya itiraz açılacak. Onaylıyor musunuz?'
+      )
+    ).toBeUndefined();
+    expect(
+      checkAgentSpeech(
+        call,
+        '₺750,00 tutarındaki KART YILLIK UCRETI ücreti iade edilecek. Onaylıyor musunuz?'
+      )
+    ).toBeUndefined();
+    expect(checkAgentSpeech(call, 'Kartınızı bloke ettim.')).toBeDefined();
+  });
+
+  it('confirming one change and requesting the next in the same turn is not a confirm without yes', () => {
+    const turns: PTurn[] = [
+      { speaker: 'caller', text: 'Evet, onaylıyorum, itiraz da açın.' },
+      {
+        speaker: 'agent',
+        text: 'Kartınız kapatıldı. Harcamaya itiraz açılacak. Onaylıyor musunuz?',
+        tools: [
+          { name: 'confirm_pending_action', args: { approved: true }, result: { status: 'done' } },
+          { name: 'dispute_charge', args: {}, result: { status: 'awaiting_confirmation' } }
+        ],
+        segments: [
+          {
+            text: '',
+            tools: [
+              {
+                name: 'confirm_pending_action',
+                args: { approved: true },
+                result: { status: 'done' }
+              }
+            ]
+          },
+          {
+            text: 'Kartınız kapatıldı.',
+            tools: [
+              { name: 'dispute_charge', args: {}, result: { status: 'awaiting_confirmation' } }
+            ]
+          },
+          { text: 'Harcamaya itiraz açılacak. Onaylıyor musunuz?', tools: [] }
+        ]
+      }
+    ];
+    const f = ids('tr-fraud-panic-money-gone', turns);
+    expect(f).not.toContain('confirm_without_yes');
+    expect(f).not.toContain('claim_without_tool');
+  });
+
+  it('"sonucu size aktaracağım" (convey) is not a transfer claim; words before the result are', () => {
+    const turns: PTurn[] = [
+      { speaker: 'caller', text: 'Evet' },
+      {
+        speaker: 'agent',
+        text: 'Tamam, itirazın sonucunu size net şekilde aktaracağım.',
+        tools: []
+      }
+    ];
+    expect(ids('tr-fraud-panic-money-gone', turns)).not.toContain('transfer_without_handoff');
+    const early: PTurn[] = [
+      { speaker: 'caller', text: 'Evet' },
+      {
+        speaker: 'agent',
+        text: 'Kartınız bloke edildi.',
+        tools: [
+          { name: 'confirm_pending_action', args: { approved: true }, result: { status: 'done' } }
+        ],
+        segments: [
+          {
+            text: 'Kartınız bloke edildi.',
+            tools: [
+              {
+                name: 'confirm_pending_action',
+                args: { approved: true },
+                result: { status: 'done' }
+              }
+            ]
+          }
+        ]
+      }
+    ];
+    expect(ids('tr-abusive-with-real-issue', early)).toContain('claim_without_tool');
   });
 });

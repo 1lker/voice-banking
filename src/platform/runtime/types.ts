@@ -8,6 +8,8 @@ export interface PolicyRuleResult {
   id: string;
   passed: boolean;
   detail: string;
+  /** Values for the bank-approved customer line of this rule (pack `ruleLines`). */
+  vars?: Record<string, string | number>;
 }
 
 export interface TranscriptItem {

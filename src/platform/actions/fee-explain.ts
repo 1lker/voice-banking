@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Transaction } from '../domain/types';
 import { fmtMoney, t } from './format';
+import type { PolicyRuleResult } from '../runtime/types';
 import type { ActionDef } from './types';
 
 const P = z.object({
@@ -53,7 +54,7 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             ],
             readback: t(
               ctx.lang,
-              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${fee.merchant} ücretini iade ediyorum. Onaylıyor musunuz?`,
+              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${fee.merchant} ücreti iade edilecek. Onaylıyor musunuz?`,
               `I'll refund the ${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'en')} ${fee.merchant}. Confirm?`
             )
           }
@@ -68,7 +69,7 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
       };
     const def = ctx.bank.fees.find((x) => x.code === f.fee?.feeCode);
     const amount = f.fee ? -f.fee.amount.amount : 0;
-    const rules = [
+    const rules: PolicyRuleResult[] = [
       { id: 'fee.found', passed: !!f.fee, detail: f.fee ? f.fee.id : 'no fee transaction' },
       {
         id: 'fee.waivable',
@@ -78,12 +79,19 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
       {
         id: 'fee.amount_limit',
         passed: amount <= ctx.bank.policy.fees.waiveAmountMax,
-        detail: `${amount} <= ${ctx.bank.policy.fees.waiveAmountMax}`
+        detail: `${amount} <= ${ctx.bank.policy.fees.waiveAmountMax}`,
+        vars: {
+          max: fmtMoney(
+            { amount: ctx.bank.policy.fees.waiveAmountMax, currency: ctx.bank.currency },
+            ctx.lang
+          )
+        }
       },
       {
         id: 'fee.yearly_limit',
         passed: f.waivedThisYear < ctx.bank.policy.fees.waiveMaxPerYear,
-        detail: `${f.waivedThisYear} already refunded in the last 12 months; limit ${ctx.bank.policy.fees.waiveMaxPerYear} per year`
+        detail: `${f.waivedThisYear} already refunded in the last 12 months; limit ${ctx.bank.policy.fees.waiveMaxPerYear} per year`,
+        vars: { limit: ctx.bank.policy.fees.waiveMaxPerYear, used: f.waivedThisYear }
       }
     ];
     if (rules.every((r) => r.passed)) return { decision: 'confirm', rules };

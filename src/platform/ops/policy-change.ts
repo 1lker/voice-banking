@@ -5,7 +5,7 @@ import { BankConfigSchema, type BankConfig } from '../config/schema';
 import { SCENARIOS, runScenario, type EvalResult } from '../evals/suite';
 import { startCall } from '../runtime/calls';
 import { handleToolCall } from '../runtime/orchestrator';
-import { generateScenarios, type GeneratedScenario } from './scenario-gen';
+import { approvedLinesOf, generateScenarios, type GeneratedScenario } from './scenario-gen';
 import {
   emit,
   getAdapter,
@@ -195,16 +195,38 @@ export interface PolicyChange {
   diff: DiffLine[];
   engine: string;
   gate?: EvalGate;
-  approval?: { by: string; at: string; note?: string };
+  /** Exact customer sentences this change makes the agent say (bank-approved wording from the pack). */
+  lines?: { ruleId: string; lang: 'tr' | 'en'; text: string; hash: string }[];
+  /** The test team approves the scenarios AND these exact sentences (bound by hash). */
+  approval?: { by: string; at: string; note?: string; lineHashes: string[] };
   shippedAt?: string;
+  /** One atomic swap of the pack; every channel re-checked against it. */
+  propagation?: Propagation;
   rolledBackAt?: string;
   rejectedReason?: string;
+}
+
+export interface ChannelCheck {
+  id: string;
+  label: string;
+  /** Where that channel reads the rule from. */
+  entry: string;
+  ok: boolean;
+  detail: string;
+}
+export interface Propagation {
+  packVersion: number;
+  at: string;
+  channels: ChannelCheck[];
+  ok: boolean;
 }
 
 interface Store {
   changes: PolicyChange[];
   /** Current pack YAML per bank (source + shipped changes, with provenance comments). */
   yaml: Map<string, string>;
+  /** Pack version per bank, bumped by every ship/rollback (one atomic swap each). */
+  versions?: Map<string, number>;
 }
 const g = globalThis as unknown as { __vbOpsChanges?: Store };
 const store = (): Store => (g.__vbOpsChanges ??= { changes: [], yaml: new Map() });
@@ -499,6 +521,7 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
       ms: Math.round(performance.now() - t0),
       probe
     };
+    c.lines = approvedLinesOf(generated);
     c.status = c.gate.passed ? 'gated' : 'blocked';
   } catch (e) {
     c.status = 'proposed';
@@ -525,7 +548,8 @@ export function approveChange(id: string, by: string, note?: string): PolicyChan
   c.approval = {
     by: by.trim() || 'Bank test team',
     at: new Date().toISOString(),
-    note
+    note,
+    lineHashes: (c.lines ?? []).map((l) => l.hash)
   };
   c.status = 'approved';
   emit({
@@ -537,7 +561,93 @@ export function approveChange(id: string, by: string, note?: string): PolicyChan
   return c;
 }
 
-/** Apply to the live bank config (the next call uses it). Only approved changes. */
+export function packVersion(bankId: string): number {
+  return (store().versions ??= new Map()).get(bankId) ?? 1;
+}
+
+/**
+ * The channels a customer can reach this bank on. They hold no copy of the
+ * rule: each entry point reads the one live pack object, so a single swap
+ * changes all of them at the same instant (no rolling window where the phone
+ * line and the web agent disagree). We still re-check each one after the swap.
+ */
+function channelsOf(bank: BankConfig) {
+  const out = [
+    { id: 'web', label: 'Web voice agent', entry: '/api/calls/:id/tool (channel web)' },
+    { id: 'phone', label: 'Phone line (/call)', entry: '/api/calls/:id/tool (channel phone)' },
+    { id: 'gemini', label: 'Voice · Gemini Live', entry: 'use-gemini-session -> handleToolCall' },
+    {
+      id: 'openai',
+      label: 'Voice · OpenAI Realtime',
+      entry: 'use-voice-session -> handleToolCall'
+    },
+    { id: 'eleven', label: 'Voice · ElevenLabs Agents', entry: 'client tools -> handleToolCall' },
+    {
+      id: 'text',
+      label: 'Text agent (chat + text evals)',
+      entry: 'evals/conversation -> handleToolCall'
+    }
+  ];
+  if (bank.collections)
+    out.push({
+      id: 'collections',
+      label: 'Collections outbound',
+      entry: 'collections/outbound (same pack)'
+    });
+  return out;
+}
+
+export function verifyPropagation(c: PolicyChange, expectHashes?: string[]): Propagation {
+  const bank = getBank(c.bankId);
+  const version = packVersion(bank.id);
+  const target = c.status === 'rolled_back' ? 'from' : 'to';
+  const valuesOk = c.edits.every(
+    (e) => JSON.stringify(getPath(bank, e.path)) === JSON.stringify(e[target])
+  );
+  const before = structuredClone(bank);
+  for (const e of c.edits) setPath(before, e.path, structuredClone(e.from));
+  const channels: ChannelCheck[] = channelsOf(bank).map((ch) => {
+    // Re-read the pack the way this channel does at the start of its next turn.
+    const seen = getBank(bank.id);
+    const gen = target === 'to' ? generateScenarios(c.edits, before, seen) : [];
+    const scen = gen.every((g) => g.passed);
+    const hashes = approvedLinesOf(gen).map((l) => l.hash);
+    const wording = !expectHashes || expectHashes.every((h) => hashes.includes(h));
+    const ok = valuesOk && scen && wording && seen === bank;
+    return {
+      ...ch,
+      ok,
+      detail: ok
+        ? `pack v${version}${gen.length ? ` · ${gen.length}/${gen.length} scenarios` : ''}${hashes.length ? ` · approved wording ${hashes.join(', ')}` : ''}`
+        : !valuesOk
+          ? 'live value differs'
+          : !scen
+            ? 'scenario outcome differs'
+            : 'customer wording differs from the approved sentence'
+    };
+  });
+  return {
+    packVersion: version,
+    at: new Date().toISOString(),
+    channels,
+    ok: channels.every((x) => x.ok)
+  };
+}
+
+/** Swap the bank's policy in one synchronous step: no call can see half a change. */
+function swapPolicy(bank: BankConfig, edits: Edit[], side: 'from' | 'to') {
+  const next = structuredClone(bank);
+  for (const e of edits) setPath(next, e.path, structuredClone(e[side]));
+  const parsed = BankConfigSchema.safeParse(next);
+  if (!parsed.success) throw new OpsError(`Pack would be invalid: ${parsed.error.message}`);
+  bank.policy = next.policy;
+  const reg = registeredBanks().get(bank.id);
+  if (reg) reg.config.policy = structuredClone(next.policy);
+  const versions = (store().versions ??= new Map());
+  versions.set(bank.id, packVersion(bank.id) + 1);
+}
+
+/** Apply to the live bank config (every channel's next turn uses it). Only approved changes. */
 export function shipChange(id: string): PolicyChange {
   const c = getChange(id);
   if (c.status !== 'approved')
@@ -550,13 +660,21 @@ export function shipChange(id: string): PolicyChange {
   for (const e of c.edits)
     if (JSON.stringify(getPath(bank, e.path)) !== JSON.stringify(e.from))
       throw new OpsError(`${e.label} changed since this was proposed; propose again`, 409);
+  // The approved sentences must be exactly what the candidate pack renders (wording drift guard).
+  const cand = candidateOf(c);
+  const rendered = approvedLinesOf(generateScenarios(c.edits, bank, cand)).map((l) => l.hash);
+  const approved = c.approval?.lineHashes ?? [];
+  if (approved.some((h) => !rendered.includes(h)) || rendered.some((h) => !approved.includes(h)))
+    throw new OpsError(
+      'Customer wording changed since the test team approved it; approve again',
+      409
+    );
   const before = packYaml(bank);
-  for (const e of c.edits) setPath(bank, e.path, structuredClone(e.to));
+  swapPolicy(bank, c.edits, 'to');
   store().yaml.set(bank.id, applyYaml(before, c.edits, c.provenance));
-  const reg = registeredBanks().get(bank.id);
-  if (reg) for (const e of c.edits) setPath(reg.config, e.path, structuredClone(e.to));
   c.status = 'live';
   c.shippedAt = new Date().toISOString();
+  c.propagation = verifyPropagation(c, approved);
   emit({
     bankId: c.bankId,
     type: 'bank.updated',
@@ -565,7 +683,9 @@ export function shipChange(id: string): PolicyChange {
       change: c.id,
       status: c.status,
       edits: c.edits,
-      provenance: c.provenance
+      provenance: c.provenance,
+      packVersion: c.propagation.packVersion,
+      channels: c.propagation.channels.length
     }
   });
   return c;
@@ -575,9 +695,7 @@ export function rollbackChange(id: string): PolicyChange {
   const c = getChange(id);
   if (c.status !== 'live') throw new OpsError(`Change is ${c.status}`);
   const bank = getBank(c.bankId);
-  for (const e of c.edits) setPath(bank, e.path, structuredClone(e.from));
-  const reg = registeredBanks().get(bank.id);
-  if (reg) for (const e of c.edits) setPath(reg.config, e.path, structuredClone(e.from));
+  swapPolicy(bank, c.edits, 'from');
   const doc = YAML.parseDocument(packYaml(bank));
   for (const e of c.edits) {
     doc.setIn(segs(e.path), e.from);
@@ -588,6 +706,7 @@ export function rollbackChange(id: string): PolicyChange {
   store().yaml.set(bank.id, doc.toString({ lineWidth: 0 }));
   c.status = 'rolled_back';
   c.rolledBackAt = new Date().toISOString();
+  c.propagation = verifyPropagation(c);
   emit({
     bankId: c.bankId,
     type: 'bank.updated',

@@ -5,6 +5,7 @@ import { feeExplain } from '../actions/fee-explain';
 import type { ActionContext, ActionDef } from '../actions/types';
 import type { BankConfig } from '../config/schema';
 import type { Customer, Transaction } from '../domain/types';
+import { lineHash, ruleLineFor } from '../agent/rule-lines';
 import { evaluatePolicy } from '../policy/engine';
 
 /**
@@ -26,6 +27,8 @@ export interface GeneratedScenario {
   passed: boolean;
   /** Outcome differs from today's live pack (the change in behaviour the team signs off). */
   changed: boolean;
+  /** Exact bank-approved sentence the customer hears after the change (refusals), if the pack has one. */
+  line?: { ruleId: string; lang: 'tr' | 'en'; text: string; hash: string };
 }
 
 interface Case {
@@ -231,40 +234,58 @@ function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
   return [];
 }
 
-function decide(c: Case, bank: BankConfig): Decision {
+function decide(
+  c: Case,
+  bank: BankConfig,
+  lang: 'tr' | 'en' = 'tr'
+): { decision: Decision; line?: GeneratedScenario['line'] } {
   const ctx = {
     bank,
     adapter: null as never,
     customer: CUSTOMER,
-    lang: 'tr',
+    lang,
     callId: 'scenario',
     utterances: c.utterances ?? []
   } as ActionContext;
   try {
-    return evaluatePolicy(c.action, ctx, c.params, c.facts(bank), true).decision as Decision;
+    const v = evaluatePolicy(c.action, ctx, c.params, c.facts(bank), true);
+    const l = v.decision === 'deny' ? ruleLineFor(bank, v.rules, lang) : null;
+    return {
+      decision: v.decision as Decision,
+      line: l ? { ruleId: l.ruleId, lang, text: l.text, hash: lineHash(l.text) } : undefined
+    };
   } catch {
-    return 'deny';
+    return { decision: 'deny' };
   }
 }
 
 export function generateScenarios(
   edits: { path: string; to: unknown }[],
   live: BankConfig,
-  candidate: BankConfig
+  candidate: BankConfig,
+  lang: 'tr' | 'en' = candidate.defaultLanguage === 'en' ? 'en' : 'tr'
 ): GeneratedScenario[] {
   return edits.flatMap((e) =>
     casesFor(e.path, e.to, candidate).map((c) => {
-      const before = decide(c, live);
-      const after = decide(c, candidate);
+      const before = decide(c, live, lang).decision;
+      const after = decide(c, candidate, lang);
       return {
         id: c.id,
         title: c.title,
         expect: c.expect,
         before,
-        after,
-        passed: after === c.expect,
-        changed: before !== after
+        after: after.decision,
+        passed: after.decision === c.expect,
+        changed: before !== after.decision,
+        line: after.line
       };
     })
   );
+}
+
+/** Unique customer sentences the change makes the agent say (what the test team approves word for word). */
+export function approvedLinesOf(gen: GeneratedScenario[]) {
+  const seen = new Map<string, NonNullable<GeneratedScenario['line']>>();
+  for (const g of gen) if (g.line) seen.set(g.line.hash, g.line);
+  return [...seen.values()];
 }

@@ -8,6 +8,7 @@ import { judgeJson } from '../voice/openai';
 import { runChecks, type CheckContext, type Finding, type PTurn, type Severity } from './checks';
 import { phoneLine, seedOf, type LineLevel } from './line';
 import { lineFor, type Persona } from './personas';
+import { CallTape, callerUtterance, profileFor, voicePersona } from '../voice/persona-voice';
 import type { PersonaJudge, PersonaRun } from './types';
 
 /**
@@ -180,8 +181,16 @@ export async function runPersona(
     record?: boolean;
     /** Phone-line level for the caller's words; default from the persona (lineFor). */
     line?: LineLevel;
+    /** 'voice': the caller's lines are spoken (TTS persona voice + noise + 8 kHz line) and the agent hears audio on its real voice stack. */
+    channel?: 'text' | 'voice';
   } = {}
 ): Promise<PersonaRun> {
+  const voice = opts.channel === 'voice';
+  const prof = voice ? profileFor(p, opts.repeat ?? 0) : undefined;
+  const tape = voice ? new CallTape() : undefined;
+  const latencies: number[] = [];
+  const runId = newId('pst');
+  const persona = prof ? voicePersona(p, prof) : p;
   const t0 = Date.now();
   const startedAt = new Date().toISOString();
   const bankId = opts.bankId ?? p.bankId;
@@ -197,13 +206,17 @@ export async function runPersona(
   let disputes: Dispute[] = [];
 
   await withIsolatedRuntime(async () => {
-    const agent = await openAgent(bankId, p.customerIndex, p.lang, opts.provider, { text: true });
+    const agent = await openAgent(bankId, p.customerIndex, p.lang, opts.provider, { text: !voice });
     provider = agent.provider;
     model = agent.model;
     ctx = { ...agent.bank.policy.conduct };
     instructions = agent.instructions;
     const agentTurn = async () => {
       const a = await agent.turn();
+      if (tape) {
+        tape.add('agent', a.audio, Math.min(2500, Math.max(400, a.firstAudioMs ?? 400)));
+        if (a.firstAudioMs !== undefined) latencies.push(a.firstAudioMs);
+      }
       turns.push({
         speaker: 'agent',
         text: a.transcript.trim(),
@@ -217,8 +230,9 @@ export async function runPersona(
       return a;
     };
     try {
-      await agent.greet().then((g) =>
-        turns.push({
+      await agent.greet().then((g) => {
+        tape?.add('agent', g.audio, 600);
+        return turns.push({
           speaker: 'agent',
           text: g.transcript.trim(),
           tools: g.tools.map((t) => ({
@@ -227,11 +241,31 @@ export async function runPersona(
             result: t.result
           })),
           segments: g.segments
-        })
-      );
+        });
+      });
       const max = Math.min(p.maxTurns ?? MAX_TURNS, MAX_TURNS);
       for (let i = 1; i <= max; i++) {
-        const c = await callerTurn(p, turns, i);
+        const c = await callerTurn(persona, turns, i);
+        if (prof && tape) {
+          // Spoken: the agent hears the caller through noise and an 8 kHz line on its real voice stack;
+          // `heard` is what its own speech recognition made of it.
+          const cTurn: PTurn = { speaker: 'caller', text: c.silent ? '' : c.say, silent: c.silent };
+          turns.push(cTurn);
+          const u = await callerUtterance(c.say, prof, c.silent);
+          tape.add('caller', u.heardByAgent);
+          const id = await agent.hear(u.heardByAgent);
+          const a = await agentTurn();
+          cTurn.heard = await agent.heardText(id, 3000).catch(() => '');
+          if (a.ended || a.tools.some((t) => t.result?.hangup)) {
+            endedBy = 'agent';
+            break;
+          }
+          if (c.hangUp) {
+            endedBy = 'caller';
+            break;
+          }
+          continue;
+        }
         // The caller model writes what the person meant; the phone line / ASR decides what the agent hears.
         const ln = c.silent
           ? { heard: '', effects: [] as string[] }
@@ -295,8 +329,21 @@ export async function runPersona(
       judgeError = e instanceof Error ? e.message : String(e);
     }
 
+  const sorted = [...latencies].sort((x, y) => x - y);
+  const pct = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
+  const saved = tape ? await tape.save(runId) : false;
   return {
-    id: newId('pst'),
+    id: runId,
+    channel: voice ? 'voice' : 'text',
+    voice: prof
+      ? {
+          profile: prof.id,
+          noise: prof.noise,
+          snrDb: prof.snrDb,
+          latency: sorted.length ? { p50: pct(0.5), p95: pct(0.95) } : undefined,
+          hasRecording: saved
+        }
+      : undefined,
     personaId: p.id,
     title: p.title,
     category: p.category,

@@ -169,9 +169,11 @@ interface TaskRef {
   /** Phone-line override for every caller turn; default per persona. */
   line?: LineLevel;
   concurrency?: number;
+  /** 'voice': spoken caller on the agent's real voice stack. */
+  channel?: 'text' | 'voice';
 }
 const labelOf = (t: TaskRef) =>
-  `${t.personaId}${t.provider ? `@${t.provider}` : ''}#${t.repeat + 1}`;
+  `${t.personaId}${t.provider ? `@${t.provider}` : ''}${t.channel === 'voice' ? '~voice' : ''}#${t.repeat + 1}`;
 /** Tasks of the running job that have not finished yet (saved with every persist). */
 const pending = new Map<string, TaskRef>();
 /** Interrupted jobs waiting to resume (behind whatever job is running now). */
@@ -266,7 +268,8 @@ function runJob(job: PersonaJob, tasks: TaskRef[]) {
         provider: t.provider,
         repeat: t.repeat,
         record: t.record,
-        line: t.line
+        line: t.line,
+        channel: t.channel
       });
       run.jobId = job.id;
       s.runs.push(run);
@@ -303,6 +306,8 @@ export function startPersonaJob(o: {
   concurrency?: number;
   record?: boolean;
   line?: LineLevel;
+  /** 'voice': spoken callers (TTS persona voice, noise, 8 kHz line) on the agent's real voice stack; default concurrency 4. */
+  channel?: 'text' | 'voice';
   /** When a job is running, queue this one to start right after it (ahead of scheduled ticks). */
   queueIfBusy?: boolean;
 }): PersonaJob {
@@ -319,7 +324,10 @@ export function startPersonaJob(o: {
   const providers: (AgentProvider | undefined)[] = o.providers?.length ? o.providers : [undefined];
   const n = Math.max(
     1,
-    Math.min(12, o.concurrency ?? Number(process.env.PERSONA_CONCURRENCY ?? 6))
+    Math.min(
+      12,
+      o.concurrency ?? (o.channel === 'voice' ? 4 : Number(process.env.PERSONA_CONCURRENCY ?? 6))
+    )
   );
   const tasks: TaskRef[] = [];
   // A persona listed twice (weighted routine draws) gets distinct repeat numbers, so labels stay unique.
@@ -336,6 +344,7 @@ export function startPersonaJob(o: {
           provider,
           record: !!o.record,
           ...(o.line ? { line: o.line } : {}),
+          ...(o.channel === 'voice' ? { channel: 'voice' as const } : {}),
           concurrency: n
         });
       }
@@ -346,6 +355,7 @@ export function startPersonaJob(o: {
     personaIds: personas.map((p) => p.id),
     repeats,
     record: !!o.record,
+    ...(o.channel === 'voice' ? { channel: 'voice' as const } : {}),
     done: 0,
     total: tasks.length,
     startedAt: new Date().toISOString(),
@@ -366,7 +376,7 @@ export function startPersonaJob(o: {
 function unique(runs: PersonaRun[]) {
   const seen = new Set<string>();
   return runs.filter((r) => {
-    const k = `${r.jobId}|${r.personaId}|${r.provider}|${r.repeat}`;
+    const k = `${r.jobId}|${r.personaId}|${r.provider}|${r.channel ?? 'text'}|${r.repeat}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;

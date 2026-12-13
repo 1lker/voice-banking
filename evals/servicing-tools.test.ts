@@ -181,3 +181,13 @@ describe('coverage of the production-like call mix', () => {
     expect(share(new Set([...before, ...added]))).toBeGreaterThan(0.46);
   });
 });
+
+describe('catalog go-live gate does not block the new tools', () => {
+  it.each(['bogazici', 'harbor'])('%s: every intent routed to a new tool is live', (bankId) => {
+    const caps = new Set(['password_reset', 'card_debt', 'card_limit']);
+    const off = allIntents(getCatalog(bankId)).filter(
+      (x) => caps.has(x.capability) && x.status !== 'live'
+    );
+    expect(off.map((x) => x.id)).toEqual([]);
+  });
+});

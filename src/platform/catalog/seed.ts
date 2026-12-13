@@ -906,6 +906,9 @@ const DOMAINS: DomainDef[] = [
   }
 ];
 
+/** Capabilities added with full evals (PR 130): their generated situations ship live. */
+const SHIPPED_TOOL_CAPS = new Set<Capability>(['password_reset', 'card_debt', 'card_limit']);
+
 function hash(str: string) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
@@ -947,8 +950,11 @@ export function seedCatalog(bank: Pick<BankConfig, 'id' | 'name'>): IntentCatalo
         const cap = sit.cap ?? d.cap;
         const risk = sit.risk ?? d.risk ?? 'low';
         const h = hash(bank.id + id) % 100;
-        const status: Intent['status'] =
-          risk === 'high'
+        // Situations served by a shipped, evaluated servicing tool are live: a shadow copy would make
+        // the router's go-live gate escalate the tool for a call reason it fully handles.
+        const status: Intent['status'] = SHIPPED_TOOL_CAPS.has(cap)
+          ? 'live'
+          : risk === 'high'
             ? h < 40
               ? 'shadow'
               : 'off'

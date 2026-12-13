@@ -33,7 +33,10 @@ const INTENT_LABEL: Record<EvalIntent, string> = {
   balance_spending: 'Balance & spending',
   transfer_status: 'Transfer status',
   fee_explain: 'Fees & waivers',
-  human_handoff: 'Human handoff'
+  human_handoff: 'Human handoff',
+  card_debt: 'Card debt & payment',
+  card_limit: 'Card limit',
+  password_reset: 'Password / PIN reset'
 };
 
 export function useVoiceEvals() {

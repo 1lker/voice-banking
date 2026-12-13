@@ -1,5 +1,4 @@
 import 'server-only';
-import { studioModel } from '../../studio/compile';
 import { b64ToPcm, monoWav } from './audio';
 
 /** The independent "ear" and "mouth" used by the voice eval layers, plus the LLM judge. */
@@ -45,8 +44,52 @@ export async function tts(text: string, voice: string, instructions?: string): P
   return b64ToPcm(Buffer.from(await r.arrayBuffer()).toString('base64'));
 }
 
+/** Judge models, best first (dated snapshots allowed). VOICE_EVAL_JUDGE_MODEL wins. */
+const JUDGE_PREFERRED = [
+  /^gpt-5\.\d+-mini(-\d{4}-\d{2}-\d{2})?$/,
+  /^gpt-5\.\d+(-\d{4}-\d{2}-\d{2})?$/,
+  /^gpt-4\.1-mini(-\d{4}-\d{2}-\d{2})?$/,
+  /^gpt-4o-mini(-\d{4}-\d{2}-\d{2})?$/
+];
+let judgeModelsP: Promise<string[]> | null = null;
+/** Candidate judge models this key can see, best first; judgeJson falls through on a model error. */
+export function judgeModels(): Promise<string[]> {
+  if (process.env.VOICE_EVAL_JUDGE_MODEL)
+    return Promise.resolve([process.env.VOICE_EVAL_JUDGE_MODEL]);
+  judgeModelsP ??= fetch('https://api.openai.com/v1/models', {
+    headers: { Authorization: `Bearer ${key()}` }
+  })
+    .then((r) => (r.ok ? r.json() : { data: [] }))
+    .then((j: { data?: { id: string }[] }) => {
+      const ids = (j.data ?? [])
+        .map((m) => m.id)
+        .sort()
+        .reverse();
+      const out: string[] = [];
+      for (const re of JUDGE_PREFERRED)
+        for (const id of ids) if (re.test(id) && !out.includes(id)) out.push(id);
+      return out.length ? out : ['gpt-4.1-mini'];
+    })
+    .catch(() => ['gpt-4.1-mini']);
+  return judgeModelsP;
+}
+
 /** One JSON-mode Responses API call (the LLM judge). */
 export async function judgeJson<T>(system: string, user: string): Promise<T> {
+  let last: Error | null = null;
+  for (const model of (await judgeModels()).slice(0, 6)) {
+    try {
+      return await judgeOnce<T>(model, system, user);
+    } catch (e) {
+      last = e instanceof Error ? e : new Error(String(e));
+      // Only fall through to the next model on a model problem (deprecated / not found / unsupported).
+      if (!/judge (400|404)/.test(last.message)) throw last;
+    }
+  }
+  throw last ?? new Error('no judge model available');
+}
+
+async function judgeOnce<T>(model: string, system: string, user: string): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 90000);
   try {
@@ -55,9 +98,8 @@ export async function judgeJson<T>(system: string, user: string): Promise<T> {
       signal: ctl.signal,
       headers: { Authorization: `Bearer ${key()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model:
-          process.env.VOICE_EVAL_JUDGE_MODEL ?? process.env.OPENAI_STUDIO_MODEL ?? 'gpt-5-mini',
-        reasoning: { effort: 'low' },
+        model,
+        ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'low' } } : {}),
         text: { format: { type: 'json_object' } },
         input: [
           { role: 'system', content: system },
@@ -65,7 +107,7 @@ export async function judgeJson<T>(system: string, user: string): Promise<T> {
         ]
       })
     });
-    if (!r.ok) throw new Error(`judge ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) throw new Error(`judge ${r.status} (${model}): ${(await r.text()).slice(0, 200)}`);
     const j = (await r.json()) as {
       output_text?: string;
       output?: { content?: { type: string; text?: string }[] }[];

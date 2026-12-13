@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Transaction } from '../domain/types';
-import { fmtMoney, t } from './format';
+import { fmtMoney, t, spokenMerchant } from './format';
 import type { PolicyRuleResult } from '../runtime/types';
 import type { ActionDef } from './types';
 
@@ -54,8 +54,8 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             ],
             readback: t(
               ctx.lang,
-              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${fee.merchant} ücreti iade edilecek. Onaylıyor musunuz?`,
-              `I'll refund the ${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'en')} ${fee.merchant}. Confirm?`
+              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${spokenMerchant(fee.merchant, 'tr')} ücreti iade edilecek. Onaylıyor musunuz?`,
+              `I'll refund the ${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'en')} ${spokenMerchant(fee.merchant, 'en')}. Confirm?`
             )
           }
         : undefined;

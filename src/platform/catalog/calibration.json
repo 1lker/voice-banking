@@ -1,0 +1,6 @@
+{
+  "fittedAt": "provisional",
+  "lexical": { "weights": [3.8, 3.0, 1.2, -2.7, 0, -2.7], "accept": 0.9 },
+  "semantic": { "weights": [0, 0, 0, 0, -5], "accept": 0.99, "floor": 0, "provisional": true },
+  "llm": { "minConfidence": 0.5 }
+}

@@ -1,0 +1,379 @@
+import {
+  CALIBRATION,
+  lexConfidence,
+  semConfidence,
+  type Calibration,
+  type LexFeatures,
+  type SemFeatures
+} from './calibration';
+import { lexicalRoute, type LexResult, type RouterIndex } from './router';
+import type { Intent } from './schema';
+
+/**
+ * The router cascade. Each stage either decides or passes the utterance on:
+ *
+ *   gate      nothing to route (back-channel, greeting)        ~0.01 ms
+ *   lexical   stems + fuzzy match, calibrated confidence        ~0.2 ms
+ *   semantic  multilingual embeddings fused with lexical        one embedding call
+ *   llm       small fast model picks among the candidates       only the uncertain tail
+ *
+ * A stage accepts only above its calibrated threshold. If no stage is sure the
+ * router abstains: the agent keeps the conversation (or hands off) instead of
+ * acting on a guess. Every decision carries the full trace for the UI.
+ */
+
+export type StageName = 'gate' | 'lexical' | 'semantic' | 'llm';
+export type Verdict = 'accept' | 'pass' | 'abstain' | 'skipped' | 'error';
+
+export interface StageTrace {
+  stage: StageName;
+  verdict: Verdict;
+  ms: number;
+  top?: { intentId: string; score: number };
+  confidence?: number;
+  note: string;
+}
+export interface Candidate {
+  intentId: string;
+  lexical?: number;
+  coverage?: number;
+  semantic?: number;
+}
+export interface RouteDecision {
+  decision: 'route' | 'abstain';
+  intentId?: string;
+  /** 0..1. Calibrated for lexical and semantic; the model's own estimate for llm. */
+  confidence: number;
+  decidedBy: StageName;
+  reason: string;
+  ms: number;
+  stages: StageTrace[];
+  candidates: Candidate[];
+}
+
+export interface SemanticStage {
+  /** null = stage unavailable (no key, still warming up). */
+  search(text: string): Promise<{ intentId: string; score: number }[] | null>;
+  note?: () => string;
+}
+export interface JudgeStage {
+  pick(
+    text: string,
+    candidates: Candidate[]
+  ): Promise<{ intentId: string | null; confidence: number; why: string } | null>;
+}
+export interface CascadeDeps {
+  index: RouterIndex;
+  byId: Map<string, Intent>;
+  semantic?: SemanticStage;
+  judge?: JudgeStage;
+  calibration?: Calibration;
+  /** Stop after this stage (the eval measures each prefix of the cascade). */
+  maxStage?: StageName;
+}
+
+/** Near-duplicates across products (credit card / debit card: limit increase) belong to one family. */
+export function family(id: string) {
+  const p = id.split('.');
+  return p.length === 3 ? `${p[0]}..${p[2]}` : id;
+}
+function marginOf<T extends { intentId: string; score: number }>(hits: T[]) {
+  if (!hits.length) return 0;
+  const other = hits.find((h) => family(h.intentId) !== family(hits[0].intentId));
+  return hits[0].score - (other?.score ?? 0);
+}
+
+export function lexFeatures(r: LexResult): LexFeatures {
+  return {
+    score: r.hits[0]?.score ?? 0,
+    coverage: r.hits[0]?.coverage ?? 0,
+    margin: marginOf(r.hits),
+    contentTokens: r.contentTokens,
+    fuzzy: r.fuzzy.length
+  };
+}
+
+const r2 = (n: number) => +n.toFixed(2);
+const r3 = (n: number) => +n.toFixed(3);
+
+interface LexStageOut {
+  lex: LexResult;
+  features: LexFeatures;
+  confidence: number;
+  traces: StageTrace[];
+  done?: RouteDecision;
+}
+
+/** Gate + lexical, synchronous. `done` is set when one of them decided. */
+export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
+  const cal = deps.calibration ?? CALIBRATION;
+  const t0 = performance.now();
+  const lex = lexicalRoute(deps.index, text, 10);
+  const features = lexFeatures(lex);
+  const ms = r3(performance.now() - t0);
+  const candidates: Candidate[] = lex.hits.slice(0, 5).map((h) => ({
+    intentId: h.intentId,
+    lexical: h.score,
+    coverage: h.coverage
+  }));
+
+  if (lex.contentTokens === 0) {
+    const gate: StageTrace = {
+      stage: 'gate',
+      verdict: 'abstain',
+      ms,
+      note: 'Only filler, greeting or acknowledgement words: nothing to route.'
+    };
+    return {
+      lex,
+      features,
+      confidence: 0,
+      traces: [gate],
+      done: {
+        decision: 'abstain',
+        confidence: 0,
+        decidedBy: 'gate',
+        reason: 'No request in this utterance (back-channel or greeting).',
+        ms,
+        stages: [gate],
+        candidates: []
+      }
+    };
+  }
+
+  const confidence = lex.hits.length ? lexConfidence(features, cal) : 0;
+  const top = lex.hits[0];
+  const bits = [
+    top ? `coverage ${Math.round(features.coverage * 100)}%` : 'no stem in common with any intent',
+    top ? `margin ${features.margin.toFixed(2)}` : '',
+    lex.fuzzy.length ? `fuzzy: ${lex.fuzzy.map(([a, b]) => `${a}→${b}`).join(', ')}` : '',
+    lex.unknown.length ? `unknown: ${lex.unknown.slice(0, 4).join(', ')}` : ''
+  ].filter(Boolean);
+  const accept = !!top && confidence >= cal.lexical.accept;
+  const trace: StageTrace = {
+    stage: 'lexical',
+    verdict: accept ? 'accept' : 'pass',
+    ms,
+    top: top && { intentId: top.intentId, score: top.score },
+    confidence: r2(confidence),
+    note: `${bits.join(' · ')}${accept ? '' : ` · below accept threshold ${cal.lexical.accept}`}`
+  };
+  const gate: StageTrace = { stage: 'gate', verdict: 'pass', ms: 0, note: 'Has content words.' };
+  const traces = [gate, trace];
+  return {
+    lex,
+    features,
+    confidence,
+    traces,
+    done: accept
+      ? {
+          decision: 'route',
+          intentId: top.intentId,
+          confidence: r2(confidence),
+          decidedBy: 'lexical',
+          reason: `Words match this intent directly (${bits[0]}).`,
+          ms,
+          stages: traces,
+          candidates
+        }
+      : undefined
+  };
+}
+
+export function abstainAfter(
+  fast: LexStageOut,
+  stage: StageName,
+  reason: string,
+  extra: StageTrace[] = [],
+  candidates?: Candidate[]
+): RouteDecision {
+  const stages = [...fast.traces, ...extra];
+  return {
+    decision: 'abstain',
+    confidence: r2(fast.confidence),
+    decidedBy: stage,
+    reason,
+    ms: r3(stages.reduce((a, s) => a + s.ms, 0)),
+    stages,
+    candidates:
+      candidates ??
+      fast.lex.hits.slice(0, 5).map((h) => ({
+        intentId: h.intentId,
+        lexical: h.score,
+        coverage: h.coverage
+      }))
+  };
+}
+
+/** Lexical-only decision (sync): what the router does with no model reachable. */
+export function decideFast(deps: CascadeDeps, text: string): RouteDecision {
+  const fast = runFastStages(deps, text);
+  return (
+    fast.done ??
+    abstainAfter(fast, 'lexical', 'Lexical match is not confident enough and no further stage ran.')
+  );
+}
+
+export async function routeCascade(deps: CascadeDeps, text: string): Promise<RouteDecision> {
+  const cal = deps.calibration ?? CALIBRATION;
+  const fast = runFastStages(deps, text);
+  if (fast.done) return fast.done;
+  if (deps.maxStage === 'gate' || deps.maxStage === 'lexical')
+    return abstainAfter(fast, 'lexical', 'Lexical match is not confident enough.');
+
+  const extra: StageTrace[] = [];
+  const merged = new Map<string, Candidate>();
+  for (const h of fast.lex.hits.slice(0, 6))
+    merged.set(h.intentId, { intentId: h.intentId, lexical: h.score, coverage: h.coverage });
+  const total = () => r3([...fast.traces, ...extra].reduce((a, s) => a + s.ms, 0));
+  const cands = () =>
+    [...merged.values()].sort(
+      (a, b) => (b.semantic ?? 0) + (b.lexical ?? 0) - ((a.semantic ?? 0) + (a.lexical ?? 0))
+    );
+
+  // Stage 2: semantic
+  let semTopCos = 0;
+  if (deps.semantic) {
+    const t = performance.now();
+    try {
+      const hits = await deps.semantic.search(text);
+      const ms = r3(performance.now() - t);
+      if (!hits) {
+        extra.push({
+          stage: 'semantic',
+          verdict: 'skipped',
+          ms,
+          note: deps.semantic.note?.() ?? 'Embedding index not available.'
+        });
+      } else {
+        for (const h of hits) {
+          const c = merged.get(h.intentId) ?? { intentId: h.intentId };
+          c.semantic = h.score;
+          merged.set(h.intentId, c);
+        }
+        const top = hits[0];
+        semTopCos = top?.score ?? 0;
+        const lexTop = fast.lex.hits[0];
+        const f: SemFeatures = {
+          cosine: semTopCos,
+          margin: marginOf(hits),
+          agree: lexTop && top && family(lexTop.intentId) === family(top.intentId) ? 1 : 0,
+          lexCoverage: fast.lex.hits.find((h) => h.intentId === top?.intentId)?.coverage ?? 0
+        };
+        const conf = top ? semConfidence(f, cal) : 0;
+        const accept = !!top && conf >= cal.semantic.accept;
+        const floor = !accept && semTopCos < cal.semantic.floor;
+        const note = `cosine ${f.cosine.toFixed(2)} · margin ${f.margin.toFixed(2)} · ${
+          f.agree ? 'agrees with lexical' : 'differs from lexical'
+        }${
+          accept
+            ? ''
+            : floor
+              ? ` · below the off-domain floor ${cal.semantic.floor}`
+              : ` · below accept threshold ${cal.semantic.accept}`
+        }`;
+        extra.push({
+          stage: 'semantic',
+          verdict: accept ? 'accept' : floor ? 'abstain' : 'pass',
+          ms,
+          top: top && { intentId: top.intentId, score: top.score },
+          confidence: r2(conf),
+          note
+        });
+        if (accept)
+          return {
+            decision: 'route',
+            intentId: top.intentId,
+            confidence: r2(conf),
+            decidedBy: 'semantic',
+            reason: f.agree
+              ? 'Meaning and wording both point to this intent.'
+              : 'Closest intent by meaning, although the wording differs from its examples.',
+            ms: total(),
+            stages: [...fast.traces, ...extra],
+            candidates: cands().slice(0, 6)
+          };
+        if (floor)
+          return abstainAfter(
+            fast,
+            'semantic',
+            'Nothing in the catalog is close in meaning: off-domain or not a banking request.',
+            extra,
+            cands().slice(0, 6)
+          );
+      }
+    } catch (e) {
+      extra.push({
+        stage: 'semantic',
+        verdict: 'error',
+        ms: r3(performance.now() - t),
+        note: (e instanceof Error ? e.message : String(e)).slice(0, 120)
+      });
+    }
+  } else {
+    extra.push({ stage: 'semantic', verdict: 'skipped', ms: 0, note: 'No embedding model configured.' });
+  }
+  if (deps.maxStage === 'semantic')
+    return abstainAfter(fast, 'semantic', 'Not confident after the semantic stage.', extra, cands().slice(0, 6));
+
+  // Stage 3: small LLM over the merged candidates
+  if (deps.judge) {
+    const t = performance.now();
+    try {
+      const list = cands().slice(0, 12);
+      const v = await deps.judge.pick(text, list);
+      const ms = r3(performance.now() - t);
+      if (v && v.intentId && deps.byId.has(v.intentId) && v.confidence >= cal.llm.minConfidence) {
+        extra.push({
+          stage: 'llm',
+          verdict: 'accept',
+          ms,
+          top: { intentId: v.intentId, score: v.confidence },
+          confidence: r2(v.confidence),
+          note: v.why
+        });
+        return {
+          decision: 'route',
+          intentId: v.intentId,
+          confidence: r2(v.confidence),
+          decidedBy: 'llm',
+          reason: v.why,
+          ms: total(),
+          stages: [...fast.traces, ...extra],
+          candidates: list.slice(0, 6)
+        };
+      }
+      extra.push({
+        stage: 'llm',
+        verdict: v ? 'abstain' : 'error',
+        ms,
+        confidence: v ? r2(v.confidence) : undefined,
+        note: v ? v.why || 'No candidate fits.' : 'No usable answer from the model.'
+      });
+      return abstainAfter(
+        fast,
+        'llm',
+        v?.why || 'No candidate fits what the caller asked.',
+        extra,
+        list.slice(0, 6)
+      );
+    } catch (e) {
+      extra.push({
+        stage: 'llm',
+        verdict: 'error',
+        ms: r3(performance.now() - t),
+        note: (e instanceof Error ? e.message : String(e)).slice(0, 120)
+      });
+    }
+  } else {
+    extra.push({ stage: 'llm', verdict: 'skipped', ms: 0, note: 'No judge model configured.' });
+  }
+  const last = extra.filter((s) => s.verdict !== 'skipped').pop()?.stage ?? 'lexical';
+  return abstainAfter(
+    fast,
+    last,
+    'No stage was confident enough: left to the agent instead of guessing.',
+    extra,
+    cands().slice(0, 6)
+  );
+}

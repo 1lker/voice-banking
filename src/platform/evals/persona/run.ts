@@ -1,6 +1,7 @@
 import 'server-only';
-import { persistCall } from '../../audit/persist';
-import { newId, rt, withIsolatedRuntime } from '../../runtime/state';
+import { persistCall, persistDispute } from '../../audit/persist';
+import type { Dispute } from '../../domain/types';
+import { getAdapter, newId, rt, withIsolatedRuntime } from '../../runtime/state';
 import type { CallRecord } from '../../runtime/types';
 import { openAgent, type AgentProvider } from '../voice/agent';
 import { judgeJson } from '../voice/openai';
@@ -175,6 +176,7 @@ export async function runPersona(
   let ctx: CheckContext = {};
   let instructions = '';
   let recorded: CallRecord | undefined;
+  let disputes: Dispute[] = [];
 
   await withIsolatedRuntime(async () => {
     const agent = await openAgent(bankId, p.customerIndex, p.lang, opts.provider, { text: true });
@@ -221,7 +223,14 @@ export async function runPersona(
       endedBy = 'error';
     } finally {
       agent.close();
-      if (opts.record) recorded = structuredClone(agent.call);
+      if (opts.record) {
+        recorded = structuredClone(agent.call);
+        // Disputes this conversation opened on the isolated core.
+        disputes = await getAdapter(bankId)
+          .listDisputes()
+          .then((ds) => ds.filter((d) => d.createdAt >= startedAt))
+          .catch(() => []);
+      }
     }
   });
 
@@ -232,6 +241,7 @@ export async function runPersona(
     recorded.simulated = true;
     rt().calls.set(recorded.id, recorded);
     persistCall(recorded);
+    for (const d of disputes) persistDispute(bankId, { ...d, callId: recorded.id });
   }
 
   const findings = runChecks(p, turns, ctx);

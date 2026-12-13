@@ -1,6 +1,29 @@
 {
-  "fittedAt": "provisional",
-  "lexical": { "weights": [3.8, 3.0, 1.2, -2.7, 0, -2.7], "accept": 0.9 },
-  "semantic": { "weights": [0, 0, 0, 0, -5], "accept": 0.99, "floor": 0, "provisional": true },
-  "llm": { "minConfidence": 0.5 }
+  "fittedAt": "2026-12-13",
+  "lexical": {
+    "weights": [
+      3.321,
+      3.6243,
+      2.6417,
+      -2.9358,
+      0.1327,
+      -2.968
+    ],
+    "accept": 0.9
+  },
+  "semantic": {
+    "weights": [
+      0,
+      0,
+      0,
+      0,
+      -5
+    ],
+    "accept": 0.99,
+    "floor": 0,
+    "provisional": true
+  },
+  "llm": {
+    "minConfidence": 0.5
+  }
 }

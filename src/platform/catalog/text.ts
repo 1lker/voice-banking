@@ -38,7 +38,7 @@ const FILLERS = new Set(
  */
 export const STOPWORDS = new Set(
   (
-    'bir bu su o ve veya ile icin de da ki mi mu ne mi ben sen biz siz benim bana beni size sizi sizin bizim ' +
+    'bir biri birini birisi bunu sunu onu bunun onun her hic bazi burada orada bu su o ve veya ile icin de da ki mi mu ne mi ben sen biz siz benim bana beni size sizi sizin bizim ' +
     'evet hayir tamam peki olur oldu tabi tabii elbette yok var degil ' +
     'merhaba merhabalar selam selamlar alo gunaydin iyi gunler aksamlar gun kolay gelsin hosca kal gorusuruz ' +
     'tesekkur tesekkurler ederim ederiz sagol sagolun saol rica lutfen pardon affedersiniz kusura bakmayin ' +
@@ -97,30 +97,103 @@ function stemOnce(w: string): string | null {
   return null;
 }
 
-const stemCache = new Map<string, string>();
+/** English plural / gerund / past, cheap and symmetric. */
+function englishStrip(w: string) {
+  if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !/[iu]s$/.test(w))
+    return w.slice(0, -1);
+  return w;
+}
 
-/** Strip suffixes to a fixed point, then undo final-consonant softening (hesab→hesap, kağıd→kağıt). */
+/** Undo final-consonant softening (hesab→hesap, kağıd→kağıt) and a doubled final consonant (kaybett→kaybet). */
+function tidy(w: string) {
+  let x = w.replace(/b$/, 'p').replace(/d$/, 't').replace(/g$/, 'k');
+  if (x.length > 3 && x[x.length - 1] === x[x.length - 2]) x = x.slice(0, -1);
+  return x;
+}
+
+/** Rule-only stem: strip to a fixed point. Deterministic, but blind (kartım → kar via the past tense -tım). */
 export function stem(word: string): string {
-  const hit = stemCache.get(word);
-  if (hit) return hit;
-  let w = word;
-  if (/^[0-9]+$/.test(w)) return w;
-  // English plural / gerund / past, cheap and symmetric
-  if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
-  else if (w.length > 4 && w.endsWith('ies')) w = w.slice(0, -3) + 'y';
-  else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
-  else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') && !/[iu]s$/.test(w))
-    w = w.slice(0, -1);
+  if (/^[0-9]+$/.test(word)) return word;
+  let w = englishStrip(word);
   for (let i = 0; i < 6; i++) {
     const next = stemOnce(w);
     if (!next) break;
     w = next;
   }
-  w = w.replace(/b$/, 'p').replace(/d$/, 't').replace(/g$/, 'k');
-  // doubled final consonant left by stripping (kaybett → kaybet, hakk → hak)
-  if (w.length > 3 && w[w.length - 1] === w[w.length - 2]) w = w.slice(0, -1);
-  if (stemCache.size < 50_000) stemCache.set(word, w);
-  return w;
+  return tidy(w);
+}
+
+/** Forms reachable by stripping suffixes in any order, grouped by how many were stripped (kartımı → [kartım, kartı] → [kart, kar] …). */
+function strippings(word: string): string[][] {
+  const seen = new Set<string>([word]);
+  const layers: string[][] = [];
+  const en = englishStrip(word);
+  let frontier = [word];
+  for (let depth = 0; depth < 6 && frontier.length; depth++) {
+    const next = new Set<string>();
+    if (depth === 0 && en !== word) next.add(en);
+    for (const w of frontier)
+      for (const [re, min] of TR_SUFFIXES) {
+        const m = re.exec(w);
+        if (!m) continue;
+        const rest = w.slice(0, m.index);
+        if (rest.length < min || !VOWEL.test(rest) || seen.has(rest)) continue;
+        next.add(rest);
+      }
+    for (const w of next) seen.add(w);
+    frontier = [...next];
+    if (frontier.length) layers.push([...new Set(frontier.flatMap((w) => [w, tidy(w)]))]);
+  }
+  return layers;
+}
+
+export type Stemmer = (word: string) => string;
+
+/**
+ * Lexicon-guided stemmer. Suffix stripping alone is ambiguous in Turkish
+ * (kart-ım "my card" vs git-tim "I went"), so a word is reduced to the nearest
+ * stripping that is a word the catalog actually uses, and so on down to a base
+ * form; only a base form (or a word the catalog has never seen) goes through
+ * the blind rule stem. Index and query share the stemmer, so both sides land
+ * on the same form.
+ */
+export function makeStemmer(vocabulary: Iterable<string>): Stemmer {
+  const lexicon = new Set<string>();
+  for (const w of vocabulary) if (w.length >= 3 && !/^[0-9]+$/.test(w)) lexicon.add(w);
+  const baseStems = new Set<string>();
+  const cache = new Map<string, string>();
+  const nearest = (layers: string[][], set: Set<string>) => {
+    for (const layer of layers) {
+      let best: string | null = null;
+      for (const c of layer)
+        if (c.length >= 3 && set.has(c) && (!best || c.length > best.length)) best = c;
+      if (best) return best;
+    }
+    return null;
+  };
+  const canon = (word: string): string => {
+    const hit = cache.get(word);
+    if (hit) return hit;
+    let out: string;
+    if (/^[0-9]+$/.test(word) || word.length < 3) out = word;
+    else {
+      const layers = strippings(word);
+      const shorter = nearest(layers, lexicon);
+      if (shorter && shorter.length < word.length) out = canon(shorter);
+      else if (lexicon.has(word)) {
+        out = stem(word);
+        baseStems.add(out);
+      } else out = nearest([[tidy(word)], ...layers], baseStems) ?? stem(word);
+    }
+    if (cache.size < 50_000) cache.set(word, out);
+    return out;
+  };
+  // Resolve the catalog's own words first (shortest first) so every base stem is known before a query arrives.
+  for (const w of [...lexicon].sort((a, b) => a.length - b.length)) canon(w);
+  return canon;
 }
 
 export interface Token {
@@ -129,15 +202,16 @@ export interface Token {
   stop: boolean;
 }
 
-/** Normalised content tokens, fillers dropped, each with its stem and a stop-word flag. */
-export function tokenize(text: string): Token[] {
-  const out: Token[] = [];
-  for (const raw of normalize(text).split(' ')) {
-    if (!raw || FILLERS.has(raw)) continue;
-    if (raw.length === 1 && !/[0-9]/.test(raw)) continue;
-    out.push({ raw, stem: stem(raw), stop: STOPWORDS.has(raw) });
-  }
-  return out;
+/** Normalised words of a text, fillers and single letters dropped. */
+export function words(text: string): string[] {
+  return normalize(text)
+    .split(' ')
+    .filter((raw) => raw && !FILLERS.has(raw) && (raw.length > 1 || /[0-9]/.test(raw)));
+}
+
+/** Content tokens, each with its stem and a stop-word flag. */
+export function tokenize(text: string, stemmer: Stemmer = stem): Token[] {
+  return words(text).map((raw) => ({ raw, stem: stemmer(raw), stop: STOPWORDS.has(raw) }));
 }
 
 /** Damerau-Levenshtein distance with an early exit once it exceeds `max`. */

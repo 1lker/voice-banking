@@ -85,7 +85,10 @@ async function candidates(method: string, prefer: RegExp[], fallback: string[]) 
   const out: string[] = [];
   for (const re of prefer) {
     const hits = all.filter((n) => re.test(n));
-    out.push(...hits.filter((n) => !/preview|exp/.test(n)), ...hits.filter((n) => /preview|exp/.test(n)));
+    out.push(
+      ...hits.filter((n) => !/preview|exp/.test(n)),
+      ...hits.filter((n) => /preview|exp/.test(n))
+    );
   }
   return [...new Set([...out, ...fallback])];
 }
@@ -131,7 +134,11 @@ export async function embedBatch(texts: string[], timeoutMs: number): Promise<Fl
     'embedModel',
     process.env.ROUTER_EMBED_MODEL,
     () =>
-      candidates('embedContent', [/^gemini-embedding-[\d.]+/, /embedding/], ['gemini-embedding-001']),
+      candidates(
+        'embedContent',
+        [/^gemini-embedding-[\d.]+/, /embedding/],
+        ['gemini-embedding-001']
+      ),
     async (model) => {
       const req = (taskType: boolean) => ({
         requests: texts.map((t) => ({
@@ -188,7 +195,9 @@ export async function judgeJson(system: string, user: string, timeoutMs: number)
         noThink.add(model);
         j = await call(`models/${model}:generateContent`, req(false), timeoutMs);
       }
-      const text = ((j.candidates?.[0]?.content?.parts ?? []) as { text?: string; thought?: boolean }[])
+      const text = (
+        (j.candidates?.[0]?.content?.parts ?? []) as { text?: string; thought?: boolean }[]
+      )
         .filter((p) => !p.thought)
         .map((p) => p.text ?? '')
         .join('');

@@ -1,5 +1,13 @@
 import { allIntents, type IntentCatalog } from './schema';
-import { editDistance, normalize, tokenize, type Token } from './text';
+import {
+  editDistance,
+  makeStemmer,
+  normalize,
+  tokenize,
+  words,
+  type Stemmer,
+  type Token
+} from './text';
 
 export { normalize };
 
@@ -40,6 +48,8 @@ export interface RouterIndex {
   /** stem → trigram neighbours, for fuzzy lookup. */
   vocab: string[];
   gramIndex: Map<string, number[]>;
+  /** Stemmer guided by this catalog's own vocabulary. */
+  stem: Stemmer;
   size: number;
 }
 
@@ -87,21 +97,24 @@ export function buildIndex(
 ): RouterIndex {
   const intents = allIntents(catalog);
   const intentIds = intents.map((i) => i.id);
+  const textsOf = (it: (typeof intents)[number]) =>
+    [
+      it.label.tr ?? '',
+      it.label.en ?? '',
+      ...it.examples.filter((e, i) => !opts?.holdOut?.(it.id, e, i))
+    ].filter(Boolean);
+  const stemmer = makeStemmer(intents.flatMap((it) => textsOf(it).flatMap(words)));
   const docs: Doc[] = [];
   const docTerms: Map<string, number>[] = [];
   const intentTerms: Set<string>[] = [];
   const df = new Map<string, number>();
 
   intents.forEach((it, ii) => {
-    const texts = [
-      it.label.tr ?? '',
-      it.label.en ?? '',
-      ...it.examples.filter((e, i) => !opts?.holdOut?.(it.id, e, i))
-    ].filter(Boolean);
+    const texts = textsOf(it);
     const whole = new Map<string, number>();
     const stems = new Set<string>();
     texts.forEach((txt, ex) => {
-      const toks = tokenize(txt);
+      const toks = tokenize(txt, stemmer);
       const f = termsOf(toks);
       if (!f.size) return;
       docs.push({ intent: ii, ex });
@@ -156,6 +169,7 @@ export function buildIndex(
     intentTerms,
     vocab,
     gramIndex,
+    stem: stemmer,
     size: intents.length
   };
 }
@@ -187,8 +201,8 @@ function fuzzyStem(index: RouterIndex, s: string): string | null {
 function splitRunTogether(index: RouterIndex, raw: string): Token[] | null {
   if (raw.length < 8) return null;
   for (let i = 3; i <= raw.length - 3; i++) {
-    const [a] = tokenize(raw.slice(0, i));
-    const [b] = tokenize(raw.slice(i));
+    const [a] = tokenize(raw.slice(0, i), index.stem);
+    const [b] = tokenize(raw.slice(i), index.stem);
     if (!a || !b || a.stop || b.stop) continue;
     if (a.stem.length >= 3 && b.stem.length >= 4 && index.idf.has(a.stem) && index.idf.has(b.stem))
       return [a, b];
@@ -201,7 +215,7 @@ export function lexicalRoute(index: RouterIndex, text: string, k = 5): LexResult
   const unknown: string[] = [];
   const discount = new Map<string, number>();
   const tokens: Token[] = [];
-  for (const t of tokenize(text)) {
+  for (const t of tokenize(text, index.stem)) {
     if (t.stop || index.idf.has(t.stem)) {
       tokens.push(t);
       continue;

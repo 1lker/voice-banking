@@ -31,6 +31,8 @@ export interface StageTrace {
   ms: number;
   top?: { intentId: string; score: number };
   confidence?: number;
+  /** Raw signals behind the confidence (what the calibration is fitted on). */
+  features?: Record<string, number>;
   note: string;
 }
 export interface Candidate {
@@ -156,6 +158,7 @@ export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
     ms,
     top: top && { intentId: top.intentId, score: top.score },
     confidence: r2(confidence),
+    features: { ...features },
     note: `${bits.join(' · ')}${accept ? '' : ` · below accept threshold ${cal.lexical.accept}`}`
   };
   const gate: StageTrace = { stage: 'gate', verdict: 'pass', ms: 0, note: 'Has content words.' };
@@ -278,6 +281,7 @@ export async function routeCascade(deps: CascadeDeps, text: string): Promise<Rou
           ms,
           top: top && { intentId: top.intentId, score: top.score },
           confidence: r2(conf),
+          features: { ...f },
           note
         });
         if (accept)
@@ -311,10 +315,21 @@ export async function routeCascade(deps: CascadeDeps, text: string): Promise<Rou
       });
     }
   } else {
-    extra.push({ stage: 'semantic', verdict: 'skipped', ms: 0, note: 'No embedding model configured.' });
+    extra.push({
+      stage: 'semantic',
+      verdict: 'skipped',
+      ms: 0,
+      note: 'No embedding model configured.'
+    });
   }
   if (deps.maxStage === 'semantic')
-    return abstainAfter(fast, 'semantic', 'Not confident after the semantic stage.', extra, cands().slice(0, 6));
+    return abstainAfter(
+      fast,
+      'semantic',
+      'Not confident after the semantic stage.',
+      extra,
+      cands().slice(0, 6)
+    );
 
   // Stage 3: small LLM over the merged candidates
   if (deps.judge) {

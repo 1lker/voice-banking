@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import { useCallback, useEffect, useState } from 'react';
 import { IntentDetail } from './intent-detail';
+import { RouterPanel } from './router-panel';
 
 type Status = 'live' | 'shadow' | 'off';
 type L = { tr?: string; en?: string };
@@ -40,21 +41,11 @@ interface Data {
   size: number;
   rows: Row[];
 }
-interface Hit {
-  id: string;
-  score: number;
-  label: L;
-  status: Status;
-  capability: string;
-}
-
 const STATUS_STYLE: Record<Status, string> = {
   live: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
   shadow: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
   off: 'bg-muted text-muted-foreground'
 };
-/** Same threshold the policy gate uses (INTENT_GATE_MIN_SCORE). */
-const CONFIDENT = 0.35;
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const RISK_DOT: Record<string, string> = {
@@ -72,8 +63,7 @@ export function CatalogView() {
   const [domain, setDomain] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(0);
-  const [probe, setProbe] = useState('');
-  const [hits, setHits] = useState<{ ms: number; hits: Hit[]; text: string } | null>(null);
+  const [tryText, setTryText] = useState<{ text: string; n: number } | null>(null);
 
   const load = useCallback(async () => {
     if (!bankId) return;
@@ -97,26 +87,6 @@ export function CatalogView() {
     });
     void load();
   };
-  const [routing, setRouting] = useState(false);
-  const [routeErr, setRouteErr] = useState<string | null>(null);
-  const tryRoute = async () => {
-    if (!probe.trim() || routing) return;
-    setRouting(true);
-    setRouteErr(null);
-    try {
-      const r = await fetch('/api/catalog/route-test', {
-        method: 'POST',
-        body: JSON.stringify({ bankId, text: probe })
-      });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      setHits({ ...(await r.json()), text: probe });
-    } catch (e) {
-      setRouteErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setRouting(false);
-    }
-  };
-
   const st = data?.stats;
   const pages = data ? Math.ceil(data.total / data.size) : 0;
   const lbl = (l: L) => l[lang] ?? l.en ?? l.tr ?? '';
@@ -129,14 +99,16 @@ export function CatalogView() {
           { t: 'Live', v: st?.live ?? '…', d: 'agent resolves end to end' },
           { t: 'Shadow', v: st?.shadow ?? '…', d: 'agent drafts, human handles' },
           {
-            t: 'Routing accuracy',
+            t: 'In-catalog recall',
             v: st ? pct(st.routing.top1) : '…',
-            d: st ? `top-3 ${pct(st.routing.top3)} · held-out examples` : ''
+            d: st
+              ? `top-3 ${pct(st.routing.top3)} · the catalog’s own held-out examples, an upper bound; real numbers are in the eval below`
+              : ''
           },
           {
-            t: 'Router latency',
-            v: st ? `${st.routing.avgQueryMs.toFixed(1)} ms` : '…',
-            d: 'per utterance, no LLM call'
+            t: 'Fast-path latency',
+            v: st ? `${st.routing.avgQueryMs.toFixed(2)} ms` : '…',
+            d: 'lexical stage, in-process; slower stages only for the uncertain tail'
           }
         ].map((k) => (
           <Card key={k.t}>
@@ -149,78 +121,7 @@ export function CatalogView() {
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className='text-base'>Try the router</CardTitle>
-          <CardDescription>
-            Every caller utterance is routed against the whole catalog on the server, in parallel
-            with the voice model. The agent only loads the tool the intent needs, and the policy
-            engine refuses to run an intent that is not live yet.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className='flex flex-col gap-3'>
-          <div className='flex gap-2'>
-            <Input
-              value={probe}
-              onChange={(e) => setProbe(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && tryRoute()}
-              placeholder={
-                lang === 'tr'
-                  ? 'ör. kredi kartımın yıllık ücretini iade eder misiniz'
-                  : 'e.g. can you waive my card annual fee'
-              }
-            />
-            <Button onClick={tryRoute} disabled={routing || !probe.trim()}>
-              {routing ? (
-                <Icons.spinner className='size-4 animate-spin' />
-              ) : (
-                <Icons.route className='size-4' />
-              )}{' '}
-              Route
-            </Button>
-          </div>
-          {routeErr && <p className='text-destructive text-sm'>Routing failed: {routeErr}</p>}
-          {hits && (
-            <div className='flex flex-col gap-1 text-sm'>
-              <span className='text-muted-foreground text-xs'>
-                “{hits.text}” · routed in {hits.ms} ms on the server
-              </span>
-              {(hits.hits[0]?.score ?? 0) < CONFIDENT ? (
-                <div className='rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs'>
-                  <span className='font-semibold'>No confident match</span> (best{' '}
-                  {(hits.hits[0]?.score ?? 0).toFixed(2)} &lt; {CONFIDENT}). The catalog does not
-                  decide here: the voice agent handles it from its instructions, or hands off to a
-                  human. Low-score candidates below are shown for transparency only.
-                </div>
-              ) : (
-                <div className='rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs'>
-                  <span className='font-semibold'>Confident match</span> (≥ {CONFIDENT}): the
-                  go-live gate applies this intent’s status.
-                </div>
-              )}
-              {hits.hits.map((h, i) => (
-                <button
-                  type='button'
-                  key={h.id}
-                  onClick={() => setOpenId(h.id)}
-                  className={cn(
-                    'hover:bg-muted/50 flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2',
-                    i === 0 && h.score >= CONFIDENT && 'border-[#2EC4B6]'
-                  )}
-                >
-                  <span className='w-12 tabular-nums text-xs'>{h.score.toFixed(2)}</span>
-                  <span className='flex-1'>{lbl(h.label)}</span>
-                  <code className='text-muted-foreground text-[11px]'>{h.id}</code>
-                  <Badge variant='outline'>{h.capability}</Badge>
-                  <span className={cn('rounded px-2 py-0.5 text-xs', STATUS_STYLE[h.status])}>
-                    {h.status}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <RouterPanel bankId={bankId} lang={lang} onOpenIntent={setOpenId} request={tryText} />
 
       <Card>
         <CardHeader className='gap-3'>
@@ -376,7 +277,7 @@ export function CatalogView() {
         onClose={() => setOpenId(null)}
         onTry={(text) => {
           setOpenId(null);
-          setProbe(text);
+          setTryText({ text, n: Date.now() });
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onStatus={(id, st) => void setIntent(id, st).then(() => setVer((v) => v + 1))}

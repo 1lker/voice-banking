@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:worker": "bun build src/features/research/api/heavy.worker.ts --target=node --conditions=react-server --outfile=heavy-worker.mjs",
     "start": "next start",
     "cleanup": "node scripts/cleanup.js",
     "typecheck": "tsc --noEmit",

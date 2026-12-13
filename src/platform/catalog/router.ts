@@ -293,7 +293,14 @@ export function query(
  * and says little about real callers; the out-of-distribution eval
  * (eval/run.ts) is the one to quote.
  */
+const accuracyMemo = new WeakMap<IntentCatalog, ReturnType<typeof computeRoutingAccuracy>>();
 export function routingAccuracy(catalog: IntentCatalog) {
+  let r = accuracyMemo.get(catalog);
+  if (!r) accuracyMemo.set(catalog, (r = computeRoutingAccuracy(catalog)));
+  return r;
+}
+
+function computeRoutingAccuracy(catalog: IntentCatalog) {
   const intents = allIntents(catalog).filter((i) => i.examples.length >= 2);
   const held = new Map(intents.map((i) => [i.id, i.examples.length - 1]));
   const index = buildIndex(catalog, { holdOut: (id, _e, i) => held.get(id) === i });
@@ -317,4 +324,18 @@ export function routingAccuracy(catalog: IntentCatalog) {
     avgQueryMs: intents.length ? ms / intents.length : 0,
     perIntent
   };
+}
+
+const accCache = new Map<
+  string,
+  { at: number; catalog: IntentCatalog; v: ReturnType<typeof routingAccuracy> }
+>();
+
+/** Per bank and catalog; routingAccuracy itself is memoized per catalog object, so expiry is cheap. */
+export function cachedRoutingAccuracy(bankId: string, catalog: IntentCatalog) {
+  const hit = accCache.get(bankId);
+  if (hit && hit.catalog === catalog && Date.now() - hit.at < 60_000) return hit.v;
+  const v = routingAccuracy(catalog);
+  accCache.set(bankId, { at: Date.now(), catalog, v });
+  return v;
 }

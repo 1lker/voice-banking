@@ -1,10 +1,11 @@
 import 'server-only';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { ACTIONS } from '@/platform/actions/registry';
 import { GUARDS, guardConfig, type TextIn } from '@/platform/guards';
 import { buildInstructions, buildTools } from '@/platform/agent/build';
-import { getCatalog } from '@/platform/catalog/loader';
+import { getCatalog, registerCatalog } from '@/platform/catalog/loader';
 import { routingAccuracy } from '@/platform/catalog/router';
 import { allIntents } from '@/platform/catalog/schema';
 import { SCENARIOS } from '@/platform/evals/suite';
@@ -13,6 +14,7 @@ import { startCall } from '@/platform/runtime/calls';
 import { handleToolCall } from '@/platform/runtime/orchestrator';
 import {
   getAdapter,
+  registerBank,
   registeredBanks,
   rt,
   setActiveBank,
@@ -359,15 +361,17 @@ function trafficFacts(): LiveFacts['traffic'] {
   };
 }
 
-type Heavy = Pick<LiveFacts, 'suite' | 'toolPath' | 'shadow' | 'guardBench' | 'catalogs'>;
+export type Heavy = Pick<LiveFacts, 'suite' | 'toolPath' | 'shadow' | 'guardBench' | 'catalogs'>;
 
 /**
  * The expensive part (every scenario on every bank, shadow replay, routing
  * accuracy, benchmarks) only changes when the code or a bank pack changes. It is
  * computed once per deploy and again only when the loaded bank packs or the
- * Studio report change, so it never competes with live calls for the event loop.
+ * Studio report change. It is ~30 s of CPU, so in production it runs on a worker
+ * thread (heavy.worker.ts): on the main thread it froze every page and API call
+ * for that long after each deploy.
  */
-async function computeHeavy(): Promise<Heavy> {
+export async function computeHeavy(): Promise<Heavy> {
   const timed = async <T>(name: string, p: Promise<T>) => {
     const t = performance.now();
     const v = await p;
@@ -397,11 +401,62 @@ function heavyKey() {
   ]);
 }
 
+/** The in-memory state computeHeavy reads besides the bank pack files: the Studio pack, its report and whether it is deployed. */
+export interface HeavyInput {
+  pack: BankPack | null;
+  engine: string | null;
+  report: EvalReport | null;
+  deployed: boolean;
+}
+
+function heavyInput(): HeavyInput {
+  const s = studio();
+  return {
+    pack: s.pack,
+    engine: s.engine,
+    report: s.report,
+    deployed: !!s.pack && registeredBanks().has(s.pack.config.id)
+  };
+}
+
+/** Rebuilds that state inside the worker, the same way the Studio's deploy() registers a pack. */
+export function applyHeavyInput(input: HeavyInput) {
+  const s = studio();
+  s.pack = input.pack;
+  s.engine = input.engine;
+  s.report = input.report;
+  if (input.deployed && input.pack) {
+    const pack = input.pack;
+    registerBank({ config: pack.config, makeAdapter: adapterFactory(pack), yaml: pack.yaml });
+    if (pack.studio.catalog) registerCatalog(pack.config.id, pack.studio.catalog);
+  }
+}
+
+function computeHeavyOffThread(): Promise<Heavy> {
+  // heavy-worker.mjs is bundled by `bun run build:worker` (Dockerfile). Without it
+  // (`next dev`, vitest, a plain local build) the work stays in-process.
+  const file = path.join(/* turbopackIgnore: true */ ROOT(), 'heavy-worker.mjs');
+  if (process.env.VITEST || !fs.existsSync(file)) return computeHeavy();
+  return new Promise<Heavy>((resolve, reject) => {
+    const w = new Worker(file, { workerData: heavyInput() });
+    w.once('message', (m: { value?: Heavy; error?: string }) => {
+      if (m.value) resolve(m.value);
+      else reject(new Error(m.error ?? 'heavy worker failed'));
+      void w.terminate();
+    });
+    w.once('error', reject);
+    w.once('exit', (code) => reject(new Error(`heavy worker exited with ${code}`)));
+  }).catch((e) => {
+    console.error('[research] worker failed, computing on the main thread:', e);
+    return computeHeavy();
+  });
+}
+
 let heavy: { key: string; value: Heavy } | null = null;
 let inflight: { key: string; p: Promise<Heavy> } | null = null;
 function refreshHeavy(key: string) {
   if (inflight?.key === key) return inflight.p;
-  const p = computeHeavy()
+  const p = computeHeavyOffThread()
     .then((value) => {
       heavy = { key, value };
       return value;

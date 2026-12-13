@@ -151,7 +151,9 @@ export function Topology({ code, live }: { code: CodebaseFacts; live?: LiveFacts
             calls, audit log, exceptions
           </text>
           <text x={12} y={58} className='fill-muted-foreground text-[10.5px]'>
-            (in-memory in this demo)
+            {code.env.includes('DATABASE_URL')
+              ? 'when DATABASE_URL is set'
+              : '(in-memory in this demo)'}
           </text>
         </g>
         <g transform='translate(560,300)'>

@@ -386,6 +386,23 @@ export function getCodebaseFacts(): CodebaseFacts {
     area('config', 'Bank packs (YAML)', 'config', bankYaml),
     area('ui', 'Console UI + API routes', 'ui', [...walk('src/features'), ...walk('src/app')])
   ];
+  // Any platform module added later still counts, under "Other platform".
+  const counted = new Set([
+    ...sub('agent'),
+    ...sub('policy'),
+    ...sub('actions'),
+    ...sub('runtime'),
+    ...sub('voice'),
+    ...walk(`${P}/adapters`),
+    ...sub('domain'),
+    ...sub('config'),
+    ...sub('studio'),
+    ...sub('evals'),
+    ...sub('ops')
+  ]);
+  const other = walk(P).filter((f) => !counted.has(f));
+  if (other.length)
+    areas.splice(9, 0, area('other', 'Other platform (audit, catalog, …)', 'shared', other));
 
   const testFiles = walk('evals').filter((f) => f.endsWith('.test.ts'));
   const cases = testFiles.reduce((n, f) => n + (read(f).match(/^\s*it\(/gm)?.length ?? 0), 0);
@@ -405,6 +422,7 @@ export function getCodebaseFacts(): CodebaseFacts {
       .split('\n')
       .map((l) => l.match(/^([A-Z][A-Z0-9_]+)=/)?.[1])
       .filter((x): x is string => !!x);
+    env = [...new Set(env)];
   } catch {}
 
   let commit: string | null = process.env.GIT_SHA ?? process.env.COMMIT_SHA ?? null;

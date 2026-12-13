@@ -45,6 +45,7 @@ export interface ElevenVoice {
   descriptive?: string;
   preview_url?: string;
   cloned_by_count?: number;
+  live_moderation_enabled?: boolean;
 }
 
 /** Native-language voices from the public library, most used first. */
@@ -53,11 +54,13 @@ export async function sharedVoices(lang: 'tr' | 'en', gender?: string): Promise<
     language: lang,
     page_size: '20',
     sort: 'cloned_by_count',
-    use_cases: 'conversational'
+    use_cases: 'conversational',
+    // Live-moderated voices are refused for agents.
+    include_live_moderated: 'false'
   });
   if (gender) q.set('gender', gender);
   const d = await el<{ voices: ElevenVoice[] }>(`/v1/shared-voices?${q}`);
-  return d.voices ?? [];
+  return (d.voices ?? []).filter((v) => !v.live_moderation_enabled);
 }
 
 const g = globalThis as unknown as {

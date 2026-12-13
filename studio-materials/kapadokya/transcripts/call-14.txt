@@ -1,0 +1,21 @@
+# call_id: KK-2026-11-014
+# date: 2026-11-16
+# language: tr
+# customer_id: K-100231
+# outcome.intent: fee_explain
+# outcome.decision: deny
+# outcome.fee_code: EFT_UCRETI
+# outcome.note: 11,50 TL EFT ücreti (EFT_UCRETI) açıklandı; iade edilemeyen ücret olduğu için iade talebi reddedildi, FAST alternatifi anlatıldı.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Onur, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 22 Haziran 1990, 3108.
+TEMSILCI: Teşekkürler Elif Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: Geçen hafta bir EFT yapmıştım, sigortaya. Hesabımdan bir de on bir buçuk lira masraf kesilmiş. Bunu iade edebilir misiniz? Küçük bir şey ama yine de...
+TEMSILCI: Bakıyorum... 12 Kasım'da yaptığınız EFT için on bir lira elli kuruş EFT ücreti tahsil edilmiş. Bu ücret, başka bir bankaya EFT ile yapılan gönderimler için tarifemizde yer alıyor.
+MUSTERI: Hı hı. İade?
+TEMSILCI: Elif Hanım, maalesef EFT ücreti iade edilebilen ücretler arasında değil, bu konuda yetkim bulunmuyor. Ama size şunu söyleyebilirim: aynı gönderimi FAST ile yapsaydınız, 50.000 liraya kadar tamamen ücretsiz ve anında olurdu.
+MUSTERI: Ya, o zaman niye EFT'ye düşmüş benim işlemim?
+TEMSILCI: Uygulamada transfer ekranında kanal seçimi var; işlem saat 17:41'de ve FAST seçilmeden girildiği için EFT olarak işlenmiş. Bundan sonra "FAST ile gönder" seçeneğini işaretlerseniz ücret çıkmaz.
+MUSTERI: Tamam, anladım. Bir dahakine dikkat ederim.
+TEMSILCI: Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Yok, teşekkürler.

@@ -1,0 +1,169 @@
+import 'server-only';
+import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
+import type { BankConfig } from '../config/schema';
+import {
+  emit,
+  getBank,
+  registerBank,
+  registeredBanks,
+  rt,
+  setActiveBank,
+  unregisterBank
+} from '../runtime/state';
+import { llmAvailable } from './compile';
+import { evaluatePack } from './evaluate';
+import { loadMaterials } from './materials';
+import type { BankPack, EvalReport, IntentKey, Materials, RolloutMode, StudioState } from './types';
+
+interface Store {
+  materials: Materials;
+  pack: BankPack | null;
+  engine: string | null;
+  report: EvalReport | null;
+  /** Intents the operator put in shadow (enabled=false but observed). */
+  shadow: Set<string>;
+}
+
+const g = globalThis as unknown as { __vbStudio?: Store };
+
+export function studio(): Store {
+  return (g.__vbStudio ??= {
+    materials: loadMaterials(),
+    pack: null,
+    engine: null,
+    report: null,
+    shadow: new Set()
+  });
+}
+
+export function adapterFactory(pack: BankPack) {
+  return () => new MappedCoreAdapter(pack.studio.adapterMapping, pack.config.currency);
+}
+
+function liveBank(): BankConfig | null {
+  const s = studio();
+  return s.pack ? (rt().banks.find((b) => b.id === s.pack!.config.id) ?? null) : null;
+}
+
+export function rolloutOf(): Record<string, RolloutMode> {
+  const s = studio();
+  const bank = liveBank();
+  if (!s.pack || !bank) return {};
+  return Object.fromEntries(
+    s.pack.studio.intents.map((i) => [
+      i.key,
+      bank.actions[i.key]?.enabled ? 'live' : s.shadow.has(i.key) ? 'shadow' : 'off'
+    ])
+  );
+}
+
+export function studioState(): StudioState {
+  const s = studio();
+  const { transcripts, procedures, apiSpec: _a, sandbox: _s, ...rest } = s.materials;
+  const deployed = !!liveBank();
+  return {
+    materials: { ...rest, transcripts: transcripts.length, procedures: procedures.length },
+    llmAvailable: llmAvailable(),
+    pack: s.pack,
+    compileEngine: s.engine,
+    report: s.report,
+    deployed,
+    rollout: rolloutOf(),
+    callLink:
+      deployed && s.pack
+        ? `/call?bank=${s.pack.config.id}&lang=${s.pack.config.defaultLanguage}`
+        : null
+  };
+}
+
+export function setPack(pack: BankPack, engine: string) {
+  const s = studio();
+  s.pack = pack;
+  s.engine = engine;
+  s.report = null;
+}
+
+export async function runEvaluation() {
+  const s = studio();
+  if (!s.pack) throw new Error('Compile a bank pack first');
+  s.report = await evaluatePack(s.pack, s.materials, adapterFactory(s.pack));
+  return s.report;
+}
+
+/**
+ * Deploy: register the pack in the running platform. Every intent starts in
+ * shadow (humans handle, agent is scored); human handoff is always live.
+ */
+export function deploy() {
+  const s = studio();
+  if (!s.pack) throw new Error('Compile a bank pack first');
+  const live = structuredClone(s.pack.config);
+  s.shadow = new Set();
+  for (const i of s.pack.studio.intents) {
+    const on = i.key === 'human_handoff';
+    live.actions[i.key] = { enabled: on };
+    if (!on) s.shadow.add(i.key);
+  }
+  registerBank(
+    { config: s.pack.config, makeAdapter: adapterFactory(s.pack), yaml: s.pack.yaml },
+    live
+  );
+  setActiveBank(live.id);
+  return { ok: true, bankId: live.id, callLink: studioState().callLink };
+}
+
+export function setRollout(intent: IntentKey, mode: RolloutMode) {
+  const s = studio();
+  const bank = liveBank();
+  if (!bank) throw new Error('Deploy the bank first');
+  if (intent === 'human_handoff') return rolloutOf();
+  bank.actions[intent] = { enabled: mode === 'live' };
+  if (mode === 'shadow') s.shadow.add(intent);
+  else s.shadow.delete(intent);
+  emit({
+    bankId: bank.id,
+    type: 'bank.updated',
+    layer: 'agent',
+    data: { key: intent, enabled: mode === 'live', mode }
+  });
+  return rolloutOf();
+}
+
+export function resetStudio() {
+  const s = studio();
+  if (s.pack && registeredBanks().has(s.pack.config.id)) unregisterBank(s.pack.config.id);
+  g.__vbStudio = undefined;
+  studio();
+}
+
+/** Pipeline status for any bank, used by the pipeline nav and other pages. */
+export function pipelineStatus(bankId: string) {
+  const s = studio();
+  const bank = getBank(bankId);
+  const isStudio = s.pack?.config.id === bankId && registeredBanks().has(bankId);
+  const live = Object.fromEntries(
+    Object.keys(bank.actions).map((k) => [k, !!bank.actions[k]?.enabled])
+  );
+  if (!isStudio)
+    return {
+      bankId,
+      source: 'shipped' as const,
+      sources: true,
+      compiled: true,
+      evals: null,
+      shadow: null,
+      live
+    };
+  return {
+    bankId,
+    source: 'studio' as const,
+    sources: true,
+    compiled: true,
+    evals: s.report ? s.report.suite : null,
+    shadow: s.report
+      ? Object.fromEntries(s.report.intents.map((i) => [i.key, i.shadow.policyAgreement]))
+      : null,
+    live,
+    rollout: rolloutOf()
+  };
+}

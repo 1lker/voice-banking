@@ -1,0 +1,20 @@
+# call_id: KK-2026-11-003
+# date: 2026-11-27
+# language: en
+# customer_id: K-100820
+# outcome.intent: card_freeze
+# outcome.decision: confirm
+# outcome.note: Customer unsure where card is; Visa credit card (7319) temporarily frozen with confirmation, no replacement ordered.
+
+AGENT: Kapadokya Participation Bank, this is Emre speaking. This call is recorded, and your personal data is processed under the Turkish data protection law, KVKK. For verification, may I have your date of birth and the last four digits of your card?
+CUSTOMER: Sure, it's the 2nd of February 1986, and the card ends in 7319.
+AGENT: Thank you, Mr. Whitfield, you're verified. How can I help?
+CUSTOMER: So, uh, I think I left my credit card somewhere, maybe at a restaurant in Karaköy last night. I'm not sure it's lost, I just... I don't want anyone using it.
+AGENT: I understand. If there's a chance you'll find it, I can freeze the card temporarily instead of cancelling it. You can unfreeze it any time from the mobile app.
+CUSTOMER: Yes, that sounds better. I'll call the restaurant first.
+AGENT: Just to confirm: I'm placing a temporary freeze on your Visa credit card ending 7319. Purchases and cash withdrawals will be declined until you unfreeze it. Do you confirm?
+CUSTOMER: Yes, I confirm.
+AGENT: Done, the card is now frozen. No transactions since your last purchase on the 20th, so nothing unusual. If it turns out to be lost, call us and we'll cancel it and send a replacement automatically.
+CUSTOMER: Perfect. Thanks, that's a relief.
+AGENT: You're welcome. Is there anything else I can help you with today?
+CUSTOMER: No, that's all, thank you.

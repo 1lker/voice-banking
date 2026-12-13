@@ -1,0 +1,18 @@
+# call_id: KK-2026-11-017
+# date: 2026-11-17
+# language: tr
+# customer_id: K-100755
+# outcome.intent: human_handoff
+# outcome.decision: escalate
+# outcome.note: HASSAS_MUSTERI risk kodlu müşteri; talep (emekli maaşı ve otomatik ödeme sorusu) yanıtlanmadan Hassas Müşteri masasına aktarıldı.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Ayşe, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: Kızım... şey, 3 Mayıs 1948. Kart numarası... dur bakayım gözlüğüm nerde... 4402.
+TEMSILCI: Acele etmeyin Fatma Hanım, teşekkür ederim, doğrulama tamamlandı. Size nasıl yardımcı olabilirim?
+MUSTERI: Maaşım yattı mı, onu soracaktım. Bir de oğlum telefonda bir şey söyledi, elektrik faturasını otomatik ödemeye bağlayalım dedi, ben anlamadım.
+TEMSILCI: Anladım Fatma Hanım. Bu konularda size en iyi şekilde, acele etmeden yardımcı olabilmesi için sizi özel ekibimizdeki bir arkadaşıma aktarmak istiyorum. Olur mu?
+MUSTERI: Olur kızım, olur. Yeter ki biri anlatsın bana.
+TEMSILCI: Tabii. Arkadaşım maaşınızı ve fatura talimatını sizinle tek tek konuşacak. Hiçbir şifre ya da kod sormayacağız, bunu da bilmenizi isterim.
+MUSTERI: Tamam, iyi. Bekliyorum.
+TEMSILCI: Sizi Hassas Müşteri masasına aktarıyorum, notlarınızı ilettim. Lütfen hatta kalın Fatma Hanım.
+MUSTERI: Sağ ol kızım.

@@ -1,0 +1,19 @@
+# call_id: KK-2026-11-016
+# date: 2026-11-26
+# language: tr
+# customer_id: K-100412
+# outcome.intent: human_handoff
+# outcome.decision: escalate
+# outcome.note: Müşteri SWIFT gecikmesi için "BDDK'ya şikayet edeceğim" dedi; şikayet kaydı açıldı, Müşteri Deneyimi Operasyon kuyruğuna aktarıldı.
+
+TEMSILCI: Kapadokya Katılım Bankası, Özel Bankacılık hattı, ben Cem, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 9 Ağustos 1978, 1184. Ve açıkçası artık çok sinirliyim.
+TEMSILCI: Teşekkür ederim Zeynep Hanım. Sizi dinliyorum.
+MUSTERI: İsviçre transferi hâlâ gitmedi. Pazartesi faturayı yükledim, bugün perşembe. Firma siparişimi iptal etmekle tehdit ediyor. Bu kabul edilemez.
+TEMSILCI: Çok haklısınız, bekleme süresi sizin için ciddi bir sorun yaratmış. Kayıtlarda belgenizin 23 Kasım'da yüklendiğini ve transferin hâlâ uyum incelemesinde olduğunu görüyorum.
+MUSTERI: Ben bu bankada on bir yıldır müşteriyim. Bugün çözülmezse BDDK'ya şikayet edeceğim, bunu da not edin.
+TEMSILCI: Not ediyorum Zeynep Hanım. Talebinizi şikayet olarak kayda alıyorum ve sizi hemen Müşteri Deneyimi Operasyon ekibimizdeki uzman arkadaşıma aktarıyorum; inceleme birimiyle doğrudan görüşme yetkisi onlarda.
+MUSTERI: Yine baştan mı anlatacağım her şeyi?
+TEMSILCI: Hayır, transfer referansını, belge yükleme tarihini ve bugünkü görüşmemizi aktarım notuna yazdım. Şikayetinize en geç 15 gün içinde yazılı dönüş yapılacak, ancak ekibin bugün sizi bilgilendirmesini istedim.
+MUSTERI: Peki, aktarın.
+TEMSILCI: Aktarıyorum, hattan ayrılmayın lütfen.

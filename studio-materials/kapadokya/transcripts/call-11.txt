@@ -1,0 +1,19 @@
+# call_id: KK-2026-11-011
+# date: 2026-11-12
+# language: tr
+# customer_id: K-100231
+# outcome.intent: transfer_status
+# outcome.decision: info
+# outcome.note: 17:41'de girilen 3.400 TL'lik EFT'nin mesai sonrası olduğu için ertesi iş günü ilk seansta gideceği açıklandı.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Merve, iyi akşamlar. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 22 Haziran 1990, 4417.
+TEMSILCI: Teşekkürler Elif Hanım. Nasıl yardımcı olabilirim?
+MUSTERI: Az önce sigorta şirketine EFT yaptım, üç bin dört yüz lira. Ama uygulamada "işlemde" yazıyor. Bugün son gün ödemenin, o yüzden biraz telaşlandım.
+TEMSILCI: Bakıyorum... BAYKAL SIGORTA ARACILIK adına üç bin dört yüz Türk liralık EFT'niz saat 17:41'de girilmiş. EFT sistemi hafta içi 17:00'de kapanıyor, bu nedenle işleminiz yarın sabah ilk seansta, yaklaşık 10:00'da gönderilecek.
+MUSTERI: Eyvah. Yani bugün geçmeyecek.
+TEMSILCI: EFT olarak bugün geçmeyecek, evet. Şunu söyleyebilirim: alıcı hesap FAST'e uygunsa ve tutar 50.000 lira altında olduğu için, FAST ile gönderim 7/24 anında gerçekleşir. Ancak bunun için mevcut EFT'yi iptal etmeniz gerekir.
+MUSTERI: Hmm... Yok, sigortacıyı arayayım ben, bir gün geç olsa sorun olmaz herhalde. Böyle kalsın.
+TEMSILCI: Peki. EFT'niz yarın sabah gönderilecek, gerçekleşince SMS ile bilgilendirileceksiniz.
+MUSTERI: Tamam, teşekkürler.
+TEMSILCI: Rica ederim, iyi akşamlar.

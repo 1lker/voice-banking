@@ -1,0 +1,22 @@
+# call_id: KK-2026-11-004
+# date: 2026-11-10
+# language: tr
+# customer_id: K-100231
+# outcome.intent: dispute_charge
+# outcome.decision: confirm
+# outcome.amount_try: 420
+# outcome.age_days: 2
+# outcome.note: Mükerrer yansıyan 420 TL'lik restoran harcaması için müşteri onayıyla itiraz açıldı (ITZ-26-04203), aynı gün geçici alacak tanımlandı.
+
+TEMSILCI: Kapadokya Katılım Bankası, ben Merve, hoş geldiniz. Görüşmemiz kayıt altına alınmaktadır ve kişisel verileriniz KVKK kapsamında işlenmektedir. Doğrulama için doğum tarihinizi ve kartınızın son dört hanesini alabilir miyim?
+MUSTERI: 22 Haziran 1990. Kart... 4417.
+TEMSILCI: Teşekkürler Elif Hanım, doğrulama tamam. Nasıl yardımcı olabilirim?
+MUSTERI: Şimdi, cumartesi akşamı Kadıköy'de bir pideciye gittik, hesap dört yüz yirmi lira geldi. Ama ekstreye baktım, iki kere çekilmiş gibi duruyor.
+TEMSILCI: Hemen bakıyorum... Evet, 7 Kasım'da KOSKA PIDE SALONU KADIKOY adına, yarım dakika arayla iki adet dört yüz yirmi Türk liralık işlem görünüyor.
+MUSTERI: Hah, işte o. Ben bir kere ödedim, eminim.
+TEMSILCI: Anladım. Bu mükerrer işlem için itiraz açabilirim. Tutar dört yüz yirmi lira, sizin müşterimiz olma süreniz de uygun olduğu için aynı gün kartınıza geçici alacak tanımlanır. İtirazı açmamı onaylıyor musunuz?
+MUSTERI: Evet, onaylıyorum. Yani... sonra geri alınmaz değil mi o para?
+TEMSILCI: İşyeri ikinci tahsilatı haklı çıkaramazsa geçici alacak kalıcı hale gelir. Süreç 45 ile 90 gün içinde sonuçlanır. İtiraz numaranız ITZ-26-04203.
+MUSTERI: Tamam, not aldım. Teşekkür ederim.
+TEMSILCI: Rica ederim Elif Hanım. Başka bir konuda yardımcı olabilir miyim?
+MUSTERI: Yok, bu kadar, iyi günler.

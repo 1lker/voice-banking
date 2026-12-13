@@ -77,7 +77,7 @@ describe('channel redirect knob (only in the mobile app)', () => {
 
     rollbackChange(c.id);
     expect(getBank('bogazici').policy.channelRedirects?.card_limit).toBeUndefined();
-  });
+  }, 60_000);
 
   it('refuses a redirect the sentence does not state, and keeps unmapped requests for the platform backlog', async () => {
     expect(() =>

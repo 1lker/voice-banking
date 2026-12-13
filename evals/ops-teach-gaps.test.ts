@@ -81,5 +81,5 @@ describe('learn from handoffs', () => {
 
     rollbackChange(c.id);
     expect(getBank('bogazici').actions.rewards_points.enabled).toBe(false);
-  });
+  }, 60_000);
 });

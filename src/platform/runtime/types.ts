@@ -81,6 +81,8 @@ export interface CallRecord {
   costUsd: number;
   /** A simulated caller (persona agent) on the live runtime: a real run of the system, persisted and shown, but labelled. */
   simulated?: boolean;
+  /** For simulated calls: 'mix' = production-like call-reason mix, 'stress' = adversarial persona. */
+  simSlice?: 'mix' | 'stress';
   /** Eval / benchmark call: never persisted, hidden from Call recordings. */
   synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */

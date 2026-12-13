@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { callCaptions, useBanks, useSnapshot } from '@/features/platform/use-platform';
+import { TrafficSlices } from '@/features/platform/traffic-slices';
 import Link from 'next/link';
 
 type Status = 'live' | 'sandbox' | 'vision';
@@ -228,6 +229,8 @@ export function PlatformHome() {
           </div>
         </div>
       </section>
+
+      <TrafficSlices metrics={m} />
 
       <Card>
         <CardHeader>

@@ -8,6 +8,7 @@ import { EmptyPanel } from '@/components/empty-panel';
 import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
+import { TrafficSlices } from '@/features/platform/traffic-slices';
 import { callCaptions, useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
 import Link from 'next/link';
@@ -115,6 +116,8 @@ export function OpsConsole() {
           sub='humans only see exceptions'
         />
       </div>
+
+      <TrafficSlices metrics={m} />
 
       <div className='grid gap-4 xl:grid-cols-[260px_1fr_360px]'>
         <Card>

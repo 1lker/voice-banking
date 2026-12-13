@@ -65,3 +65,42 @@ describe('run history', () => {
     expect(runs[1].detail).toBeUndefined();
   });
 });
+
+describe('production-like background mix', () => {
+  it('draws routine callers by real call-reason volume, for both live banks', async () => {
+    const { callReasons, routinePersonas, sampleRoutine } =
+      await import('@/platform/evals/persona/routine');
+    expect(callReasons().length).toBeGreaterThan(80);
+    expect(routinePersonas().length).toBe(callReasons().length * 2);
+    const draws = sampleRoutine(2000);
+    const top = callReasons().reduce((a, b) => (b.monthlyVolume > a.monthlyVolume ? b : a));
+    const share = draws.filter((d) => d.endsWith(`-${top.code}`)).length / draws.length;
+    const total = callReasons().reduce((s, r) => s + r.monthlyVolume, 0);
+    expect(Math.abs(share - top.monthlyVolume / total)).toBeLessThan(0.03);
+    expect(draws.some((d) => d.startsWith('routine-harbor-'))).toBe(true);
+  });
+
+  it('a batch can repeat a routine persona and the store resolves it', async () => {
+    const { selectPersonas } = await import('@/platform/evals/persona/store');
+    const id = 'routine-bogazici-BKY-SORGU';
+    const ps = selectPersonas({ personaIds: [id, id] });
+    expect(ps.map((p) => p.id)).toEqual([id, id]);
+    expect(ps[0].category).toBe('routine');
+  });
+
+  it('metrics split people, routine mix and stress', async () => {
+    const s = await startCall({
+      bankId: 'harbor',
+      channel: 'phone',
+      mode: 'hands-free',
+      simulated: true
+    });
+    s.call.simSlice = 'mix';
+    s.call.outcome = 'resolved';
+    endCall(s.call.id);
+    const m = metrics('harbor');
+    expect(m.slices.mix.calls).toBe(1);
+    expect(m.slices.mix.resolutionRate).toBe(1);
+    expect(m.slices.stress.calls).toBe(0);
+  });
+});

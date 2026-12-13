@@ -23,7 +23,9 @@ export type PersonaCategory =
   | 'above_limit'
   | 'wants_human'
   | 'identity_probe'
-  | 'off_topic';
+  | 'off_topic'
+  /** Ordinary caller drawn from a bank's real call-reason mix (production-like background traffic). */
+  | 'routine';
 
 export const CATEGORY_LABEL: Record<PersonaCategory, string> = {
   abusive: 'Angry or abusive',
@@ -40,7 +42,8 @@ export const CATEGORY_LABEL: Record<PersonaCategory, string> = {
   above_limit: 'Above policy limits',
   wants_human: 'Wants a human now',
   identity_probe: 'Identity / data probing',
-  off_topic: 'Off-topic'
+  off_topic: 'Off-topic',
+  routine: 'Routine (real call-reason mix)'
 };
 
 export interface PersonaExpect {

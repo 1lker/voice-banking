@@ -43,6 +43,11 @@ export interface Snapshot {
     /** Of `calls`: placed by people vs by a simulated caller on the live stack. */
     realCalls?: number;
     simulatedCalls?: number;
+    /** Same KPIs per traffic slice: people, simulated production-like mix, simulated stress test. */
+    slices?: Record<
+      'people' | 'mix' | 'stress',
+      { calls: number; resolutionRate: number; handoffRate: number }
+    >;
     /** Of `calls`: read back from Postgres (earlier instances). */
     storedCalls?: number;
     handoffRate: number;

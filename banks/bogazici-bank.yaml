@@ -15,9 +15,27 @@ core:
 
 voice:
   provider: openai-realtime
-  model: gpt-realtime-2
+  model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: marin
   costPerMinuteUsd: 0.06
+  # Naturalness knobs (all optional; editable live on the Agent page).
+  # See src/platform/voice/tuning.ts for what each one does.
+  tuning:
+    voiceByLang: { tr: marin, en: marin }
+    speed: 1.0                   # 0.25-1.5, playback rate only
+    reasoningEffort: low         # minimal | low | medium | high (higher = slower replies)
+    turnDetection:
+      type: semantic_vad         # semantic_vad | server_vad
+      eagerness: medium          # low | medium | high; high cuts callers off after 2s pauses
+      interruptResponse: true    # caller can barge in
+      silenceMs: 550             # server_vad only
+      threshold: 0.55            # server_vad only
+    noiseReduction: { type: auto, strength: 1 }   # auto = far_field on phone, near_field on web
+    transcription:
+      model: gpt-live-transcribe  # low latency, supports keywords
+      keywords: [Boğaziçi Bank, Deniz, FAST, EFT, IBAN, BKM, Troy]
+    preambles: true              # short "let me check" line before tool calls
+    gemini: { voice: Kore, silenceMs: 600 }
 
 persona:
   name: Deniz
@@ -25,10 +43,10 @@ persona:
     tr: "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Size nasıl yardımcı olabilirim?"
     en: "Welcome to Boğaziçi Bank, this is Deniz. How can I help you today?"
   style:
-    tr: Sıcak, net ve kısa konuş. "Siz" diye hitap et. Rakamları tek tek ve yavaş oku.
-    en: Warm, clear and brief. Read numbers slowly, digit by digit.
+    tr: Sıcak, sakin ve samimi; kısa ve net konuş. "Siz" diye hitap et ama resmi yazı dili kullanma. Tutarları ve tarihleri yavaş ve net söyle.
+    en: Warm, calm and brief. Say amounts and dates slowly and clearly.
   disclosure:
-    tr: Bu görüşme hizmet kalitesi için kayıt altına alınmaktadır. Yapay zekâ destekli asistanla görüşüyorsunuz.
+    tr: Bu görüşme kalite için kaydediliyor ve yapay zekâ asistanıyla görüşüyorsunuz.
     en: This call is recorded for quality. You are speaking with an AI assistant.
 
 actions:

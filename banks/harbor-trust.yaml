@@ -15,9 +15,27 @@ core:
 
 voice:
   provider: openai-realtime
-  model: gpt-realtime-2
+  model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: cedar
   costPerMinuteUsd: 0.06
+  # Naturalness knobs (all optional; editable live on the Agent page).
+  # See src/platform/voice/tuning.ts for what each one does.
+  tuning:
+    voiceByLang: { tr: cedar, en: cedar }
+    speed: 1.0                   # 0.25-1.5, playback rate only
+    reasoningEffort: low         # minimal | low | medium | high (higher = slower replies)
+    turnDetection:
+      type: semantic_vad         # semantic_vad | server_vad
+      eagerness: medium          # low | medium | high; high cuts callers off after 2s pauses
+      interruptResponse: true    # caller can barge in
+      silenceMs: 550             # server_vad only
+      threshold: 0.55            # server_vad only
+    noiseReduction: { type: auto, strength: 1 }   # auto = far_field on phone, near_field on web
+    transcription:
+      model: gpt-live-transcribe  # low latency, supports keywords
+      keywords: [Harbor Trust, Riley, Zelle, ACH, routing number]
+    preambles: true              # short "let me check" line before tool calls
+    gemini: { voice: Puck, silenceMs: 600 }
 
 persona:
   name: Riley
@@ -25,8 +43,8 @@ persona:
     en: "Thanks for calling Harbor Trust, this is Riley. What can I help you with?"
     tr: "Harbor Trust'ı aradığınız için teşekkürler, ben Riley. Size nasıl yardımcı olabilirim?"
   style:
-    en: Friendly, plain-spoken, efficient. Read dollar amounts and digits slowly.
-    tr: Samimi, sade ve hızlı. Tutarları ve rakamları yavaş oku.
+    en: Friendly, plain-spoken and efficient, like a helpful neighbour. Say dollar amounts and dates slowly and clearly.
+    tr: Samimi, sade ve verimli. Tutarları ve tarihleri yavaş ve net söyle.
   disclosure:
     en: This call may be recorded. You're speaking with Harbor Trust's AI assistant.
     tr: Bu görüşme kaydedilebilir. Harbor Trust yapay zekâ asistanıyla görüşüyorsunuz.

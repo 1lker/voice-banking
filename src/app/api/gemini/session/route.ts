@@ -6,6 +6,7 @@ import {
   buildGeminiSetup,
   type GeminiSetup
 } from '@/platform/voice/gemini-setup';
+import { resolveTuning } from '@/platform/voice/tuning';
 export const dynamic = 'force-dynamic';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta';
@@ -37,12 +38,14 @@ export async function POST(req: Request) {
   });
   call.model = model;
 
+  const tuning = resolveTuning(bank.voice.tuning);
   const setup = buildGeminiSetup({
     model,
     instructions,
     tools,
-    voice: process.env.GEMINI_LIVE_VOICE || GEMINI_DEFAULT_VOICE,
-    mode: call.mode
+    voice: process.env.GEMINI_LIVE_VOICE || tuning.gemini.voice || GEMINI_DEFAULT_VOICE,
+    mode: call.mode,
+    silenceMs: tuning.gemini.silenceMs
   });
 
   const minted = await mintToken(key, setup);

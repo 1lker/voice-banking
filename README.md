@@ -33,7 +33,7 @@ Dashboard: `/dashboard/agent` (talk to the agent, web or simulated phone call), 
  ┌───────────────────────────────────────────────────────────────────────┐
  │ 1 Channel          browser WebRTC: web session or simulated phone call │
  ├───────────────────────────────────────────────────────────────────────┤
- │ 2 Voice model      OpenAI gpt-realtime-2, speech-to-speech             │
+ │ 2 Voice model      OpenAI gpt-realtime-2.1, speech-to-speech             │
  ├───────────────────────────────────────────────────────────────────────┤
  │ 3 Agent            persona, rules, tool schemas generated per bank     │
  ├───────────────────────────────────────────────────────────────────────┤
@@ -51,7 +51,7 @@ Dashboard: `/dashboard/agent` (talk to the agent, web or simulated phone call), 
 One tool call:
 
 ```
- Browser mic/speaker <──── WebRTC audio ────> OpenAI gpt-realtime-2
+ Browser mic/speaker <──── WebRTC audio ────> OpenAI gpt-realtime-2.1
         │                (SDP exchange via POST /api/realtime/session;
         │                 the API key never reaches the browser)
         │ data channel: response.done with function_call {name, arguments}

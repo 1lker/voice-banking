@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { ConfirmationCard } from '@/features/platform/confirmation-card';
 import { LayerView } from '@/features/platform/layer-view';
 import { useBanks } from '@/features/platform/use-platform';
+import { VoiceTuningCard } from './voice-tuning-card';
 import {
   VOICE_PROVIDERS,
   useAgentSession,
@@ -156,6 +157,7 @@ export function AgentStudio() {
         >
           <Icons.phoneCall className='size-4' /> Simulate a phone call
         </Button>
+        <VoiceTuningCard bankId={active?.id} disabled={busy} />
       </div>
 
       {/* Center: the conversation */}

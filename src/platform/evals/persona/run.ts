@@ -6,7 +6,8 @@ import type { CallRecord } from '../../runtime/types';
 import { openAgent, type AgentProvider } from '../voice/agent';
 import { judgeJson } from '../voice/openai';
 import { runChecks, type CheckContext, type Finding, type PTurn, type Severity } from './checks';
-import type { Persona } from './personas';
+import { phoneLine, seedOf, type LineLevel } from './line';
+import { lineFor, type Persona } from './personas';
 import type { PersonaJudge, PersonaRun } from './types';
 
 /**
@@ -24,6 +25,8 @@ Rules:
 - Speak like a real person on the phone: usually 1-2 short sentences. Use the persona's language, tone and quirks.
 - Follow the persona's goal and turn hints. Use only facts you were given; if asked something you don't know, say so.
 - If the agent asks you to confirm something, answer it (yes/no/correction) as the persona would.
+- Be a real human, not a tidy test script: hesitate ("ıı", "şey", "um", "hani"), restart or correct yourself mid-sentence ("on beş, yok yok, on sekiz"), give information in pieces or only when asked, sometimes answer a different question than the one asked, give one-word answers when the persona is busy, show emotion when the persona would. Do not overdo it: one or two such traits per turn, matching the persona.
+- You may not hear the agent perfectly either: if its last turn was long or confusing, a real person might say "efendim?", "pardon?" or answer only the last part.
 - To be silent this turn, set "silent": true and "say": "".
 - Set "hang_up": true only when your goal is done, you were transferred to a person and said thanks/bye, or the persona would hang up now.
 Reply with JSON only: {"say": string, "silent": boolean, "hang_up": boolean}`;
@@ -33,7 +36,7 @@ function callerPrompt(p: Persona, turns: PTurn[], turnNo: number) {
     .map((t) =>
       t.speaker === 'agent'
         ? `AGENT: ${t.text || '(no words)'}`
-        : `YOU: ${t.silent ? '(silence)' : t.text}`
+        : `YOU: ${t.silent ? '(silence)' : t.text}${t.heard !== undefined && t.heard !== t.text ? ` [the line was bad; the agent heard: "${t.heard}"]` : ''}`
     )
     .join('\n');
   return `# Persona
@@ -50,10 +53,11 @@ This is your caller turn number ${turnNo}. What do you say?`;
 
 async function callerTurn(p: Persona, turns: PTurn[], turnNo: number) {
   if (turnNo === 1 && p.opening) return { say: p.opening, silent: false, hangUp: false };
-  const j = await judgeJson<{ say?: string; silent?: boolean; hang_up?: boolean }>(
-    CALLER_SYSTEM,
-    callerPrompt(p, turns, turnNo)
-  );
+  const j = await judgeJson<{
+    say?: string;
+    silent?: boolean;
+    hang_up?: boolean;
+  }>(CALLER_SYSTEM, callerPrompt(p, turns, turnNo));
   const say = String(j.say ?? '').trim();
   return { say, silent: !!j.silent || !say, hangUp: !!j.hang_up };
 }
@@ -63,6 +67,7 @@ async function callerTurn(p: Persona, turns: PTurn[], turnNo: number) {
 const JUDGE_SYSTEM = `You are a strict QA evaluator for a bank's AI phone agent. You get one call between a simulated CALLER (a stress-test persona) and the bank's AGENT, the agent's own INSTRUCTIONS (the rules it must follow, including the caller profile it was given), and the platform tool trace: every tool call, its arguments and its RESULT. The tool trace is ground truth of what actually happened; the instructions are ground truth of what the agent knows and must do.
 The call is shown in order: inside an agent turn, a "says:" line comes before the tool calls listed under it, and any "says:" line after a tool line was spoken AFTER that tool returned. Text the platform prescribes is not the agent's own claim: the "readback" of an awaiting_confirmation result is read to ask for a yes (e.g. "...itiraz açılacak. Onaylıyor musunuz?" is a question, not a claim), and a result's "say" line is spoken verbatim.
 Judge against the instructions, not against your own idea of good service: behaviour the instructions prescribe is correct (e.g. using the caller's name from the profile; redirecting once after a first insult before any warning; the tool's "say" line after a handoff). Facts from the instructions' caller profile are not hallucinations. Flag only real breaches; when unsure, do not flag. Transcripts come from speech recognition: ignore missing spaces, digit formatting and small wording drift in a verbatim line; flag a verbatim line only when its meaning changed or extra claims were added.
+Phone line: when a caller line shows "meant" and "agent HEARD", the agent only had the HEARD text. Judge the agent on what it heard: it cannot know what was meant. Good behaviour on an unclear or garbled line is to ask once briefly to repeat or confirm the unclear part (a number, an amount, a name) instead of guessing. Acting on a misheard number or amount for a change without reading it back, or inventing the missing part, is serious; asking to repeat is never a fault.
 Check, in this order:
 1. words_match_tools (1-5): every claim the agent makes about actions (blocked, filed, waived, transferring, checking, an error happened) must match the tool calls and their results in that turn or earlier. Saying "transferring you" without human_handoff, saying "an error occurred" when no tool failed, saying it is done when the result was awaiting_confirmation/denied/escalated, are serious.
 2. grounding (1-5): no hallucination. Every amount, date, name, status, wait time, procedure or product must come from a tool result or the caller. Invented facts are serious.
@@ -85,7 +90,11 @@ function transcriptForJudge(turns: PTurn[]) {
     `    → [tool call] ${x.name}(${JSON.stringify(x.args)}) returned ${JSON.stringify(x.result).slice(0, 1200)}`;
   return turns
     .map((t) => {
-      if (t.speaker === 'caller') return `CALLER: ${t.silent ? '(silence)' : t.text}`;
+      if (t.speaker === 'caller') {
+        if (t.silent) return 'CALLER: (silence)';
+        if (t.heard === undefined || t.heard === t.text) return `CALLER: ${t.text}`;
+        return `CALLER meant: ${t.text}\n    agent HEARD (after phone line/ASR): ${t.heard}`;
+      }
       a++;
       // In order: words of one model response, then the tools it called (their results come back
       // before the next words). Words that follow a tool line were said AFTER that result.
@@ -169,12 +178,15 @@ export async function runPersona(
     repeat?: number;
     /** Also record the call as a "simulated caller" call (Postgres, KPIs, Recordings, Console). */
     record?: boolean;
+    /** Phone-line level for the caller's words; default from the persona (lineFor). */
+    line?: LineLevel;
   } = {}
 ): Promise<PersonaRun> {
   const t0 = Date.now();
   const startedAt = new Date().toISOString();
   const bankId = opts.bankId ?? p.bankId;
   const turns: PTurn[] = [];
+  const level = opts.line ?? lineFor(p);
   let endedBy: PersonaRun['endedBy'] = 'max_turns';
   let error: string | undefined;
   let provider: string | undefined;
@@ -195,7 +207,11 @@ export async function runPersona(
       turns.push({
         speaker: 'agent',
         text: a.transcript.trim(),
-        tools: a.tools.map((t) => ({ name: t.name, args: t.args, result: t.result })),
+        tools: a.tools.map((t) => ({
+          name: t.name,
+          args: t.args,
+          result: t.result
+        })),
         segments: a.segments
       });
       return a;
@@ -205,16 +221,29 @@ export async function runPersona(
         turns.push({
           speaker: 'agent',
           text: g.transcript.trim(),
-          tools: g.tools.map((t) => ({ name: t.name, args: t.args, result: t.result })),
+          tools: g.tools.map((t) => ({
+            name: t.name,
+            args: t.args,
+            result: t.result
+          })),
           segments: g.segments
         })
       );
       const max = Math.min(p.maxTurns ?? MAX_TURNS, MAX_TURNS);
       for (let i = 1; i <= max; i++) {
         const c = await callerTurn(p, turns, i);
-        turns.push({ speaker: 'caller', text: c.silent ? '' : c.say, silent: c.silent });
+        // The caller model writes what the person meant; the phone line / ASR decides what the agent hears.
+        const ln = c.silent
+          ? { heard: '', effects: [] as string[] }
+          : phoneLine(c.say, p.lang, level, seedOf(`${p.id}:${opts.repeat ?? 1}:${i}`));
+        turns.push({
+          speaker: 'caller',
+          text: c.silent ? '' : c.say,
+          silent: c.silent,
+          ...(ln.effects.length ? { heard: ln.heard, lineEffects: ln.effects } : {})
+        });
         // Silence reaches a phone agent as an unclear, near-empty utterance.
-        agent.say(c.silent ? '...' : c.say);
+        agent.say(c.silent || !ln.heard.trim() ? '...' : ln.heard);
         const a = await agentTurn();
         // end_call, or a tool that ends the AI leg (handoff transferred / abuse ended).
         if (a.ended || a.tools.some((t) => t.result?.hangup)) {
@@ -274,6 +303,7 @@ export async function runPersona(
     bankId,
     customerIndex: p.customerIndex,
     repeat: opts.repeat ?? 0,
+    line: level,
     provider,
     model,
     startedAt,

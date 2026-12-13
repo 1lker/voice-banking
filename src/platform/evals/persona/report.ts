@@ -95,7 +95,10 @@ export function buildReport(runs: PersonaRun[], jobId?: string): PersonaReport {
 export function transcriptText(r: PersonaRun) {
   return r.turns
     .map((t) => {
-      if (t.speaker === 'caller') return `**Caller:** ${t.silent ? '_(silence)_' : t.text}`;
+      if (t.speaker === 'caller')
+        return t.silent
+          ? '**Caller:** _(silence)_'
+          : `**Caller:** ${t.text}${t.heard !== undefined && t.heard !== t.text ? `\n  _agent heard:_ ${t.heard || '(nothing intelligible)'}` : ''}`;
       const tools = (t.tools ?? [])
         .map((x) => {
           const s =

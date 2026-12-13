@@ -2,6 +2,7 @@ import 'server-only';
 import { rt } from '../../runtime/state';
 import { studio } from '../../studio/store';
 import type { AgentProvider } from '../voice/agent';
+import type { LineLevel } from './line';
 import { voiceEvalsAvailable } from '../voice/openai';
 import { PERSONAS, personaById as libraryPersona, type PersonaCategory } from './personas';
 import { routinePersonas } from './routine';
@@ -165,6 +166,8 @@ interface TaskRef {
   repeat: number;
   provider?: AgentProvider;
   record?: boolean;
+  /** Phone-line override for every caller turn; default per persona. */
+  line?: LineLevel;
   concurrency?: number;
 }
 const labelOf = (t: TaskRef) =>
@@ -259,7 +262,12 @@ function runJob(job: PersonaJob, tasks: TaskRef[]) {
     job.current = [...(job.current ?? []), label];
     try {
       if (!p) return;
-      const run = await runPersona(p, { provider: t.provider, repeat: t.repeat, record: t.record });
+      const run = await runPersona(p, {
+        provider: t.provider,
+        repeat: t.repeat,
+        record: t.record,
+        line: t.line
+      });
       run.jobId = job.id;
       s.runs.push(run);
       if (s.runs.length > KEEP) s.runs.splice(0, s.runs.length - KEEP);
@@ -294,6 +302,7 @@ export function startPersonaJob(o: {
   providers?: AgentProvider[];
   concurrency?: number;
   record?: boolean;
+  line?: LineLevel;
   /** When a job is running, queue this one to start right after it (ahead of scheduled ticks). */
   queueIfBusy?: boolean;
 }): PersonaJob {
@@ -321,7 +330,14 @@ export function startPersonaJob(o: {
         const key = `${p.id}@${provider ?? ''}`;
         const repeat = seen.get(key) ?? 0;
         seen.set(key, repeat + 1);
-        tasks.push({ personaId: p.id, repeat, provider, record: !!o.record, concurrency: n });
+        tasks.push({
+          personaId: p.id,
+          repeat,
+          provider,
+          record: !!o.record,
+          ...(o.line ? { line: o.line } : {}),
+          concurrency: n
+        });
       }
   const job: PersonaJob = {
     id: `pj_${Date.now().toString(36)}`,
@@ -366,7 +382,11 @@ export function personaState(jobId?: string) {
   return {
     available: voiceEvalsAvailable(),
     job: s.job,
-    queued: queue.map((q) => ({ id: q.job.id, total: q.job.total, left: q.pending.length })),
+    queued: queue.map((q) => ({
+      id: q.job.id,
+      total: q.job.total,
+      left: q.pending.length
+    })),
     jobs,
     report: buildReport(runs),
     runs: runs
@@ -383,7 +403,11 @@ export function personaState(jobId?: string) {
         endedBy: r.endedBy,
         error: r.error,
         turns: r.turns.length,
-        findings: r.findings.map((f) => ({ id: f.id, severity: f.severity, source: f.source })),
+        findings: r.findings.map((f) => ({
+          id: f.id,
+          severity: f.severity,
+          source: f.source
+        })),
         judge: r.judge
           ? {
               taskHandled: r.judge.taskHandled,

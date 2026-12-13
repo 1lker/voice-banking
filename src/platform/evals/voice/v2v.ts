@@ -180,7 +180,12 @@ export async function runV2V(
               }
             : { audio: new Int16Array(0), transcript: '', calls: [{ name: 'hang_up' }] };
         } else {
-          await caller!.commitAudio(line(lastAgentAudio));
+          // The realtime API rejects commits under 100 ms (an agent turn can be near-silent).
+          const heardByCaller =
+            durationMs(lastAgentAudio) < 300
+              ? concat([lastAgentAudio, silence(300)])
+              : lastAgentAudio;
+          await caller!.commitAudio(line(heardByCaller));
           c = await caller!.respond();
         }
         const hungUp = c.calls.some((x) => x.name === 'hang_up');

@@ -4,8 +4,16 @@ import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
 import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
 import { BankConfigSchema, type BankConfig } from '../config/schema';
 import * as cache from './cache/kapadokya';
+import { candidateCatalog, catalogStats, compileCatalog } from './catalog';
 import { IntentPartSchema, PolicyPartSchema, type IntentPart, type PolicyPart } from './parts';
-import type { BankPack, CompileEvent, CompileStep, IntentSpec, Materials } from './types';
+import type {
+  BankPack,
+  CompileEvent,
+  CompileStep,
+  IntentSpec,
+  Materials,
+  StudioExtras
+} from './types';
 
 /** Preferred compile models, best first; the first one the API key can see is used. */
 const PREFERRED = [
@@ -476,7 +484,12 @@ export async function compileBankPack(
       .filter((t) => t.labelled && t.outcome.intent === 'out_of_scope')
       .map((t) => t.callId)
   }));
-  const studio = { intents, gaps, citations: policyPart.citations, adapterMapping: mapping };
+  const studio: StudioExtras = {
+    intents,
+    gaps,
+    citations: policyPart.citations,
+    adapterMapping: mapping
+  };
 
   const yaml = `# ${config.name}: bank pack compiled by Deployment Studio from ${m.files.length} source files.
 # Same platform code as every other bank; this file + a declarative adapter mapping is the whole deployment.
@@ -491,6 +504,29 @@ ${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keyw
       engine: 'code',
       detail: `Schema valid. Adapter self-test on sandbox: ${test.customers} customers, ${test.accounts} accounts, ${test.cards} cards, ${test.txs} transactions resolved. Demo callers: ${demo.map((c) => c.fullName).join(', ')}`,
       ms: Math.round(performance.now() - tv)
+    }
+  });
+
+  // Specialise the platform's banking taxonomy with what this bank's materials evidence.
+  const tc = performance.now();
+  const cStep: CompileStep = {
+    id: 'catalog',
+    title: 'Specialise the intent catalog',
+    status: 'running'
+  };
+  emit({ type: 'step', step: cStep });
+  const draft: BankPack = { config, studio, yaml };
+  studio.catalog = compileCatalog(m, draft);
+  studio.catalogStats = catalogStats(candidateCatalog(draft));
+  const cs = studio.catalogStats;
+  emit({
+    type: 'step',
+    step: {
+      ...cStep,
+      status: 'done',
+      engine: 'code',
+      detail: `${cs.total.toLocaleString('en-US')} intents in ${cs.domains.length} domains: ${cs.compiled} compiled from this bank's materials (examples from calls, ${cs.faqAnswers} answers quoted from procedures, fee and escalation rules), ${cs.seed} from the platform taxonomy. All map onto ${Object.keys(cs.byCapability).length} capabilities.`,
+      ms: Math.round(performance.now() - tc)
     }
   });
 

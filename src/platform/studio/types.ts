@@ -1,5 +1,6 @@
 import type { BankConfig } from '../config/schema';
 import type { AdapterMapping } from '../adapters/mapped-core/mapping';
+import type { IntentCatalog } from '../catalog/schema';
 
 /** Canonical intents the platform can serve; each maps 1:1 to a platform action. */
 export const INTENT_KEYS = [
@@ -80,7 +81,27 @@ export interface IntentGap {
   handling: string;
 }
 
+/** Size of the bank's intent catalog after compiling (seed taxonomy + compiled layer). */
+export interface CatalogStats {
+  total: number;
+  compiled: number;
+  seed: number;
+  domains: {
+    id: string;
+    label: { tr?: string; en?: string };
+    total: number;
+    compiled: number;
+    byCapability: Record<string, number>;
+  }[];
+  byCapability: Record<string, number>;
+  faqAnswers: number;
+  evalCases: number;
+}
+
 export interface StudioExtras {
+  /** Bank-specific catalog layer (overrides seed intents by id). */
+  catalog?: IntentCatalog;
+  catalogStats?: CatalogStats;
   intents: IntentSpec[];
   gaps: IntentGap[];
   citations: Citation[];
@@ -96,7 +117,7 @@ export interface BankPack {
 export type CompileStepStatus = 'running' | 'done' | 'fallback' | 'error';
 
 export interface CompileStep {
-  id: 'parse' | 'intents' | 'policy' | 'adapter' | 'validate';
+  id: 'parse' | 'intents' | 'policy' | 'adapter' | 'validate' | 'catalog';
   title: string;
   status: CompileStepStatus;
   detail?: string;
@@ -155,6 +176,18 @@ export interface EvalReport {
   intents: IntentReport[];
   shadowCases: ShadowCase[];
   gaps: IntentGap[];
+  /** Routing over the full catalog (seed + compiled), measured on held-out examples. */
+  catalog?: {
+    intents: number;
+    top1: number;
+    top3: number;
+    avgQueryMs: number;
+    compiledEvals: {
+      passed: number;
+      total: number;
+      failures: { say: string; expect: string; got: string }[];
+    };
+  };
 }
 
 export type RolloutMode = 'off' | 'shadow' | 'live';

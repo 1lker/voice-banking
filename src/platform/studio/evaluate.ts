@@ -3,6 +3,7 @@ import type { CoreBankingAdapter } from '../adapters/types';
 import type { BankConfig } from '../config/schema';
 import { SCENARIOS, type Scenario } from '../evals/suite';
 import { hydrateVoiceResults, voiceGate, voiceSummary } from '../evals/voice/results';
+import { evaluateCatalog } from './catalog';
 import { rt, withIsolatedRuntime } from '../runtime/state';
 import type {
   BankPack,
@@ -284,6 +285,7 @@ export async function evaluatePack(
     suite: { passed: suite.filter((r) => r.passed).length, total: suite.length },
     intents,
     shadowCases,
-    gaps: pack.studio.gaps
+    gaps: pack.studio.gaps,
+    catalog: pack.studio.catalog ? evaluateCatalog(pack) : undefined
   };
 }

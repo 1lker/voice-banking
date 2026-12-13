@@ -85,7 +85,7 @@ export function compileCatalogOverlay(m: Materials, pack: BankPack): OverlayDoma
       id,
       label,
       capability,
-      status: capability === 'handoff' || capability === 'human_handoff' ? 'live' : 'shadow',
+      status: ['handoff', 'human_handoff', 'faq'].includes(capability) ? 'live' : 'shadow',
       risk,
       examples: all,
       policyRefs: [],
@@ -163,31 +163,25 @@ export function compileCatalogOverlay(m: Materials, pack: BankPack): OverlayDoma
       label: D.cards,
       intents: [
         intent(
-          'cards.lost',
-          { tr: 'Kart kaybı', en: 'Lost card' },
+          'cards.lost_stolen',
+          { tr: 'Kart kaybı / çalınması', en: 'Lost or stolen card' },
           'card_freeze',
           'high',
-          [...ex(call(1)), 'kartımı kaybettim', 'I lost my card'],
+          [
+            ...ex(call(1), call(2)),
+            'kartımı kaybettim',
+            'kartım çalındı',
+            'I lost my card',
+            'my card was stolen'
+          ],
           'kart-islemleri.md',
           {
-            sourceCalls: [call(1)],
+            sourceCalls: [call(1), call(2)],
             policyRefs: ['policy.card.requireConfirmation', 'policy.card.autoReplaceOnLost']
           }
         ),
         intent(
-          'cards.stolen',
-          { tr: 'Kart çalındı', en: 'Stolen card' },
-          'card_freeze',
-          'high',
-          [...ex(call(2)), 'kartım çalındı', 'my card was stolen'],
-          'kart-islemleri.md',
-          {
-            sourceCalls: [call(2)],
-            policyRefs: ['policy.card.requireConfirmation']
-          }
-        ),
-        intent(
-          'cards.temporary_freeze',
+          'cards.freeze_temp',
           { tr: 'Kartı geçici kapatma', en: 'Temporary card freeze' },
           'card_freeze',
           'medium',
@@ -223,7 +217,7 @@ export function compileCatalogOverlay(m: Materials, pack: BankPack): OverlayDoma
       label: D.disputes,
       intents: [
         intent(
-          'disputes.duplicate_charge',
+          'disputes.duplicate',
           { tr: 'Mükerrer çekim', en: 'Duplicate charge' },
           'dispute_charge',
           'high',
@@ -235,7 +229,7 @@ export function compileCatalogOverlay(m: Materials, pack: BankPack): OverlayDoma
           }
         ),
         intent(
-          'disputes.unrecognized_subscription',
+          'disputes.unrecognized',
           { tr: 'Tanınmayan abonelik', en: 'Unrecognised subscription' },
           'dispute_charge',
           'high',
@@ -326,7 +320,7 @@ export function compileCatalogOverlay(m: Materials, pack: BankPack): OverlayDoma
           { sourceCalls: [call(8), call(9)] }
         ),
         intent(
-          'accounts.spending_by_category',
+          'accounts.spending',
           { tr: 'Kategori bazında harcama', en: 'Spending by category' },
           'balance_spending',
           'low',

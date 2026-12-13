@@ -75,13 +75,14 @@ jobs:
           flags: >-
             --no-invoker-iam-check
             --port=8080
-            --cpu=1
-            --memory=512Mi
-            --min-instances=0
+            --cpu=4
+            --memory=8Gi
+            --min-instances=1
             --max-instances=1
-            --concurrency=80
+            --concurrency=250
             --timeout=3600
             --cpu-boost
+            --no-cpu-throttling
             --session-affinity
           secrets: |
             OPENAI_API_KEY=OPENAI_API_KEY:latest

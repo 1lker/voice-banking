@@ -124,7 +124,7 @@ export async function handleToolCall(
   }
 
   const bank = getBank(call.bankId);
-  const action = actionByToolName(bank, name);
+  const action = actionByToolName(bank, name, call.purpose);
   if (!action)
     return finish(rec, started, { error: `Action ${name} is not enabled for ${bank.name}` });
 
@@ -306,7 +306,7 @@ export async function resolveConfirmation(
       )
     };
   const ctx = await contextFor(call);
-  const action = actionByToolName(ctx.bank, p.action)!;
+  const action = actionByToolName(ctx.bank, p.action, call.purpose)!;
   emit({
     bankId: call.bankId,
     callId: call.id,

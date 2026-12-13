@@ -1,6 +1,9 @@
 import 'server-only';
 import type { Lang } from '../domain/types';
 import { buildInstructions, buildTools } from '../agent/build';
+import { buildCollectionsInstructions } from '../collections/instructions';
+import { attachCall, claimJob, finishCollectionsCall } from '../collections/outbound';
+import { collectionsPort } from '../collections/state';
 import { persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
@@ -16,13 +19,19 @@ export async function startCall(opts: {
   provider?: string;
   /** Bank to serve this call (request-scoped: body / tenant host). Default: the global active bank. */
   bankId?: string;
+  /** Outbound job placed from the console (collections mode); fixes customer, bank and language. */
+  outboundId?: string;
 }) {
-  const bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
+  let bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
+  const job = opts.outboundId ? claimJob(opts.outboundId) : undefined;
+  if (job) bank = getBank(job.bankId);
   const adapter = getAdapter(bank.id);
-  const customerId = opts.customerId ?? bank.demoCustomers[0].id;
+  const customerId = job?.customerId ?? opts.customerId ?? bank.demoCustomers[0].id;
   const customer = await adapter.getCustomer(customerId);
   if (!customer) throw new Error(`Unknown customer ${customerId}`);
-  const lang = opts.lang && bank.languages.includes(opts.lang) ? opts.lang : bank.defaultLanguage;
+  const lang =
+    job?.lang ??
+    (opts.lang && bank.languages.includes(opts.lang) ? opts.lang : bank.defaultLanguage);
   const call: CallRecord = {
     id: newId('call'),
     bankId: bank.id,
@@ -40,6 +49,8 @@ export async function startCall(opts: {
     resolvedIntents: [],
     costUsd: 0
   };
+  const delinquency = job ? await collectionsPort(adapter).getCase(customerId) : null;
+  if (job) attachCall(job, call);
   rt().calls.set(call.id, call);
   persistCall(call);
   emit({
@@ -53,8 +64,10 @@ export async function startCall(opts: {
     call,
     bank,
     customer,
-    instructions: buildInstructions(bank, customer, lang, opts.channel),
-    tools: buildTools(bank, lang)
+    instructions: delinquency
+      ? buildCollectionsInstructions(bank, customer, delinquency, lang)
+      : buildInstructions(bank, customer, lang, opts.channel),
+    tools: buildTools(bank, lang, job ? 'collections' : 'service')
   };
 }
 
@@ -125,6 +138,11 @@ export function endCall(callId: string) {
   const minutes = (Date.parse(call.endedAt) - Date.parse(call.startedAt)) / 60000;
   const bank = rt().banks.find((b) => b.id === call.bankId)!;
   call.costUsd = +(minutes * bank.voice.costPerMinuteUsd).toFixed(3);
+  if (call.collections) {
+    if (call.collections.arrangementId && !call.resolvedIntents.includes('collections'))
+      call.resolvedIntents.push('collections');
+    void finishCollectionsCall(call);
+  }
   if (call.outcome === 'in_progress')
     call.outcome = call.resolvedIntents.length ? 'resolved' : 'abandoned';
   closeSideband(callId);

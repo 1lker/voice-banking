@@ -3,6 +3,48 @@ import { VoiceTuningSchema } from '../voice/tuning';
 
 const i18n = z.object({ tr: z.string().optional(), en: z.string().optional() });
 
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM');
+
+export const CollectionsConfigSchema = z.object({
+  enabled: z.boolean(),
+  /** Which rulebook the contact rules come from; shown next to every check. */
+  regime: z.enum(['tr-bank-policy', 'us-fdcpa-regf']),
+  /** Allowed calling window in the customer's local time (their case's time zone). */
+  callWindow: z.object({
+    start: hhmm,
+    end: hhmm,
+    /** ISO weekdays allowed (1 = Monday ... 7 = Sunday). */
+    days: z.array(z.number().int().min(1).max(7)).min(1),
+    basis: i18n
+  }),
+  /** Outbound attempts allowed in any rolling 7 days (the dial that would exceed it is blocked). */
+  maxAttemptsPer7Days: z.number().int().min(1),
+  attemptsBasis: i18n,
+  /** Said only after right-party verification (never to a third party). */
+  disclosure: i18n,
+  /** First sentence, before we know who picked up: no mention of the debt. */
+  opening: i18n,
+  /** Wrong answers before the agent stops and logs VERIFICATION_FAILED. */
+  maxVerificationAttempts: z.number().int().min(1).default(2),
+  policy: z.object({
+    /** A promise-to-pay must fall within this many days from today. */
+    promiseToPayMaxDays: z.number().int().min(0),
+    /** A promise must cover at least the minimum due. */
+    promiseMinimum: z.enum(['minimum_due', 'overdue']),
+    installments: z.object({
+      enabled: z.boolean(),
+      /** Offered plan lengths (months). */
+      options: z.array(z.number().int().min(2)),
+      /** First instalment must fall within this many days. */
+      firstPaymentMaxDays: z.number().int().min(0),
+      /** Only below this past-due amount; above goes to a human. */
+      maxOverdue: z.number()
+    }),
+    /** The agent never offers to waive interest or fees, and never settles for less. */
+    allowWaivers: z.literal(false)
+  })
+});
+
 /**
  * Per-bank configuration. This file is the FDE's main lever: persona, enabled
  * actions, limits, policies, fees and the core adapter. Same code, new bank.
@@ -71,6 +113,12 @@ export const BankConfigSchema = z.object({
       waivable: z.boolean()
     })
   ),
+  /**
+   * Outbound collections mode: same platform, same voice stack and policy
+   * engine, its own opening, tools, limits and contact rules. Optional; a bank
+   * without it (or whose core has no collections module) can't place these calls.
+   */
+  collections: CollectionsConfigSchema.optional(),
   /** Human cost baseline, for the savings line on the scoreboard. */
   benchmarks: z.object({ humanCostPerCallUsd: z.number(), humanAvgHandleMinutes: z.number() }),
   demoCustomers: z.array(
@@ -79,3 +127,4 @@ export const BankConfigSchema = z.object({
 });
 
 export type BankConfig = z.infer<typeof BankConfigSchema>;
+export type CollectionsConfig = z.infer<typeof CollectionsConfigSchema>;

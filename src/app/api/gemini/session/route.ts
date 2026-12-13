@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   const target = resolveRequestBankId(req, body.bankId);
   if ('error' in target) return Response.json({ error: target.error }, { status: 400 });
   const { call, bank, instructions, tools } = await startCall({
+    outboundId: typeof body.outboundId === 'string' ? body.outboundId : undefined,
     bankId: target.bankId,
     customerId: body.customerId,
     lang: body.lang,

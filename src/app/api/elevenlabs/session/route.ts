@@ -15,6 +15,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'ELEVENLABS_API_KEY is not set on the server' }, { status: 503 });
   try {
     const { call, bank, instructions, tools } = await startCall({
+      outboundId: typeof body.outboundId === 'string' ? body.outboundId : undefined,
       customerId: body.customerId,
       lang: body.lang,
       channel: body.channel ?? 'web',

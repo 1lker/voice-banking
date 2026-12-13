@@ -7,7 +7,14 @@ import { loadBankConfigs } from '../config/loader';
 import type { BankConfig } from '../config/schema';
 import { seedHistory } from '../ops/seed-history';
 import { persistEvent } from '../audit/persist';
-import type { AuditEvent, CallRecord, ExceptionItem, PendingAction, PlatformEvent } from './types';
+import type {
+  AuditEvent,
+  CallRecord,
+  ExceptionItem,
+  OutboundJob,
+  PendingAction,
+  PlatformEvent
+} from './types';
 
 /**
  * In-memory runtime. One process = one demo. Replace with Postgres + a queue
@@ -20,6 +27,8 @@ interface Runtime {
   calls: Map<string, CallRecord>;
   pending: Map<string, PendingAction>;
   exceptions: ExceptionItem[];
+  /** Outbound calls placed from the console (collections mode). */
+  outbound: OutboundJob[];
   events: PlatformEvent[];
   /** Per-call server-side audit log (platform events + sideband model events + storage). */
   audit: Map<string, AuditEvent[]>;
@@ -67,6 +76,7 @@ function init(): Runtime {
     calls: new Map(),
     pending: new Map(),
     exceptions: [],
+    outbound: [],
     events: [],
     audit: new Map(),
     auditSeq: 0,

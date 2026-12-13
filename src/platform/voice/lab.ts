@@ -24,6 +24,27 @@ export interface LabCandidate {
 
 export const LAB_CANDIDATES: LabCandidate[] = [
   {
+    id: 'gm4-sulafat',
+    provider: 'gemini',
+    model: 'gemini-4-live',
+    voice: 'Sulafat',
+    label: 'Gemini 4 Live · Sulafat'
+  },
+  {
+    id: 'gm4-achird',
+    provider: 'gemini',
+    model: 'gemini-4-live',
+    voice: 'Achird',
+    label: 'Gemini 4 Live · Achird'
+  },
+  {
+    id: 'gm4-kore',
+    provider: 'gemini',
+    model: 'gemini-4-live',
+    voice: 'Kore',
+    label: 'Gemini 4 Live · Kore'
+  },
+  {
     id: 'oa-marin',
     provider: 'openai',
     model: 'gpt-realtime-2.1',
@@ -71,7 +92,7 @@ export interface LabLine {
   id: string;
   lang: 'tr' | 'en';
   text: string;
-  /** Words an independent transcriber must hear for the line to count as intelligible. */
+  /** Phrases an independent transcriber must hear; `a|b` accepts either spelling (words or digits). */
   mustHear: string[];
 }
 
@@ -86,13 +107,13 @@ export const LAB_LINES: LabLine[] = [
     id: 'tr-readback',
     lang: 'tr',
     text: 'Dün akşam Trendyol’dan bin sekiz yüz doksan dokuz lira tutarında bir harcama görüyorum. Bu harcamaya itiraz etmek istiyorsunuz, doğru mu?',
-    mustHear: ['trendyol', 'bin sekiz yüz doksan dokuz', 'itiraz']
+    mustHear: ['trendyol', 'bin sekiz yüz doksan dokuz|1899', 'itiraz']
   },
   {
     id: 'tr-card',
     lang: 'tr',
     text: 'Sonu dört, iki, bir, yedi ile biten kartınızı şimdi dondurdum. Yeni kartınız üç iş günü içinde adresinize gelecek.',
-    mustHear: ['dört', 'iki', 'bir', 'yedi', 'dondurdum']
+    mustHear: ['dört iki bir yedi|4 2 1 7|4217', 'dondurdum']
   },
   {
     id: 'en-empathy',
@@ -104,7 +125,7 @@ export const LAB_LINES: LabLine[] = [
     id: 'en-readback',
     lang: 'en',
     text: "I see a charge from Amazon last night for forty-nine dollars and ninety-nine cents. You'd like to dispute that one, right?",
-    mustHear: ['amazon', 'forty', 'nine', 'dispute']
+    mustHear: ['amazon', 'forty nine dollars and ninety nine cents|49 99', 'dispute']
   }
 ];
 
@@ -226,6 +247,7 @@ const norm = (s: string) =>
   s
     .toLocaleLowerCase('tr')
     .normalize('NFC')
+    .replace(/(\d)[.,](\d{3})\b/g, '$1$2')
     .replace(/[^\p{L}\p{N} ]+/gu, ' ')
     .replace(/\s+/g, ' ');
 
@@ -242,7 +264,8 @@ export async function generateSample(candidateId: string, lineId: string): Promi
       heard = await transcribe(out.audio, line.lang);
       const h = norm(heard);
       intelligibility =
-        line.mustHear.filter((w) => h.includes(norm(w).trim())).length / line.mustHear.length;
+        line.mustHear.filter((w) => w.split('|').some((alt) => h.includes(norm(alt).trim())))
+          .length / line.mustHear.length;
     } catch {}
     return {
       candidateId,

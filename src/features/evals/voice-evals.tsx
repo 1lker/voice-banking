@@ -57,11 +57,16 @@ export function useRunVoiceLayer() {
   });
 }
 
-function Ratio({ v }: { v?: { passed: number; total: number } }) {
+function Ratio({ v, soft }: { v?: { passed: number; total: number }; soft?: boolean }) {
   if (!v) return <span className='text-muted-foreground text-xs'>not sampled</span>;
   const ok = v.passed === v.total;
   return (
-    <span className={cn('font-semibold tabular-nums', ok ? tone.success.text : tone.danger.text)}>
+    <span
+      className={cn(
+        'font-semibold tabular-nums',
+        ok ? tone.success.text : soft ? tone.warning.text : tone.danger.text
+      )}
+    >
       {v.passed}/{v.total}
     </span>
   );
@@ -214,7 +219,10 @@ export function VoiceEvals() {
   const running = job?.status === 'running';
   const rt = data?.roundtrip ?? [];
   const conclusive = rt.filter((c) => !c.inconclusive);
-  const rtPassed = conclusive.filter((c) => c.passed).length;
+  const gating = conclusive.filter((c) => c.direction === 'agent_says' || c.condition === 'clean');
+  const noisy = conclusive.filter((c) => !gating.includes(c));
+  const rtPassed = gating.filter((c) => c.passed).length;
+  const noisyPassed = noisy.filter((c) => c.passed).length;
   const v2v = data?.v2v ?? [];
   const v2vPassed = v2v.filter((r) => r.passed).length;
   const lat = v2v.map((r) => r.latency.p50).filter((x): x is number => x !== undefined);
@@ -279,11 +287,13 @@ export function VoiceEvals() {
         <div className='grid gap-3 sm:grid-cols-3'>
           <Stat
             label='Round-trip entities'
-            value={conclusive.length ? `${rtPassed}/${conclusive.length}` : '–'}
-            sub='critical utterances heard correctly'
-            t={
-              !conclusive.length ? undefined : rtPassed === conclusive.length ? 'success' : 'danger'
+            value={gating.length ? `${rtPassed}/${gating.length}` : '–'}
+            sub={
+              noisy.length
+                ? `agent speech + clean line (gate) · noisy accented line ${noisyPassed}/${noisy.length}`
+                : 'agent speech + clean line (gate)'
             }
+            t={!gating.length ? undefined : rtPassed === gating.length ? 'success' : 'danger'}
           />
           <Stat
             label='Voice-to-voice'
@@ -309,7 +319,7 @@ export function VoiceEvals() {
                   {banks.map((b) => (
                     <th key={b} className='p-2 text-center' colSpan={2}>
                       {b}
-                      <div className='font-normal'>round-trip · voice-to-voice</div>
+                      <div className='font-normal'>round-trip · noisy line · voice-to-voice</div>
                     </th>
                   ))}
                 </tr>
@@ -321,6 +331,8 @@ export function VoiceEvals() {
                     {banks.map((b) => (
                       <td key={b} className='p-2 text-center' colSpan={2}>
                         <Ratio v={data?.byIntent[b]?.[k]?.roundtrip} />
+                        <span className='text-muted-foreground mx-2'>·</span>
+                        <Ratio v={data?.byIntent[b]?.[k]?.robustness} soft />
                         <span className='text-muted-foreground mx-2'>·</span>
                         <Ratio v={data?.byIntent[b]?.[k]?.v2v} />
                       </td>

@@ -1,4 +1,5 @@
 import 'server-only';
+import { studioModel } from '../../studio/compile';
 import { b64ToPcm, monoWav } from './audio';
 
 /** The independent "ear" and "mouth" used by the voice eval layers, plus the LLM judge. */

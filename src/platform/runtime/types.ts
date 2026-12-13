@@ -65,6 +65,8 @@ export interface CallRecord {
   routedIntent?: RoutedIntent;
   /** Flags raised during the call (e.g. injection_suspected by a guard). */
   flags?: string[];
+  /** Open confirmations, saved with the call so a redeploy mid-call doesn't lose them. */
+  pendingConfirmations?: PendingAction[];
   /** Changes executed after a screen/keypad/voice confirmation. */
   changesConfirmed?: number;
   /** Set when the AI handed the call to a human queue. */

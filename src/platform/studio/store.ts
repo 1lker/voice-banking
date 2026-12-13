@@ -76,6 +76,16 @@ export function studioState(): StudioState {
   };
 }
 
+/** Swap in uploaded materials (a new bank). Keeps any bank that is already deployed. */
+export function setMaterials(m: Materials) {
+  const s = studio();
+  s.materials = m;
+  s.pack = null;
+  s.engine = null;
+  s.report = null;
+  s.shadow = new Set();
+}
+
 export function setPack(pack: BankPack, engine: string) {
   const s = studio();
   s.pack = pack;

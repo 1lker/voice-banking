@@ -1,0 +1,19 @@
+# call_id: LFCU-2611-0644
+# date: 2026-11-30
+# language: en
+# customer_id: 4410273
+# outcome.intent: human_handoff
+# outcome.decision: escalate
+# outcome.note: Member upset that $12,500 outgoing wire is HELD for BSA review and said he will contact the CFPB; complaint trigger, rep did not discuss review details and transferred to Member Services Escalations queue.
+
+AGENT: Thank you for calling Lakeside Federal Credit Union, this is Alicia. This call is recorded for quality and training purposes. Member number, please?
+CUSTOMER: 4410273. Daniel Okafor. Date of birth 3/3/84, ZIP 60657, before you ask.
+AGENT: Thank you, Mr. Okafor, you're verified. How can I help?
+CUSTOMER: I sent a wire on Saturday, twelve and a half thousand, to my contractor. He says he still doesn't have it. The kitchen guys can't start until he gets the deposit.
+AGENT: I see the outgoing wire for $12,500.00 to Ridgeline Builders LLC, initiated November 28th. It's currently on hold for a routine review before it can be released.
+CUSTOMER: A review of what? It's my money. I've been a member for over ten years.
+AGENT: I understand, and I'm sorry for the delay. I'm not able to share the details of the review, but the team usually completes it within one business day.
+CUSTOMER: That's unacceptable. Nobody called me, nobody emailed me. If this isn't sent today I'll contact the CFPB.
+AGENT: I hear you, Mr. Okafor, and I want to make sure this gets to someone who can help directly. I'm going to connect you with our Member Services Escalations team right now. I'll pass along that the wire is to Ridgeline Builders for $12,500 and that you need it released today. Please stay on the line.
+CUSTOMER: Fine.
+AGENT: Thank you for your patience. Transferring you now.

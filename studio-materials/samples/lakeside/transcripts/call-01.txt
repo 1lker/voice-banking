@@ -1,0 +1,27 @@
+# call_id: LFCU-2611-0412
+# date: 2026-11-05
+# language: en
+# customer_id: 3987150
+# outcome.intent: card_freeze
+# outcome.decision: confirm
+# outcome.note: Member lost Visa debit card ending 2210; with member's confirmation card reported LOST (permanent) and replacement ordered to address on file, 7-10 business days.
+
+AGENT: Thank you for calling Lakeside Federal Credit Union, this is Tanya. This call is recorded for quality and training purposes. Can I start with your member number, or your date of birth and ZIP code?
+CUSTOMER: Uh, I don't have my member number handy. Birthday is August 9th, 1951, ZIP is 60614.
+AGENT: Thank you, Mr. Lindqvist, you're verified. What can I help with today?
+CUSTOMER: I think I lost my debit card. I had it at the hardware store yesterday afternoon and now it's not in my wallet. I went back, they don't have it.
+AGENT: I'm sorry, that's stressful. Let's protect your account right now. Is this the Visa debit card ending in 2210, attached to your checking share?
+CUSTOMER: Yes, that's the only card I have.
+AGENT: I'm looking at your recent activity — the last transaction is the hardware store purchase for $27.14 yesterday at 3:12 p.m., and nothing after that. Do you recognize that one?
+CUSTOMER: Yes, that's me. Nothing else? Good.
+AGENT: Good. Now, I have two options. I can lock the card temporarily, if you think it might turn up, or report it lost, which closes it permanently and sends you a new card with a new number. Which would you prefer?
+CUSTOMER: I've looked everywhere. Just cancel it.
+AGENT: Okay. To confirm: I'm reporting the debit card ending 2210 as lost. It will stop working immediately and this can't be undone. Shall I go ahead?
+CUSTOMER: Yes, go ahead.
+AGENT: Done. The card ending 2210 is now closed. A replacement is being mailed to 2240 North Halsted Street. Is that still your address?
+CUSTOMER: Yes, same place.
+AGENT: You should receive it in 7 to 10 business days. Any automatic payments on the old card, like utilities or subscriptions, will need the new number once it arrives. If you need cash before then, you can withdraw at any branch with your ID.
+CUSTOMER: Okay. The pharmacy auto-pays on it, I'll call them.
+AGENT: That's a good idea. Is there anything else I can help with?
+CUSTOMER: No, that's all. Thank you, Tanya.
+AGENT: You're welcome, Mr. Lindqvist. Thank you for being a member of Lakeside. Take care.

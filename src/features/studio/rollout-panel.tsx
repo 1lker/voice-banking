@@ -1,5 +1,7 @@
 'use client';
 
+import { useStudioState } from './use-studio';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -38,7 +40,8 @@ export function DeployBanner({ callLink }: { callLink: string | null }) {
           </div>
           <div>
             <div className='text-xl font-semibold'>
-              Kapadokya Katılım is live on the platform, zero code changes
+              {useStudioState().data?.pack?.config.name ?? 'The new bank'} is live on the platform,
+              zero code changes
             </div>
             <div className='text-muted-foreground text-sm'>
               Same build, same runtime. Only the compiled bank pack and adapter mapping were loaded.

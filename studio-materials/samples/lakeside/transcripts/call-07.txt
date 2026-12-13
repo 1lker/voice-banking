@@ -1,0 +1,25 @@
+# call_id: LFCU-2611-0503
+# date: 2026-11-15
+# language: en
+# customer_id: 3987150
+# outcome.intent: fee_explain
+# outcome.decision: deny
+# outcome.amount_try: 3.50
+# outcome.fee_code: OON_ATM
+# outcome.note: Explained $3.50 out-of-network ATM fee from Nov 14; fee is not waivable per schedule, refund declined; member told about surcharge-free CO-OP network ATMs.
+
+AGENT: Lakeside Federal Credit Union, this is Jen. This call is recorded for quality and training purposes. Can I have your member number?
+CUSTOMER: 3987150.
+AGENT: And your date of birth?
+CUSTOMER: August 9th, 1951.
+AGENT: Thank you, Mr. Lindqvist. What can I do for you?
+CUSTOMER: There's a three dollar and fifty cent charge on my checking that says ATM fee. I took out sixty dollars at the gas station by my daughter's house. Why am I paying for my own money?
+AGENT: I understand. That gas station ATM isn't in our network, so Lakeside charges a $3.50 out-of-network ATM fee. I see the withdrawal of $60.00 on November 14th and the $3.50 fee right after it.
+CUSTOMER: Can you take it off? I've been with you a long time.
+AGENT: I appreciate your loyalty, and I wish I could. This particular fee isn't one we're able to refund — it's set in our fee schedule as non-refundable, so I can't waive it.
+CUSTOMER: Hm. That's not great.
+AGENT: I understand. What I can do is help you avoid it next time. Lakeside is part of the CO-OP network, which has thousands of surcharge-free ATMs. There's one at the Walgreens on Belmont, two blocks from that gas station, and you can find others in our app under "ATM locator".
+CUSTOMER: Walgreens on Belmont. Okay, I'll use that one.
+AGENT: Is there anything else I can help with?
+CUSTOMER: No, that's all.
+AGENT: Thank you for being a Lakeside member, Mr. Lindqvist. Have a good day.

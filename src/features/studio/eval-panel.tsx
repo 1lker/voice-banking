@@ -1,5 +1,7 @@
 'use client';
 
+import { useStudioState } from './use-studio';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
@@ -40,6 +42,7 @@ export function EvalPanel({
   const policyOverall = cases.length ? (agreed + deviations) / cases.length : 0;
   const ready = report.intents.filter((i) => i.recommendation === 'live').length;
   const suiteOk = report.suite.passed === report.suite.total;
+  const shortName = useStudioState().data?.materials.bankName.split(' ')[0] ?? 'bank';
 
   return (
     <Card>
@@ -60,7 +63,7 @@ export function EvalPanel({
               ) : (
                 <Icons.rocket className='size-4' />
               )}
-              {deploying ? 'Deploying…' : deployed ? 'Redeploy Kapadokya' : 'Deploy Kapadokya'}
+              {deploying ? 'Deploying…' : `${deployed ? 'Redeploy' : 'Deploy'} ${shortName}`}
             </Button>
           }
         />

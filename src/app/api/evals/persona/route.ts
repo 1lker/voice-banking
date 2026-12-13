@@ -5,7 +5,8 @@ import {
   jobRuns,
   personaRun,
   personaState,
-  startPersonaJob
+  startPersonaJob,
+  syncPersonaResults
 } from '@/platform/evals/persona/store';
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(req: Request) {
   await hydratePersonaResults();
+  await syncPersonaResults();
   const u = new URL(req.url);
   const job = u.searchParams.get('job') ?? undefined;
   const run = u.searchParams.get('run');

@@ -93,8 +93,6 @@ export interface Dispute {
   createdAt: string;
   callId?: string;
   notes: string[];
-  /** Demo dispute created at startup so the back-office view is never empty. */
-  seeded?: boolean;
 }
 
 export interface FeeExplanation {

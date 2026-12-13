@@ -9,7 +9,11 @@ import { cn } from '@/lib/utils';
 import { ConfirmationCard } from '@/features/platform/confirmation-card';
 import { LayerView } from '@/features/platform/layer-view';
 import { useBanks } from '@/features/platform/use-platform';
-import { useVoiceSession } from '@/platform/voice/use-voice-session';
+import {
+  VOICE_PROVIDERS,
+  useAgentSession,
+  type VoiceProvider
+} from '@/platform/voice/use-agent-session';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
@@ -26,6 +30,7 @@ export function AgentStudio() {
   const [lang, setLang] = useState<'tr' | 'en'>('tr');
   const [text, setText] = useState('');
   const [pressing, setPressing] = useState(false);
+  const [provider, setProvider] = useState<VoiceProvider>('openai-realtime');
 
   useEffect(() => {
     if (active) {
@@ -34,8 +39,10 @@ export function AgentStudio() {
     }
   }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const v = useVoiceSession({ mode: 'ptt', lang, channel: 'web', customerId });
+  const v = useAgentSession({ mode: 'ptt', lang, channel: 'web', customerId, provider });
   const live = v.state === 'live';
+  const busy = live || v.state === 'connecting';
+  const providerInfo = VOICE_PROVIDERS.find((p) => p.id === provider)!;
 
   // Space bar = push to talk
   const pressingRef = useRef(false);
@@ -108,6 +115,24 @@ export function AgentStudio() {
         </Card>
         <Card>
           <CardHeader>
+            <CardTitle className='text-base'>Voice model</CardTitle>
+          </CardHeader>
+          <CardContent className='flex flex-wrap gap-2'>
+            {VOICE_PROVIDERS.map((p) => (
+              <Button
+                key={p.id}
+                size='sm'
+                variant={p.id === provider ? 'default' : 'outline'}
+                disabled={busy}
+                onClick={() => setProvider(p.id)}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
             <CardTitle className='text-base'>Language</CardTitle>
           </CardHeader>
           <CardContent className='flex gap-2'>
@@ -141,12 +166,16 @@ export function AgentStudio() {
               {active ? `${active.persona.name} · ${active.name}` : '…'}
             </CardTitle>
             <CardDescription>
-              {active?.voice.model} · WebRTC speech-to-speech · {customer?.name}
+              {provider === 'gemini-live' ? 'Gemini Live' : active?.voice.model} ·{' '}
+              {providerInfo.transport} speech-to-speech · {customer?.name}
             </CardDescription>
           </div>
           <div className='flex items-center gap-2'>
-            {data && !data.voiceReady && (
+            {data && provider === 'openai-realtime' && !data.voiceReady && (
               <Badge variant='destructive'>OPENAI_API_KEY missing</Badge>
+            )}
+            {data && provider === 'gemini-live' && data.geminiReady === false && (
+              <Badge variant='destructive'>GOOGLE_AI_API_KEY missing</Badge>
             )}
             <Badge
               variant={live ? 'default' : 'secondary'}

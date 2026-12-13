@@ -6,6 +6,7 @@ export function GET() {
   return Response.json({
     activeId: r.activeBankId,
     voiceReady: !!process.env.OPENAI_API_KEY,
+    geminiReady: !!(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY),
     banks: r.banks.map((b) => ({
       id: b.id,
       name: b.name,

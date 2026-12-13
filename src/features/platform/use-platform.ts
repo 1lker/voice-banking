@@ -50,6 +50,7 @@ export function useBanks() {
   const [data, setData] = useState<{
     activeId: string;
     voiceReady: boolean;
+    geminiReady?: boolean;
     banks: BankSummary[];
   } | null>(null);
   const load = useCallback(async () => setData(await (await fetch('/api/banks')).json()), []);

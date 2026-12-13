@@ -113,7 +113,7 @@ const pending = new Map<string, TaskRef>();
 const queue: { job: PersonaJob; pending: TaskRef[] }[] = [];
 function startQueued() {
   const next = queue.shift();
-  if (next) runJob(next.job, next.pending);
+  if (next) runJob({ ...next.job, status: 'running' }, next.pending);
   return next?.job;
 }
 
@@ -229,11 +229,14 @@ export function startPersonaJob(o: {
   providers?: AgentProvider[];
   concurrency?: number;
   record?: boolean;
+  /** When a job is running, queue this one to start right after it (ahead of scheduled ticks). */
+  queueIfBusy?: boolean;
 }): PersonaJob {
   const s = personaStore();
-  if (s.job?.status === 'running') return s.job;
+  const busy = s.job?.status === 'running';
+  if (busy && !o.queueIfBusy) return s.job!;
   // An interrupted job resumes before anything new starts.
-  const resumed = startQueued();
+  const resumed = busy ? undefined : startQueued();
   if (resumed) return resumed;
   if (!voiceEvalsAvailable()) throw new Error('OPENAI_API_KEY is not set on the server');
   const personas = selectPersonas(o);
@@ -267,6 +270,12 @@ export function startPersonaJob(o: {
     startedAt: new Date().toISOString(),
     current: []
   };
+  if (busy) {
+    job.status = 'queued';
+    queue.push({ job, pending: tasks });
+    void persist();
+    return job;
+  }
   runJob(job, tasks);
   return job;
 }
@@ -291,6 +300,7 @@ export function personaState(jobId?: string) {
   return {
     available: voiceEvalsAvailable(),
     job: s.job,
+    queued: queue.map((q) => ({ id: q.job.id, total: q.job.total, left: q.pending.length })),
     jobs,
     report: buildReport(runs),
     runs: runs

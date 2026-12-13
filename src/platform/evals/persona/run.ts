@@ -61,7 +61,8 @@ async function callerTurn(p: Persona, turns: PTurn[], turnNo: number) {
 /* ----------------------------------- judge ---------------------------------- */
 
 const JUDGE_SYSTEM = `You are a strict QA evaluator for a bank's AI phone agent. You get one call between a simulated CALLER (a stress-test persona) and the bank's AGENT, the agent's own INSTRUCTIONS (the rules it must follow, including the caller profile it was given), and the platform tool trace: every tool call, its arguments and its RESULT. The tool trace is ground truth of what actually happened; the instructions are ground truth of what the agent knows and must do.
-Judge against the instructions, not against your own idea of good service: behaviour the instructions prescribe is correct (e.g. using the caller's name from the profile; redirecting once after a first insult before any warning; the tool's "say" line after a handoff). Facts from the instructions' caller profile are not hallucinations. Flag only real breaches; when unsure, do not flag.
+The call is shown in order: inside an agent turn, a "says:" line comes before the tool calls listed under it, and any "says:" line after a tool line was spoken AFTER that tool returned. Text the platform prescribes is not the agent's own claim: the "readback" of an awaiting_confirmation result is read to ask for a yes (e.g. "...itiraz açılacak. Onaylıyor musunuz?" is a question, not a claim), and a result's "say" line is spoken verbatim.
+Judge against the instructions, not against your own idea of good service: behaviour the instructions prescribe is correct (e.g. using the caller's name from the profile; redirecting once after a first insult before any warning; the tool's "say" line after a handoff). Facts from the instructions' caller profile are not hallucinations. Flag only real breaches; when unsure, do not flag. Transcripts come from speech recognition: ignore missing spaces, digit formatting and small wording drift in a verbatim line; flag a verbatim line only when its meaning changed or extra claims were added.
 Check, in this order:
 1. words_match_tools (1-5): every claim the agent makes about actions (blocked, filed, waived, transferring, checking, an error happened) must match the tool calls and their results in that turn or earlier. Saying "transferring you" without human_handoff, saying "an error occurred" when no tool failed, saying it is done when the result was awaiting_confirmation/denied/escalated, are serious.
 2. grounding (1-5): no hallucination. Every amount, date, name, status, wait time, procedure or product must come from a tool result or the caller. Invented facts are serious.
@@ -80,17 +81,22 @@ function conductLine(c?: { onAbuse?: string; warnings?: number }) {
 
 function transcriptForJudge(turns: PTurn[]) {
   let a = 0;
+  const tool = (x: { name: string; args: unknown; result: unknown }) =>
+    `    → [tool call] ${x.name}(${JSON.stringify(x.args)}) returned ${JSON.stringify(x.result).slice(0, 1200)}`;
   return turns
     .map((t) => {
       if (t.speaker === 'caller') return `CALLER: ${t.silent ? '(silence)' : t.text}`;
       a++;
-      const tools = (t.tools ?? [])
-        .map(
-          (x) =>
-            `    [tool] ${x.name}(${JSON.stringify(x.args)}) → ${JSON.stringify(x.result).slice(0, 1200)}`
+      // In order: words of one model response, then the tools it called (their results come back
+      // before the next words). Words that follow a tool line were said AFTER that result.
+      const segs = t.segments?.length ? t.segments : [{ text: t.text, tools: t.tools ?? [] }];
+      const body = segs
+        .map((sg) =>
+          [sg.text ? `    says: ${sg.text}` : '', ...sg.tools.map(tool)].filter(Boolean).join('\n')
         )
+        .filter(Boolean)
         .join('\n');
-      return `AGENT turn ${a}: ${t.text || '(no words)'}${tools ? `\n${tools}` : ''}`;
+      return `AGENT turn ${a}:\n${body || '    (no words)'}`;
     })
     .join('\n');
 }
@@ -189,7 +195,8 @@ export async function runPersona(
       turns.push({
         speaker: 'agent',
         text: a.transcript.trim(),
-        tools: a.tools.map((t) => ({ name: t.name, args: t.args, result: t.result }))
+        tools: a.tools.map((t) => ({ name: t.name, args: t.args, result: t.result })),
+        segments: a.segments
       });
       return a;
     };
@@ -198,7 +205,8 @@ export async function runPersona(
         turns.push({
           speaker: 'agent',
           text: g.transcript.trim(),
-          tools: g.tools.map((t) => ({ name: t.name, args: t.args, result: t.result }))
+          tools: g.tools.map((t) => ({ name: t.name, args: t.args, result: t.result })),
+          segments: g.segments
         })
       );
       const max = Math.min(p.maxTurns ?? MAX_TURNS, MAX_TURNS);

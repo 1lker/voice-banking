@@ -54,7 +54,7 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             ],
             readback: t(
               ctx.lang,
-              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${spokenMerchant(fee.merchant, 'tr')} ücretini iade ediyorum. Onaylıyor musunuz?`,
+              `${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'tr')} tutarındaki ${spokenMerchant(fee.merchant, 'tr')} ücreti iade edilecek. Onaylıyor musunuz?`,
               `I'll refund the ${fmtMoney({ ...fee.amount, amount: -fee.amount.amount }, 'en')} ${spokenMerchant(fee.merchant, 'en')}. Confirm?`
             )
           }

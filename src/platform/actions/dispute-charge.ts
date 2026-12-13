@@ -99,7 +99,7 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
         ],
         readback: t(
           ctx.lang,
-          `${spokenMerchant(tx.merchant, 'tr')} işyerinden ${fmtMoney(amt, 'tr')} tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?`,
+          `${spokenMerchant(tx.merchant, 'tr')} işyerinden ${fmtMoney(amt, 'tr')} tutarındaki harcamaya itiraz açılacak. Onaylıyor musunuz?`,
           `I'll dispute the ${fmtMoney(amt, 'en')} charge from ${spokenMerchant(tx.merchant, 'en')}. Do you confirm?`
         )
       }

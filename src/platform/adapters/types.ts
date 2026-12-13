@@ -40,7 +40,10 @@ export interface CoreBankingAdapter {
   listAccounts(customerId: string): Promise<Account[]>;
   listCards(customerId: string): Promise<Card[]>;
   setCardStatus(cardId: string, status: CardStatus, reason: string): Promise<Card>;
-  orderReplacementCard(cardId: string): Promise<{ newCardLast4: string; etaBusinessDays: number }>;
+  orderReplacementCard(
+    cardId: string,
+    reason?: 'lost' | 'stolen' | 'damaged'
+  ): Promise<{ newCardLast4: string; etaBusinessDays: number }>;
 
   listTransactions(accountId: string, opts?: { days?: number }): Promise<Transaction[]>;
   getTransaction(transactionId: string): Promise<Transaction | null>;

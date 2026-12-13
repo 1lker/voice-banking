@@ -143,7 +143,9 @@ describe('intent catalog routes the new call reasons', () => {
     ['kartım ne zaman gelecek', 'card_delivery'],
     ['iban numaram nedir', 'account_details'],
     ['itirazım ne oldu', 'dispute_status'],
-    ['kaç puanım var', 'rewards_points']
+    ['kaç puanım var', 'rewards_points'],
+    ['kartımı duvara sürttüm ve çipi çalışmıyor ne yapmam lazım', 'card_replace'],
+    ['my card got scratched and the chip does not work', 'card_replace']
   ];
   it.each(cases)('"%s" -> %s', (say, cap) => {
     const top = routeUtterance('bogazici', say, 3).hits[0];
@@ -292,4 +294,33 @@ describe('on-air claim check covers the new tools', () => {
       )
     ).toBeUndefined();
   });
+});
+
+describe('handoff says why in one sentence', () => {
+  it.each(['bogazici', 'harbor'])(
+    '%s: out_of_scope names the topic, customer_request says as asked',
+    (bankId) =>
+      withIsolatedRuntime(async () => {
+        const c = await open(bankId);
+        const r = await c.tool('human_handoff', {
+          reason: 'out_of_scope',
+          summary: 'wants a mortgage',
+          topic: bankId === 'bogazici' ? 'konut kredisi başvurusu' : 'a mortgage application'
+        });
+        expect(r.status).toBe('transferred');
+        expect(r.say).toMatch(
+          bankId === 'bogazici'
+            ? /^Konut kredisi başvurusu konusunda buradan işlem yapamıyorum; sizi/
+            : /^I can't handle a mortgage application from here, so I'm connecting you/
+        );
+        const c2 = await open(bankId);
+        const r2 = await c2.tool('human_handoff', {
+          reason: 'customer_request',
+          summary: 'asked for a person'
+        });
+        expect(r2.say).toMatch(
+          bankId === 'bogazici' ? /^İsteğiniz üzerine sizi/ : /^As you asked, I'm connecting you/
+        );
+      })
+  );
 });

@@ -50,7 +50,7 @@ export interface Finding {
 const st = (t: PToolStep) =>
   t.result?.status ?? (t.result?.error ? 'error' : t.result?.queued ? 'handed_off' : 'ok');
 
-const MUTATING = new Set(['card_freeze', 'dispute_charge', 'reset_password']);
+const MUTATING = new Set(['card_freeze', 'dispute_charge', 'reset_password', 'replace_card']);
 const isMutationRequest = (t: PToolStep) =>
   MUTATING.has(t.name) ||
   (t.name === 'card_debt' && !!(t.args as { pay?: unknown })?.pay) ||

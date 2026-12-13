@@ -42,6 +42,7 @@ const MUTATING = new Set([
   'card_freeze',
   'dispute_charge',
   'reset_password',
+  'replace_card',
   'confirm_pending_action'
 ]);
 const isMutating = (s: ToolStep) =>

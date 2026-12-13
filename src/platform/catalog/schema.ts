@@ -15,6 +15,7 @@ export const CAPABILITIES = [
   'password_reset',
   'card_debt',
   'card_limit',
+  'card_replace',
   'card_controls',
   'card_delivery',
   'account_details',

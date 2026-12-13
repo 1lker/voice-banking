@@ -71,7 +71,7 @@ describe('deployment studio', () => {
     expect(pack.config.id).toBe('yapikredi');
     expect(pack.config.logo).toBe('/banks/yapikredi/logo.svg');
     expect(studio().materials.transcripts.every((t) => t.source === 'bank_scenario')).toBe(true);
-    expect(report.shadowCases.length).toBe(40);
+    expect(report.shadowCases.length).toBeGreaterThan(100);
     const deviations = report.shadowCases.filter((c) => c.humanDeviation).map((c) => c.callId);
     expect(deviations).toEqual(['YKB-QA-034']);
     expect(pack.studio.askBank!.length).toBeGreaterThan(3);

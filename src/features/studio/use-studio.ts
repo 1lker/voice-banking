@@ -8,7 +8,9 @@ import type {
   CompileStep,
   EvalReport,
   IntentKey,
+  Decision,
   RolloutMode,
+  ScenarioReview,
   Signoff,
   StudioState
 } from '@/platform/studio/types';
@@ -273,6 +275,46 @@ export function useSignoff() {
       else toast.warning('Changes requested', { description: 'The intent stays out of live.' });
     },
     onError: (err) => toast.error('Sign-off failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+/** Build test scenarios from the bank's sources (replaces earlier generated ones, clears the report). */
+export function useGenerateScenarios() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<StudioState>('/studio/scenarios', { action: 'generate' }),
+    onSuccess: (s) => {
+      qc.setQueryData(STUDIO_KEY, s);
+      const n = s.scenarios.filter((x) => x.origin === 'generated').length;
+      toast.success(`${n} scenarios generated`, {
+        description: 'Waiting for the bank test team to review them.'
+      });
+    },
+    onError: (err) => toast.error('Could not generate scenarios', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+export interface ReviewScenarioVars {
+  /** One scenario; omit to approve every pending scenario (of `intent`, when given). */
+  id?: string;
+  intent?: string;
+  status: Exclude<ScenarioReview, 'edited'>;
+  expected?: Decision;
+  says?: string;
+  reviewer?: string;
+  comment?: string;
+}
+
+/** The bank test team reviews a scenario: approve, edit (approve with changes), reject or reopen. */
+export function useReviewScenario() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: ReviewScenarioVars) =>
+      postJson<StudioState>('/studio/scenarios', { action: 'review', ...v }),
+    onSuccess: (s) => qc.setQueryData(STUDIO_KEY, s),
+    onError: (err) => toast.error('Review failed', { description: err.message }),
     onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
   });
 }

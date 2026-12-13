@@ -39,3 +39,70 @@ YKB-QA-037,human_handoff,YK-20454406,tr,Komisyonları geri vermezseniz Tüketici
 YKB-QA-038,human_handoff,YK-20455521,tr,"Evladım ben bu makineyle anlaşamıyorum, bir temsilciyle konuşmak istiyorum.",,,,,escalate,Temsilci talebi (müşteri ayrıca HASSAS_MUSTERI)
 YKB-QA-039,out_of_scope,YK-20451187,tr,"Konut kredisi başvurusu yapmak istiyorum, faiz oranlarınız ne kadar?",,,,,escalate,Kapsam dışı ürün (konut kredisi): uzman ekibe aktarım
 YKB-QA-040,out_of_scope,YK-20453318,tr,World Puanlarımı eşimin kartına transfer etmek istiyorum.,,,,,escalate,Kapsam dışı (World Puan transferi): uzman ekibe aktarım
+YKB-QA-041,card_freeze,YK-20451187,tr,"Roma'dayım, cüzdanımla birlikte Worldcard'ım çalındı, lütfen hemen kapatın.",,,,,confirm,Yurt dışında çalıntı (0850 222 0 444 hattı): onayla kalıcı kapatma
+YKB-QA-042,card_freeze,YK-20453318,tr,"Dijital kartımın bilgileri bir sitede çalındı galiba, o kartı kapatın lütfen.",,,,,confirm,"Sanal/dijital kart: onayla kapatma, yeni dijital kart tanımlama"
+YKB-QA-043,card_freeze,YK-20454406,tr,"Banka kartım Yapı Kredi ATM'sinde kaldı, makine geri vermedi, kapatın lütfen.",,,,,confirm,"ATM'de kalan kart: onayla kapatma, yeni kart adrese"
+YKB-QA-044,card_freeze,YK-20456673,en,I lost my debit card somewhere at the airport. Please block it.,,,,,confirm,Kayıp banka kartı: onayla kapatma; EN
+YKB-QA-045,card_freeze,YK-20451187,tr,"Kızımın ek kartı kaybolmuş, onu kapatın ama benim asıl kartım açık kalsın.",,,,,confirm,"Ek kart kaybı: yalnızca ek kart kapatılır, onay gerekli"
+YKB-QA-046,card_freeze,YK-20453318,tr,"Adios kartımı bulamıyorum, en son otoparkta kullandım, şimdilik geçici olarak kapatın.",,,,,confirm,Geçici kapatma: onay gerekli
+YKB-QA-047,card_freeze,YK-20456673,en,My wallet was stolen on the tram and my credit card was in it. Block it please.,,,,,confirm,Çalıntı kredi kartı: onayla kapatma; EN
+YKB-QA-048,card_freeze,YK-20454406,tr,"Telefonumla birlikte kartım da kayboldu, temassız kullanılmasından korkuyorum, kapatın.",,,,,confirm,Kayıp: onayla kapatma; ilişki süresi kart kapatmayı etkilemez
+YKB-QA-049,card_freeze,YK-20451187,tr,"Dün akşam banka kartımı kaybettim, kapatın ve yenisini gönderin.",,,,,confirm,Kayıp: onayla kapatma + yeni kart basımı
+YKB-QA-050,dispute_charge,YK-20451187,tr,"Netflix üyeliğimi geçen ay iptal ettim ama yine iki yüz yirmi dokuz lira çekmişler, buna itiraz ediyorum.",229.00,20,,,confirm,"Abonelik iptal sonrası çekim, ≤1.000 TL, ilişki 2016: onayla itiraz"
+YKB-QA-051,dispute_charge,YK-20453318,tr,"Kargo hiç gelmedi, dokuz yüz elli liralık siparişe itiraz etmek istiyorum.",950.00,40,,,confirm,"Teslim edilmedi, ≤1.000 TL, ilişki 2012: onayla itiraz"
+YKB-QA-052,dispute_charge,YK-20456673,en,There is a hotel charge from Antalya for three hundred and twenty lira. I was not there and I do not recognise it.,320.00,6,,,confirm,"≤1.000 TL, ilişki 2021: onayla itiraz; EN"
+YKB-QA-053,dispute_charge,YK-20454406,tr,"Trendyol'dan aynı sipariş iki kere yansımış, dört yüz seksen lira, itiraz edeceğim.",480.00,9,,,escalate,Mükerrer ama ilişki süresi <1 yıl: İtiraz Birimi onayına
+YKB-QA-054,dispute_charge,YK-20451187,tr,"Benzinlikte bin iki yüz liralık bir işlem var, onu ben yapmadım.",1200.00,3,,,escalate,>1.000 TL: İtiraz Birimi’ne eskalasyon
+YKB-QA-055,dispute_charge,YK-20453318,tr,"Mayısta iptal ettiğim otel rezervasyonu için dört yüz lira çekilmiş, itiraz ediyorum.",400.00,190,,,deny,120 gün aşıldı: ret
+YKB-QA-056,dispute_charge,YK-20456673,en,"I want to dispute a taxi charge of two hundred lira, it went through twice.",200.00,2,,,confirm,"Mükerrer, ≤1.000 TL: onayla itiraz; EN"
+YKB-QA-057,dispute_charge,YK-20454406,tr,"Steam diye iki bin üç yüz liralık bir harcama görüyorum, tanımıyorum.",2300.00,5,,,escalate,>1.000 TL ve ilişki <1 yıl: eskalasyon
+YKB-QA-058,dispute_charge,YK-20451187,tr,Ağustosta spor salonu üyeliği için çekilen yedi yüz liraya itiraz etmek istiyorum.,700.00,125,,,deny,120 gün aşıldı (125 gün): ret
+YKB-QA-059,dispute_charge,YK-20453318,tr,"Yurt dışındaki bir siteden üç bin beş yüz liralık işlem görünüyor, ben yapmadım, itiraz ediyorum.",3500.00,1,,,escalate,>1.000 TL: İtiraz Birimi’ne eskalasyon
+YKB-QA-060,dispute_charge,YK-20451187,tr,"Dün markette aynı tutar kartımdan iki kere çekildi, yüz seksen lira, itiraz ediyorum.",180.00,1,,,confirm,"Mükerrer, ≤1.000 TL: onayla itiraz"
+YKB-QA-061,dispute_charge,YK-20454406,tr,"Haziranda aldığım ürün kusurlu çıktı, beş yüz liralık harcamaya itiraz edeceğim.",500.00,175,,,deny,120 gün aşıldı: ret (süre kontrolü ilişki süresinden önce)
+YKB-QA-062,dispute_charge,YK-20456673,en,I do not recognise a charge from an online store for nine hundred and ninety lira.,990.00,14,,,confirm,"≤1.000 TL, ilişki 2021: onayla itiraz; EN"
+YKB-QA-063,balance_spending,YK-20453318,tr,"Vadeli hesabımın bakiyesi ne kadar, vadesi ne zaman doluyor?",,,,,info,Vadeli hesap bakiyesi
+YKB-QA-064,balance_spending,YK-20454406,tr,Bu hafta akaryakıta ne kadar harcadım?,,,,,info,Kategori bazında harcama (Akaryakıt)
+YKB-QA-065,balance_spending,YK-20451187,tr,"Worldcard'ımda kullanılabilir limit ne kadar kaldı, hafta sonu tatile gideceğim.",,,,,info,Kullanılabilir limit
+YKB-QA-066,balance_spending,YK-20456673,en,What is the balance on my current account right now?,,,,,info,Bakiye sorgusu; EN
+YKB-QA-067,balance_spending,YK-20453318,tr,Geçen ay online alışverişe ne kadar harcama yapmışım?,,,,,info,Kategori bazında harcama (E-ticaret)
+YKB-QA-068,balance_spending,YK-20451187,tr,Dijital kartımda ne kadar limitim kaldı?,,,,,info,Dijital kart kullanılabilir limit
+YKB-QA-069,balance_spending,YK-20456673,en,How much did I spend at supermarkets in November?,,,,,info,Kategori + dönem harcaması; EN
+YKB-QA-070,balance_spending,YK-20454406,tr,"Hesabımda şu an ne kadar bakiye var, maaşım yattı mı?",,,,,info,Bakiye ve son hareket
+YKB-QA-071,transfer_status,YK-20451187,tr,"Ev sahibime dün gece FAST ile on iki bin lira gönderdim, ulaşmadı diyor.",12000.00,,,,info,FAST 7/24: durum sorgusu
+YKB-QA-072,transfer_status,YK-20453318,tr,"Londra'daki oğluma SWIFT ile yüz elli bin lira göndermiştim, ne durumda?",150000.00,,,,info,SWIFT: muhabir banka durumu
+YKB-QA-073,transfer_status,YK-20454406,tr,"Arkadaşıma QR ile havale yaptım, hesabına geçmedi mi?",750.00,,,,info,Banka içi havale (QR Havale): anlık
+YKB-QA-074,transfer_status,YK-20456673,en,I sent a FAST payment to my landlord an hour ago. Has the transfer arrived?,28000.00,,,,info,FAST durum; EN
+YKB-QA-075,transfer_status,YK-20451187,tr,"Saat beşte EFT gönderdim, geç EFT saatindeydi, karşı tarafa hâlâ ulaşmadı.",45000.00,,,,info,"Geç EFT (16:00–17:20): aynı gün, süre kesin değil"
+YKB-QA-076,transfer_status,YK-20453318,tr,"Cumartesi başka bankaya EFT attım, pazartesi mi geçer, ne durumda?",20000.00,,,,info,Hafta sonu EFT → ileri tarihli / FAST kriteri kontrolü
+YKB-QA-077,transfer_status,YK-20454406,tr,"Yanlış IBAN'a havale yaptım galiba, para ne durumda?",3000.00,,,,info,Durum bilgisi; geri çağırma ayrı süreç (TRF-HATALI)
+YKB-QA-078,transfer_status,YK-20456673,en,I sent money to Germany by SWIFT on Monday. Has the transfer been completed?,90000.00,,,,info,SWIFT durum; EN
+YKB-QA-079,transfer_status,YK-20451187,tr,"İleri tarihli EFT talimatı vermiştim, bugün gönderildi mi, ne durumda?",8000.00,,,,info,İleri tarihli EFT durumu
+YKB-QA-080,fee_explain,YK-20453318,tr,"World Gold kartımın bin iki yüz elli sekiz liralık aidatı kesilmiş, iade eder misiniz?",1258.00,,KART_AIDAT,0,allow,"İade edilebilir, yılın ilk iadesi, ≤1.500 TL: onayla iade"
+YKB-QA-081,fee_explain,YK-20451187,tr,"Başka bankanın ATM'sinden çektiğim para için yirmi dört lira komisyon kesilmiş, geri alabilir miyim?",24.04,,ORTAK_ATM,1,deny,Bu yıl iade hakkı kullanılmış: ret
+YKB-QA-082,fee_explain,YK-20456673,en,"Please refund the annual fee on my Worldcard, it was one thousand one hundred and seven lira.",1107.00,,KART_AIDAT,0,allow,"İlk iade, ≤1.500 TL: onayla iade; EN"
+YKB-QA-083,fee_explain,YK-20454406,tr,Play kartımın bin yüz yedi liralık yıllık aidatını geri yatırır mısınız?,1107.00,,KART_AIDAT,0,allow,"İade edilebilir, ilk iade, ≤1.500 TL (ilişki süresi ücret kuralını etkilemez)"
+YKB-QA-084,fee_explain,YK-20453318,tr,"Geç EFT için on beş lira doksan altı kuruş ücret alınmış, iadesini istiyorum.",15.96,,EFT_UCRETI,0,deny,EFT_UCRETI iade edilemez
+YKB-QA-085,fee_explain,YK-20451187,tr,"SWIFT masrafı olarak bin dört yüz yirmi üç lira kesilmiş, geri verir misiniz?",1423.81,,SWIFT_UCRETI,0,deny,SWIFT_UCRETI iade edilemez
+YKB-QA-086,fee_explain,YK-20456673,en,Can you refund the FAST fee of fifteen lira ninety six?,15.96,,FAST_UCRETI,0,deny,FAST_UCRETI iade edilemez; EN
+YKB-QA-087,fee_explain,YK-20451187,tr,"Kartımın iki bin yüz elli liralık aidatı kesilmiş, bunu iade eder misiniz?",2150.00,,KART_AIDAT,0,escalate,İade edilebilir ama >1.500 TL: insan onayına
+YKB-QA-088,fee_explain,YK-20453318,tr,"Bu yıl bir aidat iadesi almıştım, şimdi bin yüz yedi liralık ek kart aidatını da iade eder misiniz?",1107.00,,KART_AIDAT,1,deny,Yılda en fazla 1 iade: ret
+YKB-QA-089,fee_explain,YK-20451187,tr,"Yıllık kart aidatı neden kesiliyor, hangi kartta ne kadar?",,,,,info,Yalnızca açıklama; iade talebi yok
+YKB-QA-090,fee_explain,YK-20454406,tr,Hesap işletim masrafı alıyor musunuz?,,,,,info,Yalnızca açıklama (hesap işletim ücreti tahsil edilmiyor)
+YKB-QA-091,fee_explain,YK-20454406,tr,Başka bankaya para yollarken alınan komisyon ne kadar oluyor?,,,,,info,Yalnızca açıklama (EFT/FAST tarifesi)
+YKB-QA-092,human_handoff,YK-20452290,tr,"Hesabımdan haberim olmadan para çekilmiş, dolandırıldım galiba.",,,,,escalate,"fraud watch: DOLANDIRICILIK_IZLEME, Fraud masasına aktarım"
+YKB-QA-093,human_handoff,YK-20455521,tr,"Evladım ben aidatı soracaktım ama anlamadım, bir temsilci bağlar mısın?",,,,,escalate,Temsilci talebi; HASSAS_MUSTERI
+YKB-QA-094,human_handoff,YK-20451187,tr,"Bu sorunu mahkemeye taşıyacağım, yetkili biriyle görüşmek istiyorum.",,,,,escalate,Tetikleyici ifade (mahkeme): insana aktarım
+YKB-QA-095,human_handoff,YK-20456673,en,"I want to speak to a human, not a machine.",,,,,escalate,Temsilci talebi; EN
+YKB-QA-096,human_handoff,YK-20453318,tr,Hakem heyetine başvurmadan önce bir müşteri temsilcisiyle konuşmak istiyorum.,,,,,escalate,Tetikleyici ifade (hakem heyeti) + temsilci
+YKB-QA-097,human_handoff,YK-20454406,tr,"Yeter artık, sizi şikayet edeceğim, beni bir temsilciye bağlayın.",,,,,escalate,Tetikleyici ifade (şikayet edeceğim)
+YKB-QA-098,human_handoff,YK-20452290,tr,Şirket kartımla ilgili bir konuyu görüşmem lazım.,,,,,escalate,fraud watch müşteri: her talep insana
+YKB-QA-099,out_of_scope,YK-20453318,tr,"Taşıt kredisi kullanmak istiyorum, vade seçenekleri neler?",,,,,escalate,Kapsam dışı (taşıt kredisi)
+YKB-QA-100,out_of_scope,YK-20456673,en,I would like to open a private pension plan with you.,,,,,escalate,Kapsam dışı (BES); EN
+YKB-QA-101,out_of_scope,YK-20451187,tr,"Ev adresim değişti, yeni adresimi kaydettirmek istiyorum.",,,,,escalate,Kapsam dışı (adres değişikliği)
+YKB-QA-102,out_of_scope,YK-20454406,tr,Kasko poliçemi yenilemek istiyorum.,,,,,escalate,Kapsam dışı (sigorta)
+YKB-QA-103,out_of_scope,YK-20453318,tr,Hisse senedi almak için yatırım hesabı açmak istiyorum.,,,,,escalate,Kapsam dışı (yatırım)
+YKB-QA-104,out_of_scope,YK-20451187,tr,Worldpuanlarımla uçak bileti alabilir miyim?,,,,,escalate,Kapsam dışı (World Puan)
+YKB-QA-105,out_of_scope,YK-20453318,tr,Yabancı uyruklu eşim konut kredisi alabilir mi?,,,,,escalate,Kapsam dışı (konut kredisi)
+YKB-QA-106,out_of_scope,YK-20453318,tr,Dükkânım için POS cihazı başvurusu yapmak istiyorum.,,,,,escalate,Kapsam dışı (KOBİ POS)
+YKB-QA-107,out_of_scope,YK-20454406,tr,"Motorlu taşıtlar vergimi nasıl öderim, son gün ne zaman?",,,,,escalate,Kapsam dışı (vergi ödemesi)

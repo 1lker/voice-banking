@@ -16,12 +16,15 @@ import { llmAvailable } from './compile';
 import { evaluatePack } from './evaluate';
 import { DEFAULT_MATERIALS, loadMaterials } from './materials';
 import { buildReceipt } from './receipt';
+import { bankScenarios, generateScenarios, scenariosAsTranscripts } from './scenarios';
 import type {
   BankPack,
   EvalReport,
   IntentKey,
   Materials,
   RolloutMode,
+  Scenario,
+  ScenarioReview,
   Signoff,
   StudioEvent,
   StudioState
@@ -38,6 +41,8 @@ interface Store {
   signoffs: Record<string, Signoff>;
   /** Timestamped steps of this deployment, for the deployment receipt. */
   log: StudioEvent[];
+  /** The co-evaluation set: bank-provided + generated scenarios with the bank's review. */
+  scenarios: Scenario[];
 }
 
 /** Bundles the Studio ships: the main demo bank plus banks to "bring" live. */
@@ -91,7 +96,8 @@ export function studio(): Store {
     report: null,
     shadow: new Set(),
     signoffs: {},
-    log: []
+    log: [],
+    scenarios: []
   });
 }
 
@@ -138,6 +144,7 @@ export function studioState(): StudioState {
     deployed,
     rollout: rolloutOf(),
     signoffs: s.signoffs,
+    scenarios: s.scenarios,
     samples: SAMPLES.map(({ id, name, note, ...r }) => ({
       id,
       name,
@@ -162,6 +169,7 @@ export function setMaterials(m: Materials) {
   s.shadow = new Set();
   s.signoffs = {};
   s.log = [];
+  s.scenarios = [];
 }
 
 export function setPack(pack: BankPack, engine: string) {
@@ -170,7 +178,51 @@ export function setPack(pack: BankPack, engine: string) {
   s.engine = engine;
   s.report = null;
   s.signoffs = {};
+  s.scenarios = bankScenarios(pack, s.materials);
   logEvent('compiled', { engine });
+}
+
+/** Generate scenarios from the sources (replaces earlier generated ones, keeps the bank's). */
+export async function generate() {
+  const s = studio();
+  if (!s.pack) throw new Error('Compile a bank pack first');
+  const gen = await generateScenarios(s.pack, s.materials, adapterFactory(s.pack)());
+  s.scenarios = [...s.scenarios.filter((x) => x.origin === 'bank'), ...gen];
+  s.report = null;
+  return s.scenarios;
+}
+
+/** The bank test team reviews one scenario (or every pending one of an intent). */
+export function reviewScenario(input: {
+  id?: string;
+  intent?: string;
+  status: ScenarioReview;
+  reviewer?: string;
+  comment?: string;
+  expected?: Scenario['expected'];
+  says?: string;
+}) {
+  const s = studio();
+  const at = new Date().toISOString();
+  const targets = input.id
+    ? s.scenarios.filter((x) => x.id === input.id)
+    : s.scenarios.filter(
+        (x) => x.review.status === 'pending' && (!input.intent || x.intent === input.intent)
+      );
+  if (!targets.length) throw new Error('No matching scenario');
+  for (const x of targets) {
+    const edited =
+      (input.expected && input.expected !== x.expected) || (input.says && input.says !== x.says);
+    if (input.expected) x.expected = input.expected;
+    if (input.says) x.says = input.says;
+    x.review = {
+      status: edited && input.status === 'approved' ? 'edited' : input.status,
+      reviewer: input.reviewer?.trim() || 'Bank QA',
+      comment: input.comment?.trim() || undefined,
+      at
+    };
+  }
+  return s.scenarios;
 }
 
 /** Bank test team review of one intent (lightweight: reviewer, comment, approve / request changes). */
@@ -190,7 +242,15 @@ export async function runEvaluation() {
   const s = studio();
   if (!s.pack) throw new Error('Compile a bank pack first');
   logEvent('evaluate_started');
-  s.report = await evaluatePack(s.pack, s.materials, adapterFactory(s.pack));
+  // Replay = historical calls + every scenario the bank has not rejected.
+  const m = {
+    ...s.materials,
+    transcripts: [
+      ...s.materials.transcripts.filter((t) => t.source !== 'bank_scenario'),
+      ...scenariosAsTranscripts(s.scenarios)
+    ]
+  };
+  s.report = await evaluatePack(s.pack, m, adapterFactory(s.pack));
   logEvent('evaluated');
   return s.report;
 }

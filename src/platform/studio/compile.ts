@@ -170,7 +170,7 @@ A field rule is either a native field name string, or an object with: "from" (na
 Return JSON: {"adapter": "mapped-rest-core", "description": one line, "sandbox": "${m.sandboxPath}", "snapshotAtField": "<top-level snapshot timestamp field or omit>", "amountsInMinorUnits": bool, "entities": {"customer": {"collection": "<top-level key in sandbox>", "endpoint": "<METHOD path from the spec>", "fields": {canonicalField: rule}}, "account": {...}, "card": {...}, "transaction": {...}, "transfer": {...}}}
 
 === OpenAPI spec ===
-${m.apiSpec.slice(0, 14000)}
+${m.apiSpec.slice(0, 40000)}
 
 === Sandbox export (first 2 rows per collection) ===
 ${JSON.stringify(sample, null, 1)}`;

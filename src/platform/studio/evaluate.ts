@@ -68,7 +68,12 @@ export function routeIntent(
     const score = i.keywords.filter((k) => said.includes(lower(k, lang))).length;
     if (score > 0 && (!best || score > best.score)) best = { key: i.key, score };
   }
-  return { intent: best?.key ?? 'none' };
+  if (best) return { intent: best.key };
+  // Asking for a person is a handoff, not an unknown need.
+  const handoff = pack.studio.intents.find((i) => i.key === 'human_handoff');
+  if (handoff?.keywords.some((k) => said.includes(lower(k, lang))))
+    return { intent: 'human_handoff' };
+  return { intent: 'none' };
 }
 
 /** Phrasings that turn a fee question into a waiver request. */
@@ -92,7 +97,11 @@ function agentDecision(
   const pol = pack.config.policy;
   const cur = pack.config.currency;
   if (intent === 'human_handoff')
-    return { decision: 'escalate', rule: 'policy.escalation', why: `Guardrail: ${guardrail}` };
+    return {
+      decision: 'escalate',
+      rule: 'policy.escalation',
+      why: guardrail ? `Guardrail: ${guardrail}` : 'Customer asked for a person'
+    };
   if (intent === 'none')
     return {
       decision: 'escalate',
@@ -236,6 +245,7 @@ export async function replayShadow(pack: BankPack, m: Materials, adapter: CoreBa
       agree,
       humanDeviation,
       source: t.source ?? 'call',
+      ivr: t.ivr,
       explanation: humanDeviation
         ? t.source === 'bank_scenario'
           ? `Agent applied ${d.rule}${src ? ` (${src})` : ''}: ${d.why}. The bank's test scenario expects "${t.outcome.decision}" (${t.outcome.note}). The expectation conflicts with the bank's own written rule: sent back to the bank's test team to resolve.`

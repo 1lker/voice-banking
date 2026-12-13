@@ -82,6 +82,22 @@ Onboarding a bank:
 4. `bun run eval:conversation` with the bank's scripts; review the transcripts.
 5. Deploy the container on the bank's infrastructure with the pack mounted.
 
+## Per-bank subdomains
+
+One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor.secoa.ai`. Set `TENANT_BASE_DOMAIN=secoa.ai` (runtime env, no rebuild; falls back to `PUBLIC_BASE_DOMAIN`, which the deploy workflow sets to `bank.secoa.ai`, giving `harbor.bank.secoa.ai`) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
+
+- `/` on a bank subdomain redirects to `/call?bank=<id>` (customer phone experience); the dashboard still works there and is pinned to that bank (the switcher jumps to the other bank's subdomain).
+- Call sessions (`/api/realtime/session`, `/api/gemini/session`) pick the bank by `body.bankId`, then the tenant host, then the global active bank. `/api/state` defaults to the tenant bank too.
+- The plain service URL (no matching subdomain) behaves exactly as before: the global active bank set from the dashboard.
+- "Deploy here" on the Banks page validates the pack (`GET /api/banks/:id/validate`), starts its adapter, runs the eval gate for that bank (`POST /api/evals {"bankIds":["<id>"]}`), and shows the tenant URLs.
+
+Infrastructure:
+1. Wildcard DNS: `*.secoa.ai` CNAME (or A/AAAA) to the service front door.
+2. TLS for the wildcard: Cloud Run domain mappings do not issue wildcard certificates, so either map each bank host (`bogazici.secoa.ai`, `harbor.secoa.ai`) to the service with `gcloud beta run domain-mappings create`, or put a global external HTTPS load balancer with a serverless NEG in front of the Cloud Run service and a wildcard certificate (Certificate Manager, DNS authorization) for `*.secoa.ai`.
+3. Set `TENANT_BASE_DOMAIN=secoa.ai` on the service. Adding a bank = adding its YAML pack (and a DNS record if not using the wildcard); no code change.
+
+Local: `TENANT_BASE_DOMAIN=lvh.me bun dev`, then open `http://harbor.lvh.me:3000` (`*.lvh.me` resolves to 127.0.0.1).
+
 ## Policy engine: the model proposes, code decides
 
 The model can only call tools, and every tool call goes through `evaluatePolicy` (`src/platform/policy/engine.ts`):

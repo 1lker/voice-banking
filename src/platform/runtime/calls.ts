@@ -3,7 +3,7 @@ import type { Lang } from '../domain/types';
 import { buildInstructions, buildTools } from '../agent/build';
 import { persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
-import { emit, getActiveBank, getAdapter, newId, rt } from './state';
+import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord } from './types';
 
 export async function startCall(opts: {
@@ -12,8 +12,10 @@ export async function startCall(opts: {
   channel: 'phone' | 'web';
   mode: 'ptt' | 'hands-free';
   provider?: string;
+  /** Bank to serve this call (request-scoped: body / tenant host). Default: the global active bank. */
+  bankId?: string;
 }) {
-  const bank = getActiveBank();
+  const bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
   const adapter = getAdapter(bank.id);
   const customerId = opts.customerId ?? bank.demoCustomers[0].id;
   const customer = await adapter.getCustomer(customerId);

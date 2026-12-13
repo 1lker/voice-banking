@@ -28,7 +28,7 @@ import { compileBankPack } from '@/platform/studio/compile';
 import { SHADOW_GATE, evaluatePack } from '@/platform/studio/evaluate';
 import { adapterFactory, studio, studioState } from '@/platform/studio/store';
 import type { BankPack, EvalReport } from '@/platform/studio/types';
-import { LAB_CANDIDATES, voteSummary } from '@/platform/voice/lab';
+import { LAB_CANDIDATES, loadVotes, voteSummary } from '@/platform/voice/lab';
 import { resolveTuning } from '@/platform/voice/tuning';
 import type {
   BankFact,
@@ -517,6 +517,7 @@ export async function getLiveFacts(): Promise<LiveFacts> {
     h = heavy.value;
   }
   const st = studioState();
+  await loadVotes();
   const v = voteSummary();
   return {
     generatedAt: new Date().toISOString(),

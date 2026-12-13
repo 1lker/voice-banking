@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const id = bankId || rt().activeBankId;
   const e = getCatalogEntry(id);
   const say = String(text ?? '');
-  const d = await routeDecision(id, say, { maxStage, wait: true });
+  const d = await routeDecision(id, say, { maxStage, wait: 1200 });
   const hits = d.candidates
     .map((c) => {
       const it = e.byId.get(c.intentId);
@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     confidence: d.confidence,
     decidedBy: d.decidedBy,
     reason: d.reason,
+    signal: d.signal ?? null,
     stages: d.stages,
     hits,
     router: routerStatus(id)

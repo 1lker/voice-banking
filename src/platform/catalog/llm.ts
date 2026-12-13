@@ -99,7 +99,10 @@ async function withModel<T>(
   list: () => Promise<string[]>,
   run: (model: string) => Promise<T>
 ): Promise<T> {
-  if (env) return run(env);
+  if (env) {
+    state[slot] = env;
+    return run(env);
+  }
   if (state[slot]) return run(state[slot]!);
   let last: unknown;
   for (const m of (await list()).slice(0, 4)) {

@@ -53,6 +53,14 @@ export function voiceState(): VoiceEvalState {
     roundtrip: [...s.roundtrip.values()].sort((a, b) => a.id.localeCompare(b.id)),
     v2v: [...s.v2v].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
     providers: Object.fromEntries([...banks].map((b) => [b, providerOf(b) ?? '?'])),
+    bankNames: Object.fromEntries(
+      [...banks].map((b) => [
+        b,
+        rt().banks.find((x) => x.id === b)?.name ??
+          (studio().pack?.config.id === b ? studio().pack?.config.name : undefined) ??
+          b
+      ])
+    ),
     byIntent: Object.fromEntries([...banks].map((b) => [b, voiceSummary(b, providerOf(b))]))
   };
 }

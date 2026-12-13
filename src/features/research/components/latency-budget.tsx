@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import type { BankFact, Dist, EvalSnapshot, LiveFacts } from '../api/types';
 import { Legend, VIZ, ms } from './editorial';
@@ -214,7 +215,9 @@ export function LatencyBudget({ live, snapshots }: { live: LiveFacts; snapshots:
   const sum = (s: Seg[]) => s.reduce((a, x) => a + x.ms, 0);
   const scale = Math.max(sum(turns.tool), BUDGET.feelsLikeWaitingMs) * 1.05;
   const perceived = sum(turns.tool.slice(0, 3)) + turns.tool[6].ms;
-  const ticks = Array.from({ length: Math.floor(scale / 250) + 1 }, (_, i) => i * 250);
+  // About eight readable ticks whatever the scale: 250 ms steps for short turns, 1 s for long ones
+  const step = [250, 500, 1000, 2000, 5000].find((s) => scale / s <= 8) ?? 10000;
+  const ticks = Array.from({ length: Math.floor(scale / step) + 1 }, (_, i) => i * step);
 
   return (
     <div className='space-y-5'>
@@ -251,10 +254,13 @@ export function LatencyBudget({ live, snapshots }: { live: LiveFacts; snapshots:
           {ticks.map((t) => (
             <span
               key={t}
-              className='text-muted-foreground absolute top-1 -translate-x-1/2 text-[10px] tabular-nums'
+              className={cn(
+                'text-muted-foreground absolute top-1 text-[10px] tabular-nums',
+                t > 0 && '-translate-x-1/2'
+              )}
               style={{ left: `${(t / scale) * 100}%` }}
             >
-              {t}
+              {t >= 1000 ? `${t / 1000} s` : `${t} ms`}
             </span>
           ))}
         </div>

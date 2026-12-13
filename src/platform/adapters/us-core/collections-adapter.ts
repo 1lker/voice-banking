@@ -1,6 +1,11 @@
 import type { Delinquency, Disposition, Money, PaymentArrangement } from '../../domain/types';
 import type { CollectionsPort } from '../types';
-import type { CollectionsCase, PaymentPromise, ResultCode } from './collections-system';
+import {
+  seedUsCollections,
+  type CollectionsCase,
+  type PaymentPromise,
+  type ResultCode
+} from './collections-system';
 import type { Party, PaymentCard } from './fiserv-like-core';
 
 const cents = (c: number): Money => ({ amount: c / 100, currency: 'USD' });
@@ -118,6 +123,11 @@ export class UsCollections implements CollectionsPort {
   }
   async listDispositions() {
     return this.results.map((r) => this.mapResult(r));
+  }
+  async reset() {
+    this.db.cases.splice(0, this.db.cases.length, ...seedUsCollections().cases);
+    this.promises = [];
+    this.results = [];
   }
   async rawCase(customerId: string) {
     const c = this.db.cases.find((x) => x.partyId === customerId);

@@ -39,6 +39,8 @@ export interface UseVoiceSessionOptions {
   customerId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
+  /** Outbound job from the console (collections mode): the server picks customer, tools and prompt. */
+  outboundId?: string;
 }
 
 interface FnCall {
@@ -347,7 +349,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           lang: o.lang,
           mode: o.mode,
           channel: o.channel,
-          customerId: o.customerId
+          customerId: o.customerId,
+          outboundId: o.outboundId
         })
       });
       const data = await r.json();

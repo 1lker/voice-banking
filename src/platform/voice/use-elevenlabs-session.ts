@@ -145,7 +145,8 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
           lang: o.lang,
           mode: o.mode,
           channel: o.channel,
-          customerId: o.customerId
+          customerId: o.customerId,
+          outboundId: o.outboundId
         })
       });
       const data = await r.json();

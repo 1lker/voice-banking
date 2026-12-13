@@ -1,6 +1,11 @@
 import type { Delinquency, Disposition, Money, PaymentArrangement } from '../../domain/types';
 import type { CollectionsPort } from '../types';
-import type { OdemeTaahhudu, SonucKaydi, TahsilatDosyasi } from './collections-module';
+import {
+  seedTrCollections,
+  type OdemeTaahhudu,
+  type SonucKaydi,
+  type TahsilatDosyasi
+} from './collections-module';
 import type { KartKaydi, MusteriKaydi } from './legacy-core';
 
 const kurus = (k: number): Money => ({ amount: k / 100, currency: 'TRY' });
@@ -132,6 +137,11 @@ export class TrCollections implements CollectionsPort {
   }
   async listDispositions() {
     return this.sonuclar.map((s) => this.mapDisposition(s));
+  }
+  async reset() {
+    this.db.dosyalar.splice(0, this.db.dosyalar.length, ...seedTrCollections().dosyalar);
+    this.taahhutler = [];
+    this.sonuclar = [];
   }
   async rawCase(customerId: string) {
     const f = this.db.dosyalar.find((x) => x.MUSTERI_NO === customerId);

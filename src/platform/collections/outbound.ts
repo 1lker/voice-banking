@@ -170,3 +170,10 @@ async function logSystemDisposition(
     data: { disposition: d }
   });
 }
+
+/** Demo reset: seeded cases, no calls placed, no dispositions. */
+export async function resetCollections(bankId: string) {
+  await getAdapter(bankId).collections?.reset?.();
+  rt().outbound = rt().outbound.filter((j) => j.bankId !== bankId);
+  emit({ bankId, type: 'outbound.updated', layer: 'channel', data: { reset: true } });
+}

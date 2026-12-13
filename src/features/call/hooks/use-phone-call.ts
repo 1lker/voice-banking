@@ -29,6 +29,7 @@ export function usePhoneCall({
   region,
   customerId,
   outboundHint,
+  outboundId,
   provider = 'openai-realtime'
 }: {
   lang: CallLang;
@@ -37,6 +38,8 @@ export function usePhoneCall({
   customerId?: string;
   /** Opening-line instructions when the bank calls the customer. */
   outboundHint?: string;
+  /** Outbound collections job this incoming call belongs to (placed from the console). */
+  outboundId?: string;
   /** Voice provider; OpenAI Realtime unless the pack or ?provider= says otherwise. */
   provider?: VoiceProvider;
 }) {
@@ -45,6 +48,7 @@ export function usePhoneCall({
     lang,
     channel: 'phone',
     customerId,
+    outboundId,
     provider
   });
   // The voice hook returns a fresh object each render; effects read it via a ref.
@@ -140,12 +144,22 @@ export function usePhoneCall({
     setPhase('answering');
   }, [teardown, openLine]);
 
-  const decline = useCallback(() => {
-    if (phaseRef.current !== 'incoming') return;
-    teardown();
-    haptic(10);
-    setPhase('idle');
-  }, [teardown]);
+  const decline = useCallback(
+    (reason: 'declined' | 'no_answer' = 'declined') => {
+      if (phaseRef.current !== 'incoming') return;
+      teardown();
+      haptic(10);
+      setPhase('idle');
+      // The bank logs it as NO_ANSWER in the core.
+      if (outboundId)
+        void fetch(`/api/collections/jobs/${outboundId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: reason })
+        }).catch(() => {});
+    },
+    [teardown, outboundId]
+  );
 
   const hangup = useCallback(
     (reason: EndReason = 'local') => {

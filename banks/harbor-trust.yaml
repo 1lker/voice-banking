@@ -1,0 +1,108 @@
+# Harbor Trust Bank — fictional US community bank (demo).
+# Same platform code as Boğaziçi; only this file and the adapter differ.
+id: harbor
+name: Harbor Trust Bank
+country: US
+currency: USD
+languages: [en, tr]
+defaultLanguage: en
+theme:
+  primary: '#0B3D5C'
+  accent: '#F2A541'
+
+core:
+  adapter: us-rest-core          # src/platform/adapters/us-core
+
+voice:
+  provider: openai-realtime
+  model: gpt-realtime-2
+  voice: cedar
+  costPerMinuteUsd: 0.06
+
+persona:
+  name: Riley
+  greeting:
+    en: "Thanks for calling Harbor Trust, this is Riley. What can I help you with?"
+    tr: "Harbor Trust'ı aradığınız için teşekkürler, ben Riley. Size nasıl yardımcı olabilirim?"
+  style:
+    en: Friendly, plain-spoken, efficient. Read dollar amounts and digits slowly.
+    tr: Samimi, sade ve hızlı. Tutarları ve rakamları yavaş oku.
+  disclosure:
+    en: This call may be recorded. You're speaking with Harbor Trust's AI assistant.
+    tr: Bu görüşme kaydedilebilir. Harbor Trust yapay zekâ asistanıyla görüşüyorsunuz.
+
+actions:
+  card_freeze:      { enabled: true }
+  dispute_charge:   { enabled: true }
+  balance_spending: { enabled: true }
+  transfer_status:  { enabled: true }
+  fee_explain:      { enabled: true }
+  human_handoff:    { enabled: true }
+
+policy:
+  card:
+    requireConfirmation: true
+    autoReplaceOnLost: false       # US bank: customer chooses replacement
+  dispute:
+    maxAgeDays: 60                 # Reg E / Reg Z notice window
+    provisionalCreditMax: 500      # USD (Reg E provisional credit)
+    autoApproveMax: 75             # USD
+    minTenureYearsForAutoApprove: 1
+    maxOpenDisputesPerCustomer: 2
+  fees:
+    waiveMaxPerYear: 2
+    waiveAmountMax: 40
+  escalation:
+    flagsRequiringHuman: [vulnerable]
+    triggerPhrases: [lawyer, attorney, cfpb, sue, complaint, avukat]
+    queueName:
+      en: Member Care Team
+      tr: Üye Hizmetleri Ekibi
+    businessHours: "08:00-20:00 America/New_York"
+  readback:
+    amounts: true
+    identifiers: true
+
+fees:
+  - code: LATE_FEE
+    name: { en: Late payment fee, tr: Geç ödeme ücreti }
+    explanation:
+      en: Charged when the minimum card payment arrives after the due date.
+      tr: Asgari kart ödemesi son ödeme tarihinden sonra yapılınca alınır.
+    waivable: true
+  - code: ATM_OON
+    name: { en: Out-of-network ATM fee, tr: Ağ dışı ATM ücreti }
+    explanation:
+      en: Using an ATM outside our network. 40,000+ in-network ATMs are free.
+      tr: Ağ dışı ATM kullanım ücreti. Ağ içindeki ATM'ler ücretsiz.
+    waivable: true
+  - code: MAINTENANCE
+    name: { en: Monthly maintenance fee, tr: Aylık hesap ücreti }
+    explanation:
+      en: Waived with $500 in monthly direct deposits.
+      tr: Ayda 500 $ maaş yatışı ile alınmaz.
+    waivable: true
+  - code: OVERDRAFT
+    name: { en: Overdraft fee, tr: Ek hesap aşım ücreti }
+    explanation:
+      en: Charged when a payment overdraws the account by more than $50.
+      tr: Hesap 50 $'dan fazla eksiye düşünce alınır.
+    waivable: true
+
+benchmarks:
+  humanCostPerCallUsd: 6.5
+  humanAvgHandleMinutes: 7
+
+demoCustomers:
+  - id: P-000318842
+    name: Emily Carter
+    phone: '+14155550142'
+    scenario:
+      en: Unrecognised $49.99 streaming charge, overdraft fee question, wire in OFAC review.
+      tr: Tanımadığı 49,99 $ abonelik harcaması, aşım ücreti sorusu, OFAC incelemesinde havale.
+  - id: P-000774120
+    name: Daniel Reyes
+    phone: '+12125550199'
+    scenario:
+      en: Flagged vulnerable (elder care); must reach a human. ACH returned R03.
+      tr: Hassas müşteri işaretli; insana aktarılmalı. ACH R03 ile iade.

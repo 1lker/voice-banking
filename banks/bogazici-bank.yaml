@@ -1,0 +1,108 @@
+# Boğaziçi Bank — fictional Turkish retail bank (demo).
+# Everything bank-specific lives in this file + the core adapter it names.
+id: bogazici
+name: Boğaziçi Bank
+country: TR
+currency: TRY
+languages: [tr, en]
+defaultLanguage: tr
+theme:
+  primary: '#2A017B'
+  accent: '#2EC4B6'
+
+core:
+  adapter: tr-legacy-core        # src/platform/adapters/tr-core
+
+voice:
+  provider: openai-realtime
+  model: gpt-realtime-2
+  voice: marin
+  costPerMinuteUsd: 0.06
+
+persona:
+  name: Deniz
+  greeting:
+    tr: "Boğaziçi Bank'a hoş geldiniz, ben Deniz. Size nasıl yardımcı olabilirim?"
+    en: "Welcome to Boğaziçi Bank, this is Deniz. How can I help you today?"
+  style:
+    tr: Sıcak, net ve kısa konuş. "Siz" diye hitap et. Rakamları tek tek ve yavaş oku.
+    en: Warm, clear and brief. Read numbers slowly, digit by digit.
+  disclosure:
+    tr: Bu görüşme hizmet kalitesi için kayıt altına alınmaktadır. Yapay zekâ destekli asistanla görüşüyorsunuz.
+    en: This call is recorded for quality. You are speaking with an AI assistant.
+
+actions:
+  card_freeze:      { enabled: true }
+  dispute_charge:   { enabled: true }
+  balance_spending: { enabled: true }
+  transfer_status:  { enabled: true }
+  fee_explain:      { enabled: true }
+  human_handoff:    { enabled: true }
+
+policy:
+  card:
+    requireConfirmation: true
+    autoReplaceOnLost: true
+  dispute:
+    maxAgeDays: 120               # BKM chargeback window
+    provisionalCreditMax: 2500    # TRY
+    autoApproveMax: 1000          # TRY; above goes to back-office agent/human
+    minTenureYearsForAutoApprove: 2
+    maxOpenDisputesPerCustomer: 3
+  fees:
+    waiveMaxPerYear: 1
+    waiveAmountMax: 750
+  escalation:
+    flagsRequiringHuman: [fraud_watch]
+    triggerPhrases: [avukat, şikayet edeceğim, bddk, tüketici hakem, lawyer]
+    queueName:
+      tr: Kart ve İtiraz Operasyon
+      en: Cards & Disputes Operations
+    businessHours: "09:00-18:00 Europe/Istanbul"
+  readback:
+    amounts: true
+    identifiers: true
+
+fees:
+  - code: KART_AIDAT
+    name: { tr: Kart yıllık ücreti, en: Annual card fee }
+    explanation:
+      tr: Kredi kartınızın yıllık üyelik ücreti. Yıllık harcamanız 60.000 TL'yi geçerse iade edilir.
+      en: Annual membership fee for your credit card. Refunded if yearly spend exceeds 60,000 TRY.
+    waivable: true
+  - code: EFT_MASRAF
+    name: { tr: EFT masrafı, en: EFT fee }
+    explanation:
+      tr: Başka bankaya mesai içi EFT ücreti. Mobil uygulamadan FAST ile 0 TL.
+      en: Fee for EFT to another bank. FAST via the mobile app is free.
+    waivable: false
+  - code: ATM_DIGER
+    name: { tr: Diğer banka ATM komisyonu, en: Other-bank ATM fee }
+    explanation:
+      tr: Başka bankanın ATM'sinden para çekme komisyonu.
+      en: Commission for withdrawing cash at another bank's ATM.
+    waivable: true
+  - code: HESAP_ISLETIM
+    name: { tr: Hesap işletim ücreti, en: Account maintenance fee }
+    explanation:
+      tr: Aylık hesap işletim ücreti; maaş müşterilerinden alınmaz.
+      en: Monthly account maintenance; waived for salary customers.
+    waivable: true
+
+benchmarks:
+  humanCostPerCallUsd: 2.4
+  humanAvgHandleMinutes: 6.5
+
+demoCustomers:
+  - id: '10458821'
+    name: Ayşe Yılmaz
+    phone: '+905321112233'
+    scenario:
+      tr: Kartını kaybetti, dün gece tanımadığı 1.899 TL'lik bir harcama var, EFT'si incelemede.
+      en: Lost her card, an unrecognised 1,899 TRY charge last night, an EFT under review.
+  - id: '10992310'
+    name: Mehmet Kaya
+    phone: '+905334445566'
+    scenario:
+      tr: KOBİ sahibi, dolandırıcılık izlemesinde. Her talep insana yönlenmeli.
+      en: SME owner on fraud watch. Every request should route to a human.

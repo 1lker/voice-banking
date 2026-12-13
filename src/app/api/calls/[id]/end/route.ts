@@ -1,0 +1,8 @@
+import { endCall, summarize } from '@/platform/runtime/calls';
+export const dynamic = 'force-dynamic';
+
+export async function POST(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const c = endCall(id);
+  return Response.json({ ok: true, call: c ? summarize(c) : null });
+}

@@ -38,11 +38,11 @@ compose.yml
 docker-compose*.yml
 
 # Documentation
-*.md
+
 docs/
 
 # CI/CD
-.github/
+
 .gitlab-ci.yml
 
 # Cache

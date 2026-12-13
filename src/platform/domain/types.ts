@@ -1,0 +1,103 @@
+/**
+ * Canonical banking domain.
+ *
+ * Every layer above the bank adapter speaks ONLY these types. Each bank's core
+ * system has its own shape; its adapter maps that shape into this one. This is
+ * what makes the platform portable across banks.
+ */
+
+export type Lang = 'tr' | 'en';
+export type Currency = 'TRY' | 'USD' | 'EUR';
+
+export interface Money {
+  amount: number;
+  currency: Currency;
+}
+
+export interface Customer {
+  id: string;
+  fullName: string;
+  phone: string;
+  preferredLanguage: Lang;
+  segment: 'retail' | 'premium' | 'sme';
+  tenureYears: number;
+  flags: string[]; // e.g. 'vulnerable', 'fraud_watch'
+}
+
+export interface Account {
+  id: string;
+  customerId: string;
+  label: string;
+  type: 'checking' | 'savings' | 'credit';
+  identifier: string; // IBAN for TR, masked account/routing for US
+  balance: Money;
+  available: Money;
+}
+
+export type CardStatus = 'active' | 'frozen' | 'blocked_lost' | 'blocked_stolen' | 'replaced';
+
+export interface Card {
+  id: string;
+  customerId: string;
+  accountId: string;
+  last4: string;
+  brand: 'visa' | 'mastercard' | 'troy' | 'amex';
+  kind: 'debit' | 'credit';
+  status: CardStatus;
+}
+
+export interface Transaction {
+  id: string;
+  accountId: string;
+  cardId?: string;
+  postedAt: string; // ISO
+  merchant: string;
+  category: string;
+  amount: Money; // negative = debit
+  status: 'posted' | 'pending' | 'reversed';
+  feeCode?: string;
+}
+
+export type TransferRail = 'EFT' | 'FAST' | 'HAVALE' | 'SWIFT' | 'ACH' | 'WIRE' | 'ZELLE';
+
+export interface Transfer {
+  id: string;
+  accountId: string;
+  rail: TransferRail;
+  direction: 'outgoing' | 'incoming';
+  counterparty: string;
+  counterpartyIdentifier: string;
+  amount: Money;
+  createdAt: string;
+  status: 'completed' | 'processing' | 'held_for_review' | 'returned' | 'scheduled';
+  statusDetail?: string;
+  expectedAt?: string;
+  reference: string;
+}
+
+export type DisputeStatus =
+  | 'open'
+  | 'investigating'
+  | 'provisional_credit'
+  | 'resolved_customer_favor'
+  | 'rejected'
+  | 'escalated';
+
+export interface Dispute {
+  id: string;
+  customerId: string;
+  transactionId: string;
+  reason: 'unrecognized' | 'duplicate' | 'not_received' | 'wrong_amount' | 'other';
+  amount: Money;
+  status: DisputeStatus;
+  createdAt: string;
+  callId?: string;
+  notes: string[];
+}
+
+export interface FeeExplanation {
+  code: string;
+  name: string;
+  explanation: string;
+  waivable: boolean;
+}

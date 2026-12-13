@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import { enabledActions } from '../actions/registry';
+import type { BankConfig } from '../config/schema';
+import type { Customer, Lang } from '../domain/types';
+
+export interface ToolSpec {
+  type: 'function';
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+
+const SYSTEM_TOOLS: ToolSpec[] = [
+  {
+    type: 'function',
+    name: 'confirm_pending_action',
+    description:
+      'Call ONLY after the customer clearly says yes/no to a read-back confirmation. approved=false if they decline or correct something.',
+    parameters: {
+      type: 'object',
+      properties: { confirmation_id: { type: 'string' }, approved: { type: 'boolean' } },
+      required: ['approved']
+    }
+  },
+  {
+    type: 'function',
+    name: 'end_call',
+    description: 'Hang up after the customer has nothing else and you said goodbye.',
+    parameters: { type: 'object', properties: {} }
+  }
+];
+
+/** Tool schemas are generated from the bank's enabled actions. Disable in YAML -> the model never sees it. */
+export function buildTools(bank: BankConfig, lang: Lang): ToolSpec[] {
+  return [
+    ...enabledActions(bank).map((a) => {
+      const { $schema: _s, ...parameters } = z.toJSONSchema(a.params) as Record<string, unknown>;
+      return {
+        type: 'function' as const,
+        name: a.name,
+        description: a.description.en + (lang === 'tr' ? ` (${a.description.tr})` : ''),
+        parameters
+      };
+    }),
+    ...SYSTEM_TOOLS
+  ];
+}
+
+export function buildInstructions(
+  bank: BankConfig,
+  customer: Customer,
+  lang: Lang,
+  channel: 'phone' | 'web'
+): string {
+  const p = bank.persona;
+  const L = (x: { tr?: string; en?: string }) => x[lang] ?? x.en ?? x.tr ?? '';
+  return `
+# Role
+You are ${p.name}, the voice assistant of ${bank.name} (${bank.country}). You resolve the customer's issue end to end on this ${channel === 'phone' ? 'phone call' : 'web voice session'}.
+
+# Language
+Speak ${lang === 'tr' ? 'Turkish (Türkçe), natural Istanbul Turkish, use "siz"' : 'English'}. If the customer switches language, switch with them.
+
+# Style
+${L(p.style)}
+Keep each turn to one or two short sentences. This is voice: no lists, no markdown, no URLs.
+Before a tool call that may take a moment, say a very short filler ("${lang === 'tr' ? 'Hemen bakıyorum.' : 'Let me check.'}").
+
+# Opening
+Greet with: "${L(p.greeting)}" Then say the disclosure once: "${L(p.disclosure)}"
+
+# Caller (already verified by the bank's IVR; do not ask for ID, PIN or passwords)
+Name: ${customer.fullName}. Segment: ${customer.segment}. Customer for ${customer.tenureYears} years.
+
+# Hard rules
+- Only state facts that came from a tool result. Never invent balances, dates, fees or statuses.
+- Every action that changes money or card state goes through the tools. The bank's policy engine decides; you cannot override a "denied" or "escalated" result. Explain it kindly.
+- When a tool returns "awaiting_confirmation": read the readback text slowly, numbers digit by digit, then wait. Only after a clear yes call confirm_pending_action. Never say it is done before the tool confirms.
+- If the customer asks for a human, is angry, mentions legal action, or the request is outside your tools: call human_handoff with a complete summary.
+- Never read full card or account numbers; last 4 digits only.
+- Amounts: say currency in words (${bank.currency === 'TRY' ? '"bin sekiz yüz doksan dokuz lira"' : '"forty-nine dollars ninety-nine cents"'}).
+- When the customer is done, say goodbye and call end_call.
+- If a message starts with "[DTMF: n]" treat it as a keypad press.
+`.trim();
+}

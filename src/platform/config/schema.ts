@@ -1,0 +1,71 @@
+import { z } from 'zod';
+
+const i18n = z.object({ tr: z.string().optional(), en: z.string().optional() });
+
+/**
+ * Per-bank configuration. This file is the FDE's main lever: persona, enabled
+ * actions, limits, policies, fees and the core adapter. Same code, new bank.
+ */
+export const BankConfigSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  country: z.enum(['TR', 'US']),
+  currency: z.enum(['TRY', 'USD', 'EUR']),
+  languages: z.array(z.enum(['tr', 'en'])).min(1),
+  defaultLanguage: z.enum(['tr', 'en']),
+  theme: z.object({ primary: z.string(), accent: z.string() }),
+  core: z.object({ adapter: z.string() }),
+  voice: z.object({
+    provider: z.enum(['openai-realtime', 'gemini-live', 'browser-offline']),
+    model: z.string(),
+    voice: z.string(),
+    /** USD per minute, used for the cost-per-call scoreboard. */
+    costPerMinuteUsd: z.number()
+  }),
+  persona: z.object({
+    name: z.string(),
+    greeting: i18n,
+    style: i18n,
+    disclosure: i18n
+  }),
+  /** Which of the platform's actions this bank turns on. */
+  actions: z.record(z.string(), z.object({ enabled: z.boolean() })),
+  policy: z.object({
+    card: z.object({
+      requireConfirmation: z.boolean(),
+      autoReplaceOnLost: z.boolean()
+    }),
+    dispute: z.object({
+      maxAgeDays: z.number(),
+      provisionalCreditMax: z.number(),
+      autoApproveMax: z.number(),
+      minTenureYearsForAutoApprove: z.number(),
+      maxOpenDisputesPerCustomer: z.number()
+    }),
+    fees: z.object({ waiveMaxPerYear: z.number(), waiveAmountMax: z.number() }),
+    escalation: z.object({
+      /** Customer flags that always route to a human. */
+      flagsRequiringHuman: z.array(z.string()),
+      /** Phrases (any language) that force a human handoff. */
+      triggerPhrases: z.array(z.string()),
+      queueName: i18n,
+      businessHours: z.string()
+    }),
+    readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() })
+  }),
+  fees: z.array(
+    z.object({
+      code: z.string(),
+      name: i18n,
+      explanation: i18n,
+      waivable: z.boolean()
+    })
+  ),
+  /** Human cost baseline, for the savings line on the scoreboard. */
+  benchmarks: z.object({ humanCostPerCallUsd: z.number(), humanAvgHandleMinutes: z.number() }),
+  demoCustomers: z.array(
+    z.object({ id: z.string(), name: z.string(), phone: z.string(), scenario: i18n })
+  )
+});
+
+export type BankConfig = z.infer<typeof BankConfigSchema>;

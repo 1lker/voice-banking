@@ -1,6 +1,5 @@
 'use client';
 
-import * as Sentry from '@sentry/nextjs';
 import { useRouter } from 'next/navigation';
 import { useEffect, useTransition } from 'react';
 import PageContainer from '@/components/layout/page-container';
@@ -18,7 +17,7 @@ export default function DashboardError({
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    Sentry.captureException(error);
+    console.error(error);
   }, [error]);
 
   // Refetch server components, then re-render the segment

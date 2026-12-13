@@ -196,6 +196,28 @@ export function DisputeBoard() {
             </CardDescription>
           </CardHeader>
           <CardContent>
+            {/* One line that says what the long table adds up to */}
+            <div className='mb-3 flex flex-wrap gap-2 text-xs'>
+              <span className='text-muted-foreground'>{earlier.length} disputes:</span>
+              {Object.entries(
+                earlier.reduce<Record<string, number>>((acc, d) => {
+                  acc[d.status] = (acc[d.status] ?? 0) + 1;
+                  return acc;
+                }, {})
+              )
+                .sort((x, y) => y[1] - x[1])
+                .map(([st, n]) => (
+                  <span
+                    key={st}
+                    className={cn(
+                      'rounded px-2 py-0.5 font-semibold',
+                      STATUS[st as keyof typeof STATUS]
+                    )}
+                  >
+                    {n} {STATUS_LABEL[st as keyof typeof STATUS_LABEL] ?? st}
+                  </span>
+                ))}
+            </div>
             <table className='w-full text-sm'>
               <thead>
                 <tr className='text-muted-foreground border-b text-left text-xs'>

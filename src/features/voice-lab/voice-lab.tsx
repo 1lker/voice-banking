@@ -156,13 +156,15 @@ export function VoiceLab() {
           </CardDescription>
         </CardHeader>
         <CardContent className='flex flex-col gap-4'>
-          <div className='flex flex-wrap gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <span className='text-muted-foreground text-xs'>Line to compare:</span>
             {data.lines.map((l) => (
               <Button
                 key={l.id}
                 size='sm'
                 variant={l.id === lineId ? 'default' : 'outline'}
                 onClick={() => setLineId(l.id)}
+                title={l.text}
               >
                 {l.lang === 'tr' ? '🇹🇷' : '🇺🇸'} {l.id.split('-')[1]}
               </Button>

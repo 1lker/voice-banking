@@ -151,7 +151,10 @@ export function EvalsView() {
         <CardContent>
           {history && history.length > 1 && (
             <div className='mb-4 flex flex-wrap items-center gap-1.5 text-xs'>
-              <span className='text-muted-foreground mr-1'>Last {history.length} runs:</span>
+              <span className='text-muted-foreground mr-1'>
+                Last {history.length} runs, newest first (scenarios passed / run; red = a scenario
+                failed; hover for when):
+              </span>
               {history.map((h) => (
                 <span
                   key={h.id}

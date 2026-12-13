@@ -239,6 +239,8 @@ export async function runPersona(
   if (recorded) {
     delete recorded.synthetic;
     recorded.simulated = true;
+    // Routine callers from the bank's call-reason mix vs adversarial stress personas: KPIs show both.
+    recorded.simSlice = p.category === 'routine' ? 'mix' : 'stress';
     rt().calls.set(recorded.id, recorded);
     persistCall(recorded);
     for (const d of disputes) persistDispute(bankId, { ...d, callId: recorded.id });

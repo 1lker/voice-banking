@@ -295,6 +295,15 @@ export function summarize(c: CallRecord) {
   return { ...rest, turns: c.transcript.length, tools: c.toolCalls.length };
 }
 
+function slice(cs: CallRecord[]) {
+  const n = cs.length;
+  return {
+    calls: n,
+    resolutionRate: n ? cs.filter((c) => c.outcome === 'resolved').length / n : 0,
+    handoffRate: n ? cs.filter((c) => c.outcome === 'handoff').length / n : 0
+  };
+}
+
 /**
  * KPIs from calls that actually happened: this instance's memory plus, when given,
  * the calls stored in Postgres (so they survive restarts). Nothing is seeded.
@@ -322,6 +331,12 @@ export function metrics(bankId: string, stored: CallRecord[] = []) {
     /** Of `calls`: placed by a person vs by a simulated caller (persona agent) on the live stack. */
     realCalls: calls.filter((c) => !c.simulated).length,
     simulatedCalls: calls.filter((c) => c.simulated).length,
+    /** The same KPIs per traffic slice, so a stress test never hides real or routine traffic. */
+    slices: {
+      people: slice(calls.filter((c) => !c.simulated)),
+      mix: slice(calls.filter((c) => c.simulated && c.simSlice === 'mix')),
+      stress: slice(calls.filter((c) => c.simulated && c.simSlice !== 'mix'))
+    },
     /** Of `calls`: read back from Postgres (earlier instances), not this process. */
     storedCalls: calls.filter((c) => !seen.has(c.id)).length,
     resolutionRate: calls.length ? resolved / calls.length : 0,

@@ -55,7 +55,9 @@ export async function POST(req: Request) {
       repeats: b.repeats ? Number(b.repeats) : undefined,
       providers,
       concurrency: b.concurrency ? Number(b.concurrency) : undefined,
-      record: b.record === true
+      record: b.record === true,
+      // A person asked for this run: it goes next if a scheduled job is running.
+      queueIfBusy: b.queue !== false
     });
     return Response.json({ job });
   } catch (e) {

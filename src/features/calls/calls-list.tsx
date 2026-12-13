@@ -102,7 +102,9 @@ export function CallsList() {
                       {c.customerName}
                       {c.simulated && (
                         <Badge variant='outline' className='ml-2 text-[10px]'>
-                          simulated caller
+                          {c.simSlice === 'mix'
+                            ? 'simulated · routine mix'
+                            : 'simulated · stress test'}
                         </Badge>
                       )}
                     </TableCell>

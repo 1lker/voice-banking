@@ -159,7 +159,7 @@ export function AgentStudio() {
       </div>
 
       {/* Center: the conversation */}
-      <Card className='flex min-h-[70vh] flex-col'>
+      <Card className='flex h-[calc(100dvh-10rem)] min-h-[32rem] flex-col'>
         <CardHeader className='flex flex-row items-center justify-between gap-2 border-b'>
           <div>
             <CardTitle className='text-base'>
@@ -199,7 +199,7 @@ export function AgentStudio() {
             )}
           </div>
         </CardHeader>
-        <div ref={scroller} className='flex-1 space-y-3 overflow-y-auto p-4'>
+        <div ref={scroller} className='min-h-0 flex-1 space-y-3 overflow-y-auto p-4'>
           {v.error && (
             <div className='rounded-md bg-red-500/10 p-3 text-sm text-red-600'>{v.error}</div>
           )}
@@ -216,22 +216,24 @@ export function AgentStudio() {
               </p>
             </div>
           )}
-          {v.transcript.map((t) => (
-            <div
-              key={t.id}
-              className={cn('flex', t.role === 'user' ? 'justify-end' : 'justify-start')}
-            >
+          {v.transcript
+            .filter((t) => t.text || !t.final)
+            .map((t) => (
               <div
-                className={cn(
-                  'max-w-[80%] rounded-2xl px-4 py-2 text-sm',
-                  t.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted',
-                  !t.final && 'opacity-70'
-                )}
+                key={t.id}
+                className={cn('flex', t.role === 'user' ? 'justify-end' : 'justify-start')}
               >
-                {t.text || '…'}
+                <div
+                  className={cn(
+                    'max-w-[80%] rounded-2xl px-4 py-2 text-sm',
+                    t.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted',
+                    !t.final && 'opacity-70'
+                  )}
+                >
+                  {t.text || '…'}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
           {v.pendingConfirmation && (
             <div className='mx-auto max-w-md'>
               <ConfirmationCard

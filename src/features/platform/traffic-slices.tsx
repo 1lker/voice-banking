@@ -1,9 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Snapshot } from './use-platform';
-
-type Slice = { calls: number; resolutionRate: number; handoffRate: number };
+import type { SliceRates, Snapshot } from './use-platform';
 
 const SLICES: { key: 'people' | 'mix' | 'stress'; title: string; what: string }[] = [
   {
@@ -39,7 +37,7 @@ export function TrafficSlices({ metrics }: { metrics?: Snapshot['metrics'] }) {
       </CardHeader>
       <CardContent className='grid gap-3 md:grid-cols-3'>
         {SLICES.map(({ key, title, what }) => {
-          const v: Slice | undefined = s?.[key];
+          const v = s?.[key];
           return (
             <div key={key} className='rounded-lg border p-4'>
               <div className='text-sm font-semibold'>{title}</div>
@@ -51,14 +49,44 @@ export function TrafficSlices({ metrics }: { metrics?: Snapshot['metrics'] }) {
               </div>
               <div className='text-muted-foreground mt-1 text-xs tabular-nums'>
                 {v && v.calls
-                  ? `${pct(v.resolutionRate)} resolved without a person · ${v.calls} completed calls`
+                  ? `${pct(v.resolutionRate)} resolved without a person${v.abandonedRate ? ` · ${pct(v.abandonedRate)} caller hung up` : ''} · ${v.calls} completed calls`
                   : 'No completed calls yet'}
               </div>
+              {v && v.calls > 0 && (
+                <dl className='mt-3 grid gap-1 border-t pt-3 text-xs tabular-nums'>
+                  <ScopeRow label='Requests it covers' r={v.covered} />
+                  <ScopeRow label='Not covered yet (no tool)' r={v.outOfScope} />
+                  {v.unclassified.calls > 0 && (
+                    <ScopeRow label='No request made (silence, abuse)' r={v.unclassified} />
+                  )}
+                </dl>
+              )}
               <p className='text-muted-foreground mt-2 text-xs leading-snug'>{what}</p>
             </div>
           );
         })}
       </CardContent>
     </Card>
+  );
+}
+
+function ScopeRow({ label, r }: { label: string; r: SliceRates }) {
+  return (
+    <div className='flex items-baseline justify-between gap-2'>
+      <dt className='text-muted-foreground'>{label}</dt>
+      <dd>
+        {r.calls ? (
+          <>
+            <span className='font-medium'>{pct(r.handoffRate)} handoff</span>
+            <span className='text-muted-foreground'>
+              {' '}
+              · {pct(r.resolutionRate)} resolved · {r.calls}
+            </span>
+          </>
+        ) : (
+          <span className='text-muted-foreground'>–</span>
+        )}
+      </dd>
+    </div>
   );
 }

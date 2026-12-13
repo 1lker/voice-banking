@@ -34,6 +34,16 @@ export interface BankSummary {
   }[];
 }
 
+/** Outcome shares of a set of calls (they need not sum to 1: in-progress calls are excluded). */
+export interface SliceRates {
+  calls: number;
+  resolutionRate: number;
+  handoffRate: number;
+  abandonedRate?: number;
+}
+/** covered = the router matched a live intent the agent has a tool for; outOfScope = needs a person or no tool yet. */
+export type Scope = 'covered' | 'outOfScope' | 'unclassified';
+
 export interface Snapshot {
   bankId: string;
   activeId: string;
@@ -45,10 +55,7 @@ export interface Snapshot {
     realCalls?: number;
     simulatedCalls?: number;
     /** Same KPIs per traffic slice: people, simulated production-like mix, simulated stress test. */
-    slices?: Record<
-      'people' | 'mix' | 'stress',
-      { calls: number; resolutionRate: number; handoffRate: number }
-    >;
+    slices?: Record<'people' | 'mix' | 'stress', SliceRates & Record<Scope, SliceRates>>;
     /** Of `calls`: read back from Postgres (earlier instances). */
     storedCalls?: number;
     handoffRate: number;
@@ -62,7 +69,9 @@ export interface Snapshot {
   exceptions: ExceptionItem[];
   disputes: Dispute[];
   /** Disputes from earlier server runs (Postgres), read-only. */
-  earlierDisputes?: Dispute[];
+  earlierDisputes?: (Dispute & {
+    origin?: 'back-office' | 'call' | 'person' | 'simulated-mix' | 'simulated-stress';
+  })[];
   pending: { callId: string; card: { id: string; title: string } }[];
   lastEventId: number;
 }

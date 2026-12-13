@@ -5,6 +5,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger
@@ -41,23 +42,25 @@ export function BankSwitcher() {
             <Icons.chevronsUpDown className='ml-auto size-4' />
           </DropdownMenuTrigger>
           <DropdownMenuContent className='min-w-64' side='top' align='start'>
-            <DropdownMenuLabel>Deploy target (bank)</DropdownMenuLabel>
-            {data?.banks.map((b) => (
-              <DropdownMenuItem
-                key={b.id}
-                onClick={async () => {
-                  const t0 = performance.now();
-                  await switchBank(b.id);
-                  toast.success(`Switched to ${b.name}`, {
-                    description: `Config + ${b.adapter} adapter loaded in ${Math.round(performance.now() - t0)} ms. Zero code changes.`
-                  });
-                }}
-              >
-                <span className='mr-2'>{FLAG[b.country]}</span>
-                <span className='flex-1'>{b.name}</span>
-                {b.id === data.activeId && <Icons.check className='size-4' />}
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Deploy target (bank)</DropdownMenuLabel>
+              {data?.banks.map((b) => (
+                <DropdownMenuItem
+                  key={b.id}
+                  onClick={async () => {
+                    const t0 = performance.now();
+                    await switchBank(b.id);
+                    toast.success(`Switched to ${b.name}`, {
+                      description: `Config + ${b.adapter} adapter loaded in ${Math.round(performance.now() - t0)} ms. Zero code changes.`
+                    });
+                  }}
+                >
+                  <span className='mr-2'>{FLAG[b.country]}</span>
+                  <span className='flex-1'>{b.name}</span>
+                  {b.id === data.activeId && <Icons.check className='size-4' />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

@@ -1,0 +1,77 @@
+{
+    "tier": "voice",
+    "ranAt": "2026-12-13T10:09:28.545Z",
+    "model": "bank pack voice.model",
+    "passed": 4,
+    "total": 6,
+    "scenarios": [
+        {
+            "id": "en.fee.calm",
+            "bank": "harbor",
+            "intent": "fee_explain",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 563,
+                "toolRoundTrip": 1,
+                "total": 24488
+            }
+        },
+        {
+            "id": "en.transfer_status.southern",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "judge: task not achieved",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 565,
+                "toolRoundTrip": 1,
+                "total": 44212
+            }
+        },
+        {
+            "id": "en.lost_card.turkish_accent",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 909,
+                "toolRoundTrip": 1,
+                "total": 21050
+            }
+        },
+        {
+            "id": "tr.fraud_watch.handoff",
+            "bank": "bogazici",
+            "intent": "human_handoff",
+            "passed": false,
+            "reason": "",
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 705,
+                "toolRoundTrip": 10,
+                "total": 19414
+            }
+        },
+        {
+            "id": "tr.dispute.elderly_erzurum",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 700,
+                "toolRoundTrip": 7,
+                "total": 31216
+            }
+        },
+        {
+            "id": "tr.lost_card.street",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "endOfSpeechToFirstAudio": 797,
+                "toolRoundTrip": 2,
+                "total": 29469
+            }
+        }
+    ]
+}

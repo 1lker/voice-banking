@@ -133,31 +133,41 @@ export function PlatformHome() {
   const m = snap?.metrics;
   return (
     <div className='flex flex-col gap-6'>
-      <Card className='overflow-hidden border-0 bg-gradient-to-br from-[#2A017B] to-[#140040] text-white'>
-        <CardContent className='grid gap-6 p-8 lg:grid-cols-[1.4fr_1fr]'>
-          <div>
-            <Badge className='bg-[#2EC4B6] text-white'>AI-native banking platform</Badge>
-            <h2 className='mt-4 text-3xl font-semibold leading-tight'>
-              Agents do the work. People handle the exceptions.
+      {/* Hero: always dark, monochrome like the Freya mark. Colour is reserved for live state. */}
+      <section className='relative overflow-hidden rounded-xl bg-zinc-950 text-white ring-1 ring-white/10 dark:ring-white/15'>
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-0 bg-[linear-gradient(#ffffff0a_1px,transparent_1px),linear-gradient(90deg,#ffffff0a_1px,transparent_1px)] [mask-image:linear-gradient(180deg,#000,transparent_75%)] bg-[size:40px_40px]'
+        />
+        <div className='relative grid gap-10 p-8 lg:grid-cols-[1.35fr_1fr] lg:p-10'>
+          <div className='flex flex-col'>
+            <div className='flex items-center gap-2 font-mono text-[11px] tracking-wider text-zinc-400 uppercase'>
+              <span className='size-1.5 rounded-full bg-emerald-400 shadow-[0_0_0_3px] shadow-emerald-400/20' />
+              {active ? `Live · ${active.name}` : 'AI-native banking platform'}
+            </div>
+            <h2 className='mt-5 text-3xl leading-[1.08] font-semibold tracking-tight text-balance md:text-4xl'>
+              Agents do the work.{' '}
+              <span className='text-zinc-500'>People handle the exceptions.</span>
             </h2>
-            <p className='mt-3 max-w-xl text-white/75'>
+            <p className='mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-400'>
               A bank’s raw materials go in: call recordings, procedures, fee schedules, API specs. A
               tested bank pack comes out: persona, policies, intents and a core adapter. It goes
               live one intent at a time, only after evals and shadow mode pass. Deployments take
-              days, not months, and every bank we add makes the next one faster. Agents do the work;
-              people handle the exceptions.
+              days, not months, and every bank we add makes the next one faster.
             </p>
-            <div className='mt-6 flex flex-wrap gap-3'>
+            <div className='mt-8 flex flex-wrap gap-3'>
               <Button
-                className='bg-[#2EC4B6] hover:bg-[#25a99d]'
+                size='lg'
+                className='bg-white text-zinc-950 hover:bg-zinc-200'
                 nativeButton={false}
                 render={<Link href='/dashboard/agent' />}
               >
                 <Icons.mic className='size-4' /> Talk to the agent
               </Button>
               <Button
+                size='lg'
                 variant='outline'
-                className='border-white/30 bg-transparent text-white hover:bg-white/10'
+                className='border-white/15 bg-white/5 text-white hover:bg-white/10 hover:text-white'
                 nativeButton={false}
                 render={<Link href={`/call?bank=${active?.id ?? ''}`} />}
               >
@@ -165,24 +175,43 @@ export function PlatformHome() {
               </Button>
             </div>
           </div>
-          <div className='grid grid-cols-2 gap-3'>
-            {[
-              ['Resolved without a human', m ? `${Math.round(m.resolutionRate * 100)}%` : '–'],
-              ['Cost per call', m ? `$${m.avgCostUsd.toFixed(2)}` : '–'],
-              ['Human baseline', m ? `$${m.humanCostPerCallUsd.toFixed(2)}` : '–'],
-              ['Open exceptions', m ? String(m.openExceptions) : '–']
-            ].map(([k, v]) => (
-              <div key={k} className='rounded-xl bg-white/10 p-4'>
-                <div className='text-xs text-white/60'>{k}</div>
-                <div className='mt-1 text-2xl font-semibold tabular-nums'>{v}</div>
-              </div>
-            ))}
-            <div className='col-span-2 text-xs text-white/50'>
-              {active ? `Serving ${active.name} · ${active.adapter}` : ''}
+          <div className='flex flex-col justify-center gap-3'>
+            <dl className='grid grid-cols-2 overflow-hidden rounded-lg bg-white/10 ring-1 ring-white/10 [&>div]:bg-zinc-950'>
+              {[
+                [
+                  'Resolved, no human',
+                  m ? `${Math.round(m.resolutionRate * 100)}%` : '–',
+                  m ? `${m.calls} calls` : ''
+                ],
+                [
+                  'Cost per call',
+                  m ? `$${m.avgCostUsd.toFixed(2)}` : '–',
+                  m ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human` : ''
+                ],
+                [
+                  'Saving per call',
+                  m ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
+                  m && m.humanCostPerCallUsd > 0
+                    ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
+                    : ''
+                ],
+                ['Open exceptions', m ? String(m.openExceptions) : '–', 'for a person']
+              ].map(([k, v, sub], i) => (
+                <div key={k} className={cn('p-5', i % 2 === 0 && 'mr-px', i < 2 && 'mb-px')}>
+                  <dt className='font-mono text-[11px] tracking-wider text-zinc-500 uppercase'>
+                    {k}
+                  </dt>
+                  <dd className='mt-2 text-3xl font-semibold tracking-tight tabular-nums'>{v}</dd>
+                  <dd className='mt-1 h-4 text-xs text-zinc-500'>{sub}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className='font-mono text-[11px] text-zinc-500'>
+              {active ? `${active.adapter} · ${active.currency}` : ''}
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <Card>
         <CardHeader>

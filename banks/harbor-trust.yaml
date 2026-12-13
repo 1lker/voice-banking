@@ -16,7 +16,7 @@ core:
   adapter: us-rest-core          # src/platform/adapters/us-core
 
 voice:
-  provider: openai-realtime     # default voice (ilker 2026-12-13: most reliable in evals); ?provider=gemini|eleven on /call
+  provider: elevenlabs          # default voice everywhere (ilker 2026-12-13: most human); ?provider=openai|gemini on /call
   model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: cedar
   costPerMinuteUsd: 0.06

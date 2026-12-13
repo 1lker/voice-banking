@@ -45,8 +45,8 @@ policy:
     autoReplaceOnLost: true
   dispute:
     maxAgeDays: 120               # BKM chargeback window
-    provisionalCreditMax: 2500    # TRY
-    autoApproveMax: 1000          # TRY; above goes to back-office agent/human
+    provisionalCreditMax: 5000    # TRY
+    autoApproveMax: 2500          # TRY; above goes to a human with the agent's recommendation
     minTenureYearsForAutoApprove: 2
     maxOpenDisputesPerCustomer: 3
   fees:

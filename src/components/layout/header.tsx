@@ -2,7 +2,6 @@ import { Separator } from '../ui/separator';
 import { Breadcrumbs } from '../breadcrumbs';
 import SearchInput from '../search-input';
 import { ThemeModeToggle } from '../themes/theme-mode-toggle';
-import CtaGithub from './cta-github';
 import { SidebarToggle } from './sidebar-toggle';
 
 export default function Header() {
@@ -19,7 +18,6 @@ export default function Header() {
 
       <div className='flex shrink-0 items-center gap-1'>
         <SearchInput />
-        <CtaGithub />
         <ThemeModeToggle />{' '}
       </div>
     </header>

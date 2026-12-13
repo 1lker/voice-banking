@@ -1,4 +1,5 @@
 import 'server-only';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { EventEmitter } from 'node:events';
 import { ADAPTERS } from '../adapters/registry';
 import type { CoreBankingAdapter } from '../adapters/types';
@@ -21,6 +22,8 @@ interface Runtime {
   events: PlatformEvent[];
   bus: EventEmitter;
   seq: number;
+  /** Delay between back-office agent steps (0 in evals). */
+  stepDelayMs: number;
 }
 
 const g = globalThis as unknown as { __vbRuntime?: Runtime };
@@ -44,15 +47,25 @@ function init(): Runtime {
     exceptions: [],
     events: [],
     bus,
-    seq: 0
+    seq: 0,
+    stepDelayMs: Number(process.env.DISPUTE_STEP_MS ?? 900)
   };
   for (const c of seedHistory(banks)) rt.calls.set(c.id, c);
   return rt;
 }
 
+const isolated = new AsyncLocalStorage<Runtime>();
+
 export function rt(): Runtime {
+  const scoped = isolated.getStore();
+  if (scoped) return scoped;
   if (!g.__vbRuntime) g.__vbRuntime = init();
   return g.__vbRuntime;
+}
+
+/** Run fn against a fresh, throw-away runtime (fresh simulated cores). Used by evals so the live demo state is untouched. */
+export function withIsolatedRuntime<T>(fn: () => Promise<T>): Promise<T> {
+  return isolated.run({ ...init(), stepDelayMs: 0 }, fn);
 }
 
 export function getBank(id: string): BankConfig {

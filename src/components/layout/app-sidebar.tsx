@@ -30,6 +30,7 @@ import type { NavGroup, NavItem } from '@/types';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icons } from '@/components/icons';
+import { BankSwitcher } from '@/features/platform/bank-switcher';
 
 // Nav styling lives here so ui/sidebar.tsx stays identical to upstream.
 // Active = soft pill + medium weight + primary-coloured icon. Hover is the same pill at 30%,
@@ -52,7 +53,17 @@ export default function AppSidebar() {
 
   return (
     <Sidebar collapsible='icon' variant='inset'>
-      <SidebarHeader className={railPadding} />
+      <SidebarHeader className={railPadding}>
+        <div className='flex items-center gap-2 px-2 py-1.5'>
+          <div className='flex size-7 items-center justify-center rounded-md bg-[#2EC4B6] text-white'>
+            <Icons.mic className='size-4' />
+          </div>
+          <div className='grid text-sm leading-tight group-data-[collapsible=icon]:hidden'>
+            <span className='font-semibold'>Mindra Voice</span>
+            <span className='text-muted-foreground text-xs'>AI-native banking platform</span>
+          </div>
+        </div>
+      </SidebarHeader>
       <SidebarContent className='overflow-x-hidden'>
         {filteredGroups.map((group) => (
           <SidebarGroup key={group.label || 'ungrouped'} className={railPadding}>
@@ -72,7 +83,7 @@ export default function AppSidebar() {
         ))}
       </SidebarContent>
       <SidebarFooter className={railPadding}>
-        <NavUser />
+        <BankSwitcher />
       </SidebarFooter>
     </Sidebar>
   );
@@ -236,50 +247,5 @@ function NavMainItem({ item, activeUrl }: { item: NavItem; activeUrl?: string })
         </SidebarMenuSub>
       </CollapsibleContent>
     </Collapsible>
-  );
-}
-
-function NavUser() {
-  const router = useRouter();
-  const { isMobile, state } = useSidebar();
-  const railMenu = state === 'collapsed' && !isMobile;
-
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size='lg'
-                className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
-              />
-            }
-          >
-            <Icons.account />
-            <span className='truncate'>Account</span>
-            <Icons.chevronsUpDown className='text-muted-foreground ml-auto size-4' />
-          </DropdownMenuTrigger>
-          {/* Desktop: opens to the right, bottom edge aligned with the content panel
-              (alignOffset -8); 8px gap when expanded, 16px off the icon rail.
-              Mobile: opens upwards inside the sheet. */}
-          <DropdownMenuContent
-            className={isMobile ? 'w-(--anchor-width) min-w-60' : 'w-64'}
-            side={isMobile ? 'top' : 'right'}
-            align={isMobile ? 'start' : 'end'}
-            sideOffset={isMobile ? 4 : railMenu ? 16 : 8}
-            alignOffset={isMobile ? 0 : -8}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Account</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => router.push('/dashboard/settings')}>
-                <Icons.settings />
-                Settings
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
   );
 }

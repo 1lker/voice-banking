@@ -192,9 +192,12 @@ export function AgentStudio() {
             <CardTitle className='truncate text-base'>
               {active ? `${active.persona.name} · ${active.name}` : '…'}
             </CardTitle>
-            <CardDescription className='truncate'>
-              {provider === 'openai-realtime' ? active?.voice.model : providerInfo.label} ·{' '}
-              {providerInfo.transport} speech-to-speech · {customer?.name}
+            <CardDescription
+              className='truncate'
+              title={`${providerInfo.transport} speech-to-speech`}
+            >
+              {provider === 'openai-realtime' ? active?.voice.model : providerInfo.label} · caller{' '}
+              {customer?.name}
             </CardDescription>
           </div>
           <div className='flex shrink-0 items-center gap-2'>

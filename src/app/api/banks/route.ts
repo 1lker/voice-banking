@@ -1,3 +1,4 @@
+import { ACTIONS } from '@/platform/actions/registry';
 import { rt } from '@/platform/runtime/state';
 import { bankIdFromRequest, bankSubdomain, tenantBaseDomain } from '@/platform/runtime/tenant';
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,8 @@ export function GET(req: Request) {
       actions: Object.entries(b.actions)
         .filter(([, v]) => v.enabled)
         .map(([k]) => k),
+      /** Size of the platform action set, so the UI can say "7 of 9". */
+      actionsTotal: Object.keys(ACTIONS).length,
       demoCustomers: b.demoCustomers
     }))
   });

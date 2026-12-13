@@ -108,7 +108,7 @@ export function CatalogView() {
           {
             t: 'Live',
             v: st?.live ?? '…',
-            d: 'allowed to run live: one of 6 actions, an approved answer, or a handoff'
+            d: 'allowed to run live: a platform action, an approved answer, or a handoff'
           },
           { t: 'Shadow', v: st?.shadow ?? '…', d: 'agent drafts, human handles' },
           {

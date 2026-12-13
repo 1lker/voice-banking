@@ -37,13 +37,8 @@ export function useBreadcrumbs() {
       }
     }
 
-    if (!best) {
-      const segments = pathname.split('/').filter(Boolean).slice(1);
-      return segments.map((s, i) => ({
-        title: s.charAt(0).toUpperCase() + s.slice(1),
-        link: `/dashboard/${segments.slice(0, i + 1).join('/')}`
-      }));
-    }
+    // Not a page in the nav (a mistyped URL lands on the 404): don't echo the typo back
+    if (!best) return [{ title: 'Page not found' }];
 
     const crumbs: BreadcrumbItem[] = [];
     if (best.group) crumbs.push({ title: best.group });

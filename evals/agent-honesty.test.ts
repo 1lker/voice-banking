@@ -113,3 +113,38 @@ describe('handoff and abuse policy', () => {
     expect(tr).toContain('If a tool returns an error, nothing happened');
   });
 });
+
+describe('speech check (what was said vs what the platform did)', async () => {
+  const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+  const call = (over: Record<string, unknown> = {}) =>
+    ({ lang: 'tr', toolCalls: [], flags: [], ...over }) as never;
+
+  it('a change claim with nothing done gets a correction', () => {
+    expect(checkAgentSpeech(call(), 'Hemen kartınızı korumaya alıyorum.')).toMatch(/düzelt/);
+    expect(checkAgentSpeech(call({ lang: 'en' }), "I've blocked your card.")).toMatch(/Correct it/);
+  });
+
+  it('no correction once the platform confirmed a change', () => {
+    const c = call({
+      toolCalls: [{ name: 'confirm_pending_action', result: { status: 'done' } }]
+    });
+    expect(checkAgentSpeech(c, 'Kartınızı bloke ettim.')).toBeUndefined();
+    expect(
+      checkAgentSpeech(call({ changesConfirmed: 1 }), 'Kartınızı bloke ettim.')
+    ).toBeUndefined();
+  });
+
+  it('transfer words without a handoff get a correction; with a transfer they pass', () => {
+    expect(checkAgentSpeech(call(), 'Sizi hemen bir uzmana aktarıyorum.')).toMatch(/human_handoff/);
+    const done = call({
+      toolCalls: [{ name: 'human_handoff', result: { status: 'transferred' } }]
+    });
+    expect(checkAgentSpeech(done, 'Sizi şimdi bir arkadaşıma aktarıyorum.')).toBeUndefined();
+  });
+
+  it('plain lookups and questions pass', () => {
+    expect(
+      checkAgentSpeech(call(), 'Hemen bakıyorum. Hangi kartınızı kaybettiniz?')
+    ).toBeUndefined();
+  });
+});

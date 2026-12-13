@@ -65,6 +65,8 @@ export interface CallRecord {
   routedIntent?: RoutedIntent;
   /** Flags raised during the call (e.g. injection_suspected by a guard). */
   flags?: string[];
+  /** Changes executed after a screen/keypad/voice confirmation. */
+  changesConfirmed?: number;
   /** Set when the AI handed the call to a human queue. */
   handoff?: { queue: string; reason: string; at: string };
   costUsd: number;

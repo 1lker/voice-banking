@@ -1,219 +1,148 @@
-<h1 align="center">Admin Dashboard Template with Next.js &amp; Shadcn UI</h1>
+# Voice Banking Platform (prototype)
 
-<div align="center">Free, open source admin dashboard starter built with Next.js 16, shadcn/ui, Tailwind CSS, and TypeScript</div>
+A B2B platform sold to banks. **Phase 1** replaces call-center agents with a real-time voice agent that resolves calls end to end: lost cards, unrecognised charges and disputes, transfer status, fee questions, handoff to a human. **Long term** it is the operating layer for an AI-native bank, where most front- and back-office operations run on agents and people handle the exceptions.
 
-<div align="center">
-  <a href="https://dub.sh/shadcn-dashboard"><strong>View Demo</strong></a>
-</div>
+The same code serves every bank. A bank is a YAML pack plus a core-banking adapter. Two fictional banks ship: Boğaziçi Bank (Turkey, TRY, Turkish) and Harbor Trust Bank (US, USD, English).
 
-<br />
-
-<div align="center">
-  <img src="/public/shadcn-dashboard.png" alt="Shadcn Dashboard Cover" style="max-width: 100%; border-radius: 8px;" />
-</div>
-
-<br />
-
-<p align="center">
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/stargazers"><img src="https://img.shields.io/github/stars/Kiranism/next-shadcn-dashboard-starter?style=social" alt="GitHub stars" /></a>
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/network/members"><img src="https://img.shields.io/github/forks/Kiranism/next-shadcn-dashboard-starter?style=social" alt="Forks" /></a>
-  <a href="https://github.com/Kiranism/next-shadcn-dashboard-starter/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Kiranism/next-shadcn-dashboard-starter" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/Next.js-16-black" alt="Next.js" />
-</p>
-
-## Overview
-
-A free, open source (MIT) admin dashboard starter built with Next.js 16, shadcn/ui on Base UI primitives, TypeScript, and Tailwind CSS v4.
-
-Every feature is a working, production-ready implementation, not static demo UI. Tables search, filter, sort, and paginate for real. Forms validate and mutate with cache invalidation.
-
-Clone it, strip what you don't need with the built-in cleanup script, and start building on patterns you'd write yourself. It works well as a base for SaaS apps, internal tools, and admin panels.
-
-### Why This Template
-
-Most dashboard templates are static demo boilerplates: screens that look finished but need rebuilding the moment you wire in real data. This starter takes the opposite approach:
-
-- **Everything actually works.** Data tables run end-to-end: server prefetch, client-side React Query cache, and URL-synced search, filtering, sorting, and pagination via nuqs. Forms are built from reusable, composable fields with Zod validation, including advanced patterns like multi-step and dialog/sheet forms, with real create/update mutations and cache invalidation on success.
-- **Industry-standard implementations.** The data layer follows the official TanStack Query SSR pattern (server prefetch + `HydrationBoundary` + `useSuspenseQuery`), typed end to end, organized in a feature-based structure with a clean API layer per feature. These are patterns you copy into production code as-is, not mockups you rebuild from scratch.
-- **Minimal by design.** Deliberately lean, with no bloated boilerplate, so you spend your time tweaking it to your use case, not deleting someone else's code. The built-in [cleanup script](#cleanup-script-start-minimal-in-60-seconds) strips any feature you don't need in under a minute.
-
-### Tech Stack
-
-- Framework - [Next.js 16](https://nextjs.org/16)
-- Language - [TypeScript](https://www.typescriptlang.org)
-- Styling - [Tailwind CSS v4](https://tailwindcss.com)
-- Components - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) primitives
-- Charts - [Recharts](https://recharts.org) • [Evil Charts](https://evilcharts.com/)
-- Schema validation - [Zod](https://zod.dev)
-- Data fetching - [TanStack React Query](https://tanstack.com/query)
-- Search param state - [Nuqs](https://nuqs.47ng.com/)
-- Tables - [TanStack Data Tables](https://ui.shadcn.com/docs/components/data-table) • [Dice Table](https://diceui.com/docs/components/data-table)
-- Forms - [TanStack Form](https://tanstack.com/form) + [Zod](https://zod.dev)
-- Command+K interface - [kbar](https://kbar.vercel.app/)
-- Linter / Formatter - [OxLint](https://oxc.rs/docs/guide/usage/linter) • [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
-- Pre-commit hooks - [Husky](https://typicode.github.io/husky/)
-- Themes - [tweakcn](https://tweakcn.com/)
-
-_Looking for a TanStack Start version? Here's the [repo](https://git.new/tanstack-start-dashboard)._
-
-## Features
-
-- Pre-built dashboard layout with sidebar, header, and content area
-- Analytics overview page with cards and charts
-- Data tables with React Query prefetch, client-side cache, search, filter, and pagination
-- Infobar component for tips, status messages, or contextual notes on any page
-- shadcn/ui components on Base UI primitives, styled with Tailwind CSS
-- Six-plus themes with a theme switcher
-- Feature-based folder structure
-- A starting point for SaaS dashboards, internal tools, and client admin panels
-
-## Use Cases
-
-A few things you can build with it:
-
-- SaaS admin dashboards
-- Internal tools and operations panels
-- Analytics dashboards
-- Client project admin panels
-- A boilerplate for new Next.js shadcn projects
-
-## Pages
-
-| Page                                                                                                                                                                  | Notes                                                                                                                                                                                |
-| :------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Dashboard Overview](https://shadcn-dashboard.kiranism.dev/dashboard)                                                                                                 | Cards and Recharts graphs. Parallel routes give each section its own loading and error state.                                                                                       |
-| [Product List (Table)](https://shadcn-dashboard.kiranism.dev/dashboard/product)                                                                                       | TanStack Table plus React Query (server prefetch, client cache) with nuqs URL state for search, filter, and pagination. `shallow: true` keeps interactions on the client.           |
-| [Create Product Form](https://shadcn-dashboard.kiranism.dev/dashboard/product/new)                                                                                    | TanStack Form and Zod with `useMutation` for create and update. Cache is invalidated on success.                                                                                    |
-| [Users (Table)](https://shadcn-dashboard.kiranism.dev/dashboard/users)                                                                                                | Same setup as Products: React Query with nuqs, server prefetch, and client-side pagination and filtering.                                                                           |
-| [Settings](https://shadcn-dashboard.kiranism.dev/dashboard/settings)                                                                                                  | Settings with Profile, Account, Appearance and Notifications pages. Built on the form system with async username check, live theme and mode cards, and a danger zone with typed confirmation. |
-| [Error & Empty States](https://shadcn-dashboard.kiranism.dev/dashboard/elements/states)                                                                               | 404 (inside the dashboard and site-wide), error page with retry and error ID, 403, maintenance, and empty states, all built on shadcn’s Empty component. |
-| [Not Found](https://shadcn-dashboard.kiranism.dev/dashboard/notfound)                                                                                                 | A root-level not-found page.                                                                                                                                                        |
-
-## Folder Structure
-
-```plaintext
-src/
-├── app/                           # Next.js App Router directory
-│   ├── dashboard/                 # Dashboard route group
-│   │   ├── overview/              # Analytics with parallel routes
-│   │   ├── product/               # Product CRUD pages (React Query)
-│   │   ├── users/                 # Users table (React Query + nuqs)
-│   │   ├── settings/              # Settings pages
-│   └── api/                       # API routes
-│
-├── components/                    # Shared components
-│   ├── ui/                        # UI primitives (buttons, inputs, dialogs, etc.)
-│   ├── layout/                    # Layout components (header, sidebar, etc.)
-│   ├── themes/                    # Theme system (selector, mode toggle, config)
-│   └── kbar/                      # Command+K interface
-│
-├── features/                      # Feature-based modules
-│   ├── overview/                  # Dashboard analytics (charts, cards)
-│   ├── products/                  # Product listing, form, tables (React Query)
-│   ├── users/                     # User management table (React Query)
-│   ├── settings/                  # Settings forms (demo data)
-│
-├── lib/                           # Core utilities (query-client, searchparams, etc.)
-├── hooks/                         # Custom hooks
-├── config/                        # Navigation, infobar, data table config
-├── constants/                     # Mock data
-├── styles/                        # Global CSS & theme files
-│   └── themes/                    # Individual theme CSS files
-└── types/                         # TypeScript types
-```
-
-## Getting Started
-
-> [!NOTE]
-> This starter uses Next.js 16 (App Router) with React 19 and shadcn/ui. To run it locally:
-
-Clone the repo:
-
-```
-git clone https://github.com/Kiranism/next-shadcn-dashboard-starter.git
-```
-
-- `bun install`
-- Copy the example env file: `cp env.example.txt .env.local`
-- Fill in the required variables in `.env.local`
-- `bun run dev`
-
-##### Environment variables
-
-See `env.example.txt` for the variables you need. They cover authentication and error tracking.
-
-The app should now be running at http://localhost:3000.
-
-> [!WARNING]
-> After cloning or forking, be careful when pulling the latest changes. Updates can cause merge conflicts.
-
----
-
-## Cleanup Script: Start Minimal in 60 Seconds
-
-Most starters make you hand-delete demo pages and rip out dependencies. This one ships with a cleanup script that removes the optional features you don't need (folders, files, dependencies, docs, and env entries), leaving a minimal base to build on. Run `--list` to see what's removable:
+## Run it
 
 ```bash
-bun run cleanup --interactive    # interactive mode
-bun run cleanup --list           # see available features
-bun run cleanup --dry-run chat   # preview before removing
-bun run cleanup kanban chat      # remove specific features
+bun install
+cp env.example.txt .env.local     # set OPENAI_API_KEY (server-side only)
+bun dev                           # open http://localhost:3000/dashboard/agent
 ```
 
-Run `bun run cleanup --help` for all options (with npm, pass flags after `--`: `npm run cleanup -- --list`). The replacement files it writes live in `scripts/cleanup-templates/` as real, typechecked code. When you're done, delete `scripts/cleanup.js`, `scripts/cleanup-templates/`, and the `cleanup` entry in `package.json`.
+| Command | What it does |
+| --- | --- |
+| `bun run eval` | Deterministic suite: every scenario against every bank pack (no network, no key) |
+| `bun run eval:conversation` | Real model, same prompt and tools, scripted customer turns (needs `OPENAI_API_KEY`; skips without it) |
+| `bun run typecheck` | TypeScript |
 
-## FAQ
+Docker (one container = UI + API + agent runtime; mount another folder on `/app/banks` to onboard a bank):
 
-**Is it production ready?**
-Yes. Every feature is a complete, working implementation: authentication, CRUD flows, table search/filter/sort/pagination, and form validation with mutations all function end-to-end. It's a starting point for real applications, not a visual mockup.
+```bash
+docker build -t voice-banking .
+docker run -p 8080:8080 -e OPENAI_API_KEY=... voice-banking
+```
 
-**How is this different from other dashboard templates?**
-Most dashboard templates are static demo boilerplates: screens that look finished but need rebuilding once you wire in real data. Here the tables, forms, auth, organizations, and billing all work end-to-end, the implementations follow official TanStack and Next.js patterns, and a cleanup script keeps the base minimal so you tweak it to your use case instead of deleting code.
+Dashboard: `/dashboard/agent` (talk to the agent, web or simulated phone call), `/dashboard/console` (live calls, layer events, exception queue), `/dashboard/disputes` (back-office agent), `/dashboard/banks` (bank packs), `/dashboard/evals`, `/dashboard/architecture`.
 
-**Is it free for commercial use?**
-Yes. MIT-licensed and free for both personal and commercial projects: no paid tier, no license keys.
+## Architecture
 
-**How do I remove demo pages or features I don't need?**
-Run `bun run cleanup --interactive` and pick what to strip, or `bun run cleanup --list` to see what can be removed.
+```
+ ┌───────────────────────────────────────────────────────────────────────┐
+ │ 1 Channel          browser WebRTC: web session or simulated phone call │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 2 Voice model      OpenAI gpt-realtime-2, speech-to-speech             │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 3 Agent            persona, rules, tool schemas generated per bank     │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 4 Policy engine    global guardrails + bank rules, in code             │
+ │                    -> allow | confirm | deny | escalate                │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 5 Actions          bank-agnostic: card_freeze, dispute_charge, ...     │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 6 Core adapter     canonical API -> the bank's core (one per bank)     │
+ ├───────────────────────────────────────────────────────────────────────┤
+ │ 7 Back office/ops  dispute agent, exception queue, metrics, evals      │
+ └───────────────────────────────────────────────────────────────────────┘
+```
 
-**Does it support Next.js 16, React 19, and Tailwind CSS v4?**
-Yes. The template is built on Next.js 16 (App Router), React 19, and Tailwind CSS v4, with shadcn/ui on Base UI primitives, and is actively maintained to track new releases.
+One tool call:
 
-**Can I use npm instead of Bun?**
-Yes. Bun is preferred, but npm works too, and the repo even ships both Node.js and Bun Dockerfiles for deployment.
+```
+ Browser mic/speaker <──── WebRTC audio ────> OpenAI gpt-realtime-2
+        │                (SDP exchange via POST /api/realtime/session;
+        │                 the API key never reaches the browser)
+        │ data channel: response.done with function_call {name, arguments}
+        ▼
+ POST /api/calls/:id/tool -> handleToolCall (src/platform/runtime/orchestrator.ts)
+        1. action.prepare()   read-only facts from the core adapter
+        2. evaluatePolicy()   global guardrails, then the action's bank rules
+        3. allow     -> execute in the core
+           confirm   -> park as pending; return read-back text + on-screen card
+           deny      -> return the reason; model explains, offers an alternative
+           escalate  -> exception for a human; model hands off
+        ▼
+ function_call_output over the data channel -> model speaks the result
+```
 
-**Does it work with AI coding assistants?**
-Yes. The repo ships AGENTS.md and CLAUDE.md with the project's conventions, plus a bundled Claude Code skill (`.claude/skills/kiranism-shadcn-dashboard`) that teaches agents how to add pages, tables, forms, and navigation the template way. Works with Claude Code, Cursor, and any tool that reads AGENTS.md.
+Every step emits an event (`/api/events`, SSE) that the console shows live.
 
-**What data fetching pattern does it use?**
-TanStack React Query with the official SSR pattern: `queryClient.query()` prefetch on the server, `HydrationBoundary` with `dehydrate` for hydration, and `useSuspenseQuery` on the client, plus nuqs for URL-synced search-param state. Mutations invalidate the cache on success.
+## A bank = a YAML pack + a core adapter
 
-**How do I deploy it?**
-Deploy to Vercel out of the box, or use the included Docker setups: a Node.js Dockerfile and a Bun Dockerfile, both using Next.js standalone output mode. See the [deployment guide](./docs/deployment.md).
+`banks/<id>.yaml`, validated by `src/platform/config/schema.ts`: languages, currency, persona and greeting, voice and model, enabled actions, policy limits (confirmation, dispute window and auto-approve amounts, fee waivers, flags and phrases that force a human), fee catalogue, demo customers. Tool schemas are generated from the enabled actions: disable one in YAML and the model never sees it.
 
-## Deploy
+`src/platform/adapters/<core>/` implements `CoreBankingAdapter` (`src/platform/adapters/types.ts`), the only contract with the bank's systems. Each prototype adapter wraps a simulated core with its own native data shape (a legacy Turkish core with Turkish uppercase fields and amounts in kuruş; a US REST-style core) to make the mapping visible. Actions, policy and agent code are identical across banks.
 
-Deploy to Vercel out of the box, or use the included Docker setups: a Node.js Dockerfile and a Bun Dockerfile, both using Next.js standalone output mode. Full guide: [docs/deployment.md](./docs/deployment.md).
+Onboarding a bank:
+1. Implement the adapter against its core (SOAP, ISO 8583/20022, mainframe gateway, REST).
+2. Write the YAML pack: persona, enabled actions, policy limits, fees.
+3. `bun run eval`: the same scenarios must pass against the new pack.
+4. `bun run eval:conversation` with the bank's scripts; review the transcripts.
+5. Deploy the container on the bank's infrastructure with the pack mounted.
 
-### Support
+## Policy engine: the model proposes, code decides
 
-If this template saved you some time, a star is appreciated. You can also [buy me a coffee](https://buymeacoffee.com/kiranism) if you'd like.
+The model can only call tools, and every tool call goes through `evaluatePolicy` (`src/platform/policy/engine.ts`):
 
-[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?style=flat-square&logo=buymeacoffee)](https://buymeacoffee.com/kiranism)
+- **Global guardrails**, same for every bank, parameterised by its config: customer flags that require a human for any mutating action, trigger phrases (legal action, regulator, complaint), action enabled.
+- **Action rules**, per action, parameterised by the bank: card ownership and valid state transitions, dispute age window, open-dispute limit, fee waiver limits.
 
-<!--
+**Read-back and confirmation.** A mutating action that needs confirmation is not executed. It is parked under a single-use confirmation id; the tool returns a read-back sentence with digits spelled out ("card ending 9 0 3 1") and the UI shows a confirmation card. Only a clear yes, by voice (`confirm_pending_action`) or by tapping the card, executes it. The prompt forbids saying it is done before the tool confirms, and the conversation eval checks this.
 
-SEO keywords:
+## Back-office dispute agent
 
-open source admin dashboard, nextjs admin dashboard, nextjs dashboard template,
+`dispute_charge` opens a dispute in the core, then `src/platform/ops/dispute-agent.ts` works it like an operations analyst: transaction evidence, merchant history, time-of-day pattern, card state, then the bank's rules. Small amounts from established, unflagged customers are credited and closed automatically. Others get provisional credit up to the bank's limit and go to the exception queue with a recommendation; a person approves or rejects in the console. Decisions are deterministic code; an LLM can be added for the evidence narrative.
 
-shadcn ui dashboard, admin dashboard starter, next.js 16, typescript dashboard,
+## Quality and evals
 
-dashboard ui template, nextjs shadcn admin panel, react admin dashboard,
+- **Deterministic suite** (`src/platform/evals/suite.ts`, `bun run eval`): confirmation required, no replay, decline keeps state, ambiguous card, invalid transitions, reads, small and large disputes, fees, flagged customer, trigger phrases, unknown actions, invalid arguments, config controls tools, canonical data shape. Runs against **every** bank pack, each in a fresh isolated runtime, in CI and live from the evals page.
+- **Conversation eval** (`evals/conversation/run.ts`, `bun run eval:conversation`): the real realtime model over WebSocket with the exact instructions and tools a live call gets; its tool calls run in-process through the same `handleToolCall`. Turkish and English scripts: lost card with read-back and confirmation (and no premature "it's blocked"), unrecognised charge, transfer status, fee question, human request, flagged-customer escalation, off-topic request. Prints scenario, bank, pass/fail, tool sequence and time to first text; exits non-zero on any failure. `EVAL_ONLY=<id>` filters, `EVAL_VERBOSE=1` dumps transcripts of failures.
 
-tailwind css admin dashboard, production ready admin dashboard template,
+## Key decisions and trade-offs
 
-free react admin dashboard, nextjs 16 dashboard starter, working crud dashboard
+- **Speech-to-speech over WebRTC instead of chained STT -> LLM -> TTS.** Lower latency, natural barge-in, prosody kept. Cost: less control per stage, transcripts are a side channel, voices tied to one provider. The provider sits behind the session route and the voice hook, so a second one plugs in there.
+- **Audio flows browser <-> provider directly; tools are routed through our server.** The server mints the session (key stays server-side) and owns every tool call, so policy, audit and core access never run in the browser.
+- **In-memory state** (`src/platform/runtime/state.ts`). One process is one demo, so the deployment runs with max-instances=1. Nothing above that file depends on it.
+- **Deterministic policy and back-office decisions.** Auditable and testable; the LLM handles language, not authority.
 
--->
+## Mocked vs real
 
+| Real | Mocked |
+| --- | --- |
+| Realtime voice model, WebRTC audio, tool calling | Core banking systems (two simulated cores behind real adapters) |
+| Bank packs, schema validation, tool generation | Caller identity (assumed verified by the bank's IVR) |
+| Policy engine, confirmation flow, audit events | Telephony (phone calls are simulated in the browser) |
+| Dispute agent logic, exception queue, evals | Card networks and chargebacks; seeded call history |
+
+## Known limits and what production needs
+
+- **Persistence**: Postgres for calls, events, pending confirmations and exceptions; a queue for back-office work; then horizontal scaling.
+- **Telephony**: SIP via LiveKit or Twilio, DTMF, warm transfer to the bank's human queue with context.
+- **Second voice provider**: Gemini Live behind the same session and tool interface, with failover.
+- **Authentication**: real caller verification and step-up for risky actions.
+- **Observability**: traces across voice, tool and core calls; per-turn latency budgets (time to first audio, tool round trip) with alerts.
+- **PII redaction** in transcripts and logs, retention policies, data residency per bank.
+- **Evals at scale**: larger conversation sets per bank on every pack change; red-teaming of guardrails.
+
+## Repo layout
+
+```
+banks/                        bank packs (YAML)
+evals/                        CI eval entry + real-model conversation eval
+src/platform/
+  config/                     pack schema + loader
+  agent/build.ts              instructions + tool schemas from a pack
+  actions/                    bank-agnostic actions (prepare / policy / execute)
+  policy/engine.ts            global guardrails + action rules
+  adapters/                   CoreBankingAdapter + simulated cores
+  runtime/                    calls, orchestrator (tool path), in-memory state
+  voice/use-voice-session.ts  browser WebRTC + data-channel client
+  ops/                        dispute agent, seeded history
+  evals/suite.ts              deterministic scenarios
+src/app/api/                  realtime session, calls/:id/tool, confirm, events, evals
+src/app/dashboard/            agent, console, disputes, banks, evals, architecture
+src/features/                 UI per dashboard page
+Dockerfile                    single-container build
+```

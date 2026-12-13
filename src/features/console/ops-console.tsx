@@ -75,12 +75,12 @@ export function OpsConsole() {
     <div className='flex flex-col gap-4'>
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-5'>
         <Kpi
-          label='Resolution rate (no human)'
-          value={m && m.calls ? pct(m.resolutionRate) : '–'}
+          label='Human handoff rate'
+          value={m && m.calls ? pct(m.handoffRate) : '–'}
           sub={
             m
               ? m.calls
-                ? `${callCaptions(m).resolved} · ${callCaptions(m).who}`
+                ? `${pct(m.resolutionRate)} resolved alone · production mix ${m.slices?.mix.calls ? pct(m.slices.mix.handoffRate) : '–'} · stress ${m.slices?.stress.calls ? pct(m.slices.stress.handoffRate) : '–'} · ${callCaptions(m).who}`
                 : 'No completed calls yet: place one from Phone call'
               : ''
           }

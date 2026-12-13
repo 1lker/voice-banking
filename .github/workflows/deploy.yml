@@ -111,3 +111,72 @@ jobs:
 
       - name: Summary
         run: echo "### Live at ${{ steps.deploy.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # ilker (2026-12-13): keep dev and demo both up to date. After dev is healthy, the same
+  # image goes to the demo service blue/green: new revision with no traffic, health-checked on
+  # its own tagged URL, and only then switched to 100%. A failing build never reaches the demo,
+  # and the previous revision stays one command away (Promote to demo with an older SHA).
+  demo:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: deploy
+    runs-on: ubuntu-latest
+    concurrency:
+      group: promote-demo
+      cancel-in-progress: false
+    env:
+      DEMO_SERVICE: voice-banking-demo
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy green revision (no traffic)
+        id: green
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.DEMO_SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          no_traffic: true
+          tag: green-${{ github.run_number }}
+          flags: >-
+            --no-invoker-iam-check
+            --port=8080
+            --cpu=4
+            --memory=8Gi
+            --min-instances=1
+            --max-instances=1
+            --concurrency=250
+            --timeout=3600
+            --cpu-boost
+            --no-cpu-throttling
+            --session-affinity
+            --add-cloudsql-instances=ilker-yoru-testing:europe-west1:voice-banking-pg
+          env_vars: |
+            GCS_BUCKET=ilker-yoru-testing-voice-banking
+            PUBLIC_BASE_DOMAIN=bank.secoa.ai
+            PLATFORM_HOST=voice.secoa.ai
+          secrets: |
+            OPENAI_API_KEY=OPENAI_API_KEY:latest
+            GOOGLE_AI_API_KEY=GOOGLE_AI_API_KEY:latest
+            DATABASE_URL=DATABASE_URL:latest
+            ELEVENLABS_API_KEY=ELEVENLABS_API_KEY:latest
+
+      - name: Health-check green before it takes traffic
+        run: |
+          URL="${{ steps.green.outputs.url }}"
+          echo "Green revision at $URL"
+          for i in 1 2 3 4 5 6 7 8; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/health" || true)
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "Green health check failed ($code); demo traffic left on the previous revision"; exit 1
+
+      - name: Switch demo traffic to green
+        run: |
+          gcloud run services update-traffic "$DEMO_SERVICE" --region "$REGION" --project "$PROJECT_ID" --to-latest
+          echo "### Demo switched to ${{ github.sha }} (voice.secoa.ai)" >> "$GITHUB_STEP_SUMMARY"

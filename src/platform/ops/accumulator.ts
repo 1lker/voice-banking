@@ -1,4 +1,5 @@
 import 'server-only';
+import { voiceEvalsAvailable } from '../evals/voice/openai';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { recordRun } from '../audit/runs';
 import { PERSONAS } from '../evals/persona/personas';
@@ -118,7 +119,8 @@ export function accumulatorStatus() {
 
 /** One tick: returns the started job id, or why it skipped. */
 export function accumulateOnce(): { jobId?: string; skipped?: string } {
-  if (!process.env.OPENAI_API_KEY) return { skipped: 'no OPENAI_API_KEY' };
+  // Background callers spend the test key (OPENAI_API_KEY_TEST, falling back to the main key).
+  if (!voiceEvalsAvailable()) return { skipped: 'no OpenAI key' };
   if (humanOnCall()) return { skipped: 'a person is on a live call' };
   if (inQuietWindow()) return { skipped: 'quiet window (live demo)' };
   if (personaStore().job?.status === 'running') return { skipped: 'a persona job is running' };

@@ -192,7 +192,7 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
             Call with {call.customerName}
             {call.simulated && (
               <Badge variant='outline' className='text-[10px]'>
-                simulated caller
+                {call.simSlice === 'mix' ? 'simulated · routine mix' : 'simulated · stress test'}
               </Badge>
             )}
             {!call.endedAt ? (

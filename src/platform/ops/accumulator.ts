@@ -2,6 +2,7 @@ import 'server-only';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { recordRun } from '../audit/runs';
 import { PERSONAS } from '../evals/persona/personas';
+import { sampleRoutine } from '../evals/persona/routine';
 import { jobRuns, personaStore, setPersonaPause, startPersonaJob } from '../evals/persona/store';
 import { isRealCall } from '../runtime/calls';
 import { rt } from '../runtime/state';
@@ -13,6 +14,8 @@ import { rt } from '../runtime/state';
  * caller") and the batch lands in the run history. Cores are isolated copies, so the demo
  * customers' cards and disputes are never touched.
  *
+ * Mix: SIM_STRESS_SHARE (default 0.2) of callers are adversarial stress personas; the rest are
+ * routine callers weighted by a bank's real call-reason volumes. Calls carry simSlice mix|stress.
  * Volume: every SIM_CALLS_EVERY_MIN (default 2 on the dev service, 0 = off) a new batch of
  * SIM_CALLS_PER_TICK personas (default 6) starts if the last one is done, at
  * SIM_CALLS_CONCURRENCY (default 3) conversations at a time: about 100 calls an hour.
@@ -53,6 +56,21 @@ const humanOnCall = () => [...rt().calls.values()].some((c) => !c.endedAt && isR
 /** Hold background callers while a person is on a call or the server is busy. */
 export const shouldHold = () => humanOnCall() || lag() > MAX_LAG_MS;
 
+/** Share of each batch that is adversarial stress-test personas; the rest is the routine call-reason mix. */
+const stressShare = () => Math.max(0, Math.min(1, Number(process.env.SIM_STRESS_SHARE ?? 0.2)));
+
+/**
+ * A batch looks like a bank's day: most callers are routine, drawn by real call-reason volume
+ * (routine.ts), plus a small, separately labelled slice of stress personas rotating through the library.
+ */
+function batchPersonas(n: number) {
+  let stress = 0;
+  for (let i = 0; i < n; i++) if (Math.random() < stressShare()) stress++;
+  const routine = sampleRoutine(n - stress);
+  // No reason list available (file missing): fall back to the library rotation.
+  return [...routine, ...nextPersonas(routine.length ? stress : n)];
+}
+
 /** Rotate through the persona library so coverage spreads evenly over the day. */
 function nextPersonas(n: number) {
   const start = g.__vbAccCursor ?? Math.floor(Math.random() * PERSONAS.length);
@@ -80,7 +98,7 @@ export function accumulateOnce(): { jobId?: string; skipped?: string } {
   if (personaStore().job?.status === 'running') return { skipped: 'a persona job is running' };
   const t0 = Date.now();
   const job = startPersonaJob({
-    personaIds: nextPersonas(perTick()),
+    personaIds: batchPersonas(perTick()),
     record: true,
     concurrency: 1
   });

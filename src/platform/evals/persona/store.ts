@@ -3,7 +3,13 @@ import { rt } from '../../runtime/state';
 import { studio } from '../../studio/store';
 import type { AgentProvider } from '../voice/agent';
 import { voiceEvalsAvailable } from '../voice/openai';
-import { PERSONAS, personaById, type PersonaCategory } from './personas';
+import { PERSONAS, personaById as libraryPersona, type PersonaCategory } from './personas';
+import { routinePersonas } from './routine';
+
+/** Library personas plus routine callers drawn from the bank's call-reason mix. */
+const personaById = (id: string) =>
+  libraryPersona(id) ??
+  (id.startsWith('routine-') ? routinePersonas().find((p) => p.id === id) : undefined);
 import { buildReport } from './report';
 import { runPersona } from './run';
 import type { PersonaJob, PersonaRun } from './types';
@@ -144,9 +150,12 @@ export function selectPersonas(o: {
   categories?: string[];
   langs?: string[];
 }) {
-  return PERSONAS.filter(
+  // Explicit ids keep their order and repeats (weighted routine draws repeat common reasons).
+  const pool = o.personaIds?.length
+    ? o.personaIds.map(personaById).filter((p): p is NonNullable<typeof p> => !!p)
+    : PERSONAS;
+  return pool.filter(
     (p) =>
-      (!o.personaIds?.length || o.personaIds.includes(p.id)) &&
       (!o.categories?.length || o.categories.includes(p.category)) &&
       (!o.langs?.length || o.langs.includes(p.lang)) &&
       bankAvailable(p.bankId)
@@ -236,10 +245,16 @@ export function startPersonaJob(o: {
     Math.min(12, o.concurrency ?? Number(process.env.PERSONA_CONCURRENCY ?? 6))
   );
   const tasks: TaskRef[] = [];
+  // A persona listed twice (weighted routine draws) gets distinct repeat numbers, so labels stay unique.
+  const seen = new Map<string, number>();
   for (let k = 0; k < repeats; k++)
     for (const provider of providers)
-      for (const p of personas)
-        tasks.push({ personaId: p.id, repeat: k, provider, record: !!o.record, concurrency: n });
+      for (const p of personas) {
+        const key = `${p.id}@${provider ?? ''}`;
+        const repeat = seen.get(key) ?? 0;
+        seen.set(key, repeat + 1);
+        tasks.push({ personaId: p.id, repeat, provider, record: !!o.record, concurrency: n });
+      }
   const job: PersonaJob = {
     id: `pj_${Date.now().toString(36)}`,
     status: 'running',

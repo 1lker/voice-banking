@@ -70,3 +70,26 @@ export function spokenWhen(iso: string | undefined, lang: Lang, timeZone: string
       : `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
   return lang === 'tr' ? `${day}, saat ${time} civarı` : `${day}, around ${time}`;
 }
+
+/**
+ * A card-statement descriptor as a person would say it:
+ * "SQ *STREAMPLUS 8885551212" -> "Streamplus", "WHOLE FOODS MKT #10234" -> "Whole Foods Mkt",
+ * "$34.00 OVERDRAFT FEE" stays readable as "Overdraft Fee". Never reads phone or store numbers.
+ */
+export function spokenMerchant(raw: string, lang: Lang = 'en') {
+  let s = raw.includes('*') ? raw.slice(raw.lastIndexOf('*') + 1) : raw;
+  s = s
+    .replace(/#\s*\d+/g, ' ')
+    .replace(/[$€₺]?\d[\d.,]*\s*(TL|TRY|USD)?/g, (m) => (/^\d{1,3}$/.test(m.trim()) ? m : ' '))
+    .replace(/[_*#|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
+  s = s
+    .split(' ')
+    .map((w) =>
+      w.length > 1 && w === w.toLocaleUpperCase(loc) ? w[0] + w.slice(1).toLocaleLowerCase(loc) : w
+    )
+    .join(' ');
+  return s || raw;
+}

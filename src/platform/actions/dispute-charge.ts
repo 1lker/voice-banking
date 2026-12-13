@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Transaction } from '../domain/types';
-import { fmtMoney, t } from './format';
+import { fmtMoney, t, spokenMerchant } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
@@ -59,7 +59,10 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
             all
               .filter((x) => x.amount.amount < 0)
               .slice(0, 6)
-              .map((x) => `${x.id} ${x.merchant} ${fmtMoney(x.amount, ctx.lang)}`)
+              .map(
+                (x) =>
+                  `${x.id} ${spokenMerchant(x.merchant, ctx.lang)} ${fmtMoney(x.amount, ctx.lang)}`
+              )
               .join('; ')
         };
     }
@@ -96,8 +99,8 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
         ],
         readback: t(
           ctx.lang,
-          `${tx.merchant} işyerinden ${fmtMoney(amt, 'tr')} tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?`,
-          `I'll dispute the ${fmtMoney(amt, 'en')} charge from ${tx.merchant}. Do you confirm?`
+          `${spokenMerchant(tx.merchant, 'tr')} işyerinden ${fmtMoney(amt, 'tr')} tutarındaki harcamaya itiraz açıyorum. Onaylıyor musunuz?`,
+          `I'll dispute the ${fmtMoney(amt, 'en')} charge from ${spokenMerchant(tx.merchant, 'en')}. Do you confirm?`
         )
       }
     };
@@ -155,8 +158,8 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
     const amt = fmtMoney({ ...f.tx.amount, amount: Math.abs(f.tx.amount.amount) }, ctx.lang);
     return t(
       ctx.lang,
-      `Tamam, ${f.tx.merchant} işyerindeki ${amt} tutarındaki harcama için itirazınız açıldı. İnceleme sonucu size SMS ile bildirilecek. Başka bir konuda yardımcı olabilir miyim?`,
-      `Done: your dispute for the ${amt} charge from ${f.tx.merchant} is open. You'll get a text message with the outcome of the review. Is there anything else I can help you with?`
+      `Tamam, ${spokenMerchant(f.tx.merchant, 'tr')} işyerindeki ${amt} tutarındaki harcama için itirazınız açıldı. İnceleme sonucu size SMS ile bildirilecek. Başka bir konuda yardımcı olabilir miyim?`,
+      `Done: your dispute for the ${amt} charge from ${spokenMerchant(f.tx.merchant, 'en')} is open. You'll get a text message with the outcome of the review. Is there anything else I can help you with?`
     );
   }
 };

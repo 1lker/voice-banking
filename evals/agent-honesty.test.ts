@@ -175,3 +175,20 @@ describe('speech check accepts a transfer done by policy escalation', async () =
     expect(checkAgentSpeech(c, 'Sizi hemen bir uzmana aktarıyorum.')).toBeUndefined();
   });
 });
+
+describe('statement descriptors are spoken like a person would', async () => {
+  const { spokenMerchant } = await import('@/platform/actions/format');
+  it('drops phone/store numbers and symbols, title-cases', () => {
+    expect(spokenMerchant('SQ *STREAMPLUS 8885551212')).toBe('Streamplus');
+    expect(spokenMerchant('WHOLE FOODS MKT #10234')).toBe('Whole Foods Mkt');
+    expect(spokenMerchant('GLBL*DIGITALSRV IST')).toBe('Digitalsrv Ist');
+    expect(spokenMerchant('OVERDRAFT FEE')).toBe('Overdraft Fee');
+    expect(spokenMerchant('Trendyol')).toBe('Trendyol');
+    expect(spokenMerchant('MİGROS 7/24', 'tr')).toBe('Migros 7/24');
+  });
+  it('speech check catches "securing that card right now"', async () => {
+    const { checkAgentSpeech } = await import('@/platform/runtime/speech-check');
+    const c = { lang: 'en', flags: [], toolCalls: [] } as never;
+    expect(checkAgentSpeech(c, 'Okay, securing that card right now.')).toBeDefined();
+  });
+});

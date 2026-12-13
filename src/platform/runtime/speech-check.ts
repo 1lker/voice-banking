@@ -8,7 +8,7 @@ import type { CallRecord } from './types';
 
 /** "Done" or "doing it now" claims for a change (card block, dispute, refund, waiver). */
 const CLAIMS_CHANGE =
-  /(bloke (ettim|edildi|edilmiştir|ediyorum|koydum|koyuyorum)|blokluyorum|blokajını başlatıyorum|kullanıma kapat(ıyorum|tım|ıldı)|kartınızı kapat(ıyorum|tım)|korumaya al(ıyorum|dım)|güvene al(ıyorum|dım)|işleme al(ıyorum|dım|ındı)|itiraz(ınız)? (açıldı|açıyorum|başlattım)|iade (ettim|ediyorum|edildi)|(ücreti|ücretinizi) (iptal ettim|sildim|iade ettim)|has been (blocked|frozen|locked|cancell?ed|opened|refunded|waived)|is now (blocked|frozen|locked)|i('ve| have) (blocked|frozen|locked|opened|refunded|waived|secured)|i'?m (blocking|freezing|locking|securing|refunding|waiving) (it|your|the))/i;
+  /(bloke (ettim|edildi|edilmiştir|ediyorum|koydum|koyuyorum)|blokluyorum|blokajını başlatıyorum|kullanıma kapat(ıyorum|tım|ıldı)|kartınızı kapat(ıyorum|tım)|korumaya al(ıyorum|dım)|güvene al(ıyorum|dım)|işleme al(ıyorum|dım|ındı)|itiraz(ınız)? (açıldı|açıyorum|başlattım)|iade (ettim|ediyorum|edildi)|(ücreti|ücretinizi) (iptal ettim|sildim|iade ettim)|has been (blocked|frozen|locked|cancell?ed|opened|refunded|waived)|is now (blocked|frozen|locked)|i('ve| have) (blocked|frozen|locked|opened|refunded|waived|secured)|i'?m (blocking|freezing|locking|securing|refunding|waiving) (it|your|the)|(blocking|freezing|locking|securing) (it|that|this|your|the) ?(card|cards)? (right )?now)/i;
 
 /** "Transferring you" claims. */
 const CLAIMS_TRANSFER =

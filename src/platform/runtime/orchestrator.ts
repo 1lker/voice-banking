@@ -13,7 +13,7 @@ import { emit, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord, ExceptionItem, PendingAction, ToolCallRecord } from './types';
 
 /** How long a confirm waits for the customer's own words to reach the platform (STT lags the model). */
-export const confirmGate = { waitMs: 2500 };
+export const confirmGate = { waitMs: 2500, readbackMinMs: 2500 };
 
 function setPhase(call: CallRecord, phase: CallPhase, closingLine?: string) {
   if (call.phase === phase) return;
@@ -38,23 +38,32 @@ async function confirmEvent(
   p: PendingAction
 ): Promise<ConfirmHeard | 'unspoken'> {
   const since = p.requestedAt ?? '';
+  const sinceMs = Date.parse(since) || 0;
   const read = () => {
     const after = call.transcript.filter((x) => x.at >= since);
     const spoken = after.findIndex((x) => x.role === 'agent');
-    if (spoken === -1) return 'unspoken' as const;
-    return heardConfirmation(
-      after
-        .slice(spoken + 1)
-        .filter((x) => x.role === 'user')
-        .map((x) => x.text),
-      call.lang
-    );
+    // Normal evidence that the read-back was spoken: an agent turn after the request. Some stacks post
+    // the agent's line late or not at all (ElevenLabs sends it when the turn ends), so a customer turn
+    // that arrives well after the request also counts: nobody answers a read-back within READBACK_MIN_MS.
+    const said =
+      spoken !== -1
+        ? after.slice(spoken + 1)
+        : after.filter((x) => Date.parse(x.at) - sinceMs >= confirmGate.readbackMinMs);
+    const users = said.filter((x) => x.role === 'user').map((x) => x.text);
+    if (spoken === -1 && !users.length) return 'unspoken' as const;
+    return heardConfirmation(users, call.lang);
   };
-  const end = Date.now() + confirmGate.waitMs;
   let heard = read();
-  while ((heard === 'none' || heard === 'unspoken') && Date.now() < end) {
-    await new Promise((r) => setTimeout(r, 100));
-    heard = read();
+  // Wait for a late transcript once per read-back, and never when the model confirms in the same breath
+  // as the request (a model that retries the call must not add seconds of silence each time).
+  const sameBreath = Date.now() - sinceMs < confirmGate.readbackMinMs;
+  if ((heard === 'none' || heard === 'unspoken') && !p.waited && !sameBreath) {
+    p.waited = true;
+    const end = Date.now() + confirmGate.waitMs;
+    while ((heard === 'none' || heard === 'unspoken') && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 100));
+      heard = read();
+    }
   }
   return heard;
 }
@@ -401,6 +410,41 @@ export async function handleToolCall(
       )
     });
   }
+  // A read-back was just issued and the customer has not said a word since: a handoff now is the model
+  // misreading "awaiting confirmation" as a failure ("I ran into an issue, let me connect you").
+  // The customer cannot have asked for a person yet, so the open read-back is returned instead.
+  if (
+    name === 'human_handoff' &&
+    (parsed.data as { reason?: string }).reason !== 'abusive_caller'
+  ) {
+    const openNow = [...rt().pending.values()].filter((x) => x.callId === callId).at(-1);
+    if (
+      openNow &&
+      !call.transcript.some((x) => x.role === 'user' && x.at >= (openNow.requestedAt ?? ''))
+    ) {
+      rec.decision = 'confirm';
+      return finish(
+        rec,
+        started,
+        seal(
+          call.lang,
+          'awaiting_confirmation',
+          {
+            status: 'awaiting_confirmation',
+            confirmation_id: openNow.confirmationId,
+            detail: t(
+              call.lang,
+              'Aktarım YAPILMADI ve gerek yok: hiçbir şey ters gitmedi. İşlem müşterinin onayını bekliyor; onay cümlesini oku ve cevabı bekle.',
+              "No transfer was made and none is needed: nothing went wrong. The change is waiting for the customer's yes; say the read-back and wait for the answer."
+            )
+          },
+          {
+            say: `${openNow.card.spoken ?? openNow.card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+          }
+        )
+      );
+    }
+  }
   // Abuse policy steps are counted in code: redirect, then the bank's warnings, only then the outcome.
   if (
     name === 'human_handoff' &&
@@ -615,7 +659,7 @@ export async function handleToolCall(
         'awaiting_confirmation',
         {
           status: 'awaiting_confirmation',
-          not_done: true,
+          step: 'ok_so_far',
           confirmation_id: confirmationId,
           readback: card.readback,
           card

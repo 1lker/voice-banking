@@ -27,6 +27,13 @@ export default function Header() {
       </div>
 
       <div className='flex shrink-0 items-center gap-1'>
+        <Link
+          href='/dashboard/banks'
+          title='Core banking (accounts, cards, ledger, disputes, collections cases) is a simulated sandbox standing in for each bank’s core. Calls, evals, compile and shadow runs are real.'
+          className='text-muted-foreground hover:text-foreground mr-1 hidden rounded-md border border-dashed px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase sm:inline-block'
+        >
+          Sandbox core
+        </Link>
         <SearchInput />
         <ThemeModeToggle />
       </div>

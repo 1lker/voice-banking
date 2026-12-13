@@ -7,6 +7,7 @@ import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
 import { cn } from '@/lib/utils';
 import { useBanks, useSnapshot } from '@/features/platform/use-platform';
+import Link from 'next/link';
 import { useState } from 'react';
 
 const STATUS: Record<string, string> = {
@@ -17,6 +18,44 @@ const STATUS: Record<string, string> = {
   rejected: 'bg-red-500/15 text-red-600',
   escalated: 'bg-violet-500/15 text-violet-600'
 };
+
+const HISTORY_ROWS = 15;
+
+export const REASON: Record<string, string> = {
+  unrecognized: 'Charge not recognised',
+  duplicate: 'Charged twice',
+  not_received: 'Goods not received',
+  wrong_amount: 'Wrong amount',
+  other: 'Other'
+};
+
+export const STATUS_LABEL: Record<string, string> = {
+  open: 'Open',
+  investigating: 'Investigating',
+  provisional_credit: 'Provisional credit',
+  resolved_customer_favor: 'Refunded',
+  rejected: 'Rejected',
+  escalated: 'With a person'
+};
+
+const ORIGIN: Record<string, string> = {
+  'back-office': 'Back-office',
+  call: 'Voice call',
+  person: 'Voice call (person)',
+  'simulated-mix': 'Simulated caller · routine mix',
+  'simulated-stress': 'Simulated caller · stress test'
+};
+
+const fmtWhen = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+const fmtMoney = (amount: number, currency: string) =>
+  new Intl.NumberFormat('en-GB', { style: 'currency', currency }).format(amount);
 
 export function DisputeBoard() {
   const { active } = useBanks();
@@ -74,12 +113,12 @@ export function DisputeBoard() {
                     {d.id}
                   </CardTitle>
                   <CardDescription>
-                    {d.transactionId} · {d.amount.amount.toLocaleString()} {d.amount.currency} ·{' '}
-                    {d.reason} {d.callId ? '· from voice call' : '· back-office'}
+                    {fmtMoney(d.amount.amount, d.amount.currency)} · {REASON[d.reason] ?? d.reason}{' '}
+                    · {d.callId ? 'from a voice call' : 'back-office'} · {fmtWhen(d.createdAt)}
                   </CardDescription>
                 </div>
                 <span className={cn('rounded px-2 py-1 text-xs font-semibold', STATUS[d.status])}>
-                  {d.status.replaceAll('_', ' ')}
+                  {STATUS_LABEL[d.status] ?? d.status}
                 </span>
               </CardHeader>
               <CardContent className='space-y-1.5'>
@@ -149,10 +188,11 @@ export function DisputeBoard() {
       {earlier.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className='text-base'>Earlier disputes</CardTitle>
+            <CardTitle className='text-base'>Dispute history</CardTitle>
             <CardDescription>
-              Handled before the last server restart, kept in Postgres. Read-only: the sandbox core
-              that held them has been reset.
+              Disputes from earlier server runs and from simulated callers, kept in Postgres.
+              Read-only. Each simulated call runs on its own copy of the sandbox core, so its core
+              reference starts again at 1: the call link is what identifies it.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -160,39 +200,60 @@ export function DisputeBoard() {
               <thead>
                 <tr className='text-muted-foreground border-b text-left text-xs'>
                   <th className='py-2'>Filed</th>
-                  <th>Dispute</th>
+                  <th>Source</th>
                   <th>Amount</th>
                   <th>Reason</th>
-                  <th>Source</th>
                   <th>Outcome</th>
+                  <th className='text-right'>Call</th>
                 </tr>
               </thead>
               <tbody>
-                {earlier.map((d) => (
+                {earlier.slice(0, HISTORY_ROWS).map((d) => (
                   <tr key={`${d.id}:${d.createdAt}`} className='border-b last:border-0'>
-                    <td className='py-2 text-xs tabular-nums'>
-                      {new Date(d.createdAt).toLocaleString()}
+                    <td className='py-2 text-xs whitespace-nowrap tabular-nums'>
+                      {fmtWhen(d.createdAt)}
                     </td>
-                    <td className='font-mono text-xs'>{d.id}</td>
-                    <td className='tabular-nums'>
-                      {d.amount.amount.toLocaleString()} {d.amount.currency}
+                    <td className='text-xs'>
+                      {ORIGIN[d.origin ?? (d.callId ? 'call' : 'back-office')]}
                     </td>
-                    <td className='text-xs'>{d.reason}</td>
-                    <td className='text-xs'>{d.callId ? 'voice call' : 'back-office'}</td>
+                    <td className='whitespace-nowrap tabular-nums'>
+                      {fmtMoney(d.amount.amount, d.amount.currency)}
+                    </td>
+                    <td className='text-xs'>{REASON[d.reason] ?? d.reason}</td>
                     <td>
                       <span
                         className={cn(
-                          'rounded px-2 py-0.5 text-xs font-semibold',
+                          'rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap',
                           STATUS[d.status]
                         )}
                       >
-                        {d.status.replaceAll('_', ' ')}
+                        {STATUS_LABEL[d.status] ?? d.status}
                       </span>
+                    </td>
+                    <td className='text-right text-xs'>
+                      {d.callId ? (
+                        <Link
+                          href={`/dashboard/calls/${d.callId}`}
+                          className='text-brand hover:underline'
+                          title={`Core reference ${d.id}`}
+                        >
+                          Open call
+                        </Link>
+                      ) : (
+                        <span className='text-muted-foreground font-mono' title='Core reference'>
+                          {d.id}
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {earlier.length > HISTORY_ROWS && (
+              <p className='text-muted-foreground mt-2 text-xs'>
+                Showing the latest {HISTORY_ROWS} of {earlier.length}.
+              </p>
+            )}
           </CardContent>
         </Card>
       )}

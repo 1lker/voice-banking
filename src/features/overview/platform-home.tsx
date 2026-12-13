@@ -143,6 +143,9 @@ export function PlatformHome() {
   // Only calls that happened count. With none yet, show dashes rather than numbers derived from nothing.
   const has = !!m && m.calls > 0;
   const cap = has ? callCaptions(m) : null;
+  const mix = m?.slices?.mix;
+  const stress = m?.slices?.stress;
+  const p100 = (x: number) => `${Math.round(x * 100)}%`;
   return (
     <div className='flex flex-col gap-6'>
       {/* Hero: always dark, monochrome like the Freya mark. Colour is reserved for live state. */}
@@ -190,29 +193,37 @@ export function PlatformHome() {
           <div className='flex flex-col justify-center gap-3'>
             <dl className='grid grid-cols-2 overflow-hidden rounded-lg bg-white/10 ring-1 ring-white/10 [&>div]:bg-zinc-950'>
               {[
-                ...(['mix', 'stress'] as const).map((k) => {
-                  const s = m?.slices?.[k];
-                  return [
-                    k === 'mix' ? 'Human handoff · production mix' : 'Human handoff · stress test',
-                    s?.calls ? `${Math.round(s.handoffRate * 100)}%` : '–',
-                    s?.calls
-                      ? `${Math.round(s.resolutionRate * 100)}% resolved alone · ${s.calls} calls`
-                      : m
-                        ? 'No completed calls yet'
-                        : ''
-                  ];
-                }),
+                [
+                  'Human handoff · requests it covers',
+                  mix?.covered.calls ? p100(mix.covered.handoffRate) : '–',
+                  mix?.covered.calls
+                    ? `${p100(mix.covered.resolutionRate)} resolved by the agent · ${mix.covered.calls} calls`
+                    : m
+                      ? 'No production-mix calls yet'
+                      : ''
+                ],
+                [
+                  'Human handoff · not covered yet',
+                  mix?.outOfScope.calls ? p100(mix.outOfScope.handoffRate) : '–',
+                  mix?.outOfScope.calls
+                    ? `${mix.outOfScope.calls} calls, ${p100(mix.outOfScope.calls / mix.calls)} of the mix: no tool yet`
+                    : ''
+                ],
+                [
+                  'Human handoff · stress test',
+                  stress?.calls ? p100(stress.handoffRate) : '–',
+                  stress?.calls
+                    ? `${p100(stress.resolutionRate)} resolved · ${p100(stress.abandonedRate ?? 0)} caller hung up · ${stress.calls} calls`
+                    : ''
+                ],
                 [
                   'Cost per call',
                   has ? `$${m.avgCostUsd.toFixed(2)}` : '–',
-                  m ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human (assumed)` : ''
-                ],
-                [
-                  'Saving per call',
-                  has ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
                   has && m.humanCostPerCallUsd > 0
-                    ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
-                    : 'Human cost minus AI cost'
+                    ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human (assumed), ${p100(1 - m.avgCostUsd / m.humanCostPerCallUsd)} cheaper`
+                    : m
+                      ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human (assumed)`
+                      : ''
                 ]
               ].map(([k, v, sub], i) => (
                 <div key={k} className={cn('p-5', i % 2 === 0 && 'mr-px', i < 2 && 'mb-px')}>
@@ -220,7 +231,7 @@ export function PlatformHome() {
                     {k}
                   </dt>
                   <dd className='mt-2 text-3xl font-semibold tracking-tight tabular-nums'>{v}</dd>
-                  <dd className='mt-1 h-4 text-xs text-zinc-500'>{sub}</dd>
+                  <dd className='mt-1 min-h-4 text-xs leading-snug text-zinc-500'>{sub}</dd>
                 </div>
               ))}
             </dl>
@@ -228,7 +239,7 @@ export function PlatformHome() {
               {active ? `${active.adapter} · ${active.currency}` : ''}
               {m
                 ? has
-                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Handoff rate is the share of calls that ended with a person; banks watch it most. ${m.openExceptions} open exceptions. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
+                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Handoff = share of calls that ended with a person; banks watch it most. Production mix = simulated callers drawn by a bank's real call-reason volumes; a request is covered when the router matched a live intent the agent has a tool for. ${m.openExceptions} open exceptions. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
                   : ' · No completed calls on this bank yet. Make a call and these KPIs fill in from it.'
                 : ''}
             </div>

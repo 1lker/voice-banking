@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Lang } from '../domain/types';
+import type { BankConfig } from '../config/schema';
 import { buildInstructions, buildTools } from '../agent/build';
 import { buildCollectionsInstructions } from '../collections/instructions';
 import { attachCall, claimJob, finishCollectionsCall } from '../collections/outbound';
@@ -295,12 +296,43 @@ export function summarize(c: CallRecord) {
   return { ...rest, turns: c.transcript.length, tools: c.toolCalls.length };
 }
 
-function slice(cs: CallRecord[]) {
+/**
+ * Was the caller's request something the agent can do itself? Read from the router's own
+ * classification of the call (last routed intent): covered = its capability is an action this
+ * bank has enabled (or an FAQ answer) and the intent is live; out_of_scope = needs a person or is
+ * not live yet; unclassified = the router never matched (silence, abuse, hang-up before a request).
+ */
+export function callScope(
+  c: CallRecord,
+  bank: BankConfig
+): 'covered' | 'out_of_scope' | 'unclassified' {
+  const r = c.routedIntent;
+  if (!r?.capability) return 'unclassified';
+  if (r.status !== 'live') return 'out_of_scope';
+  if (r.capability === 'faq') return 'covered';
+  if (r.capability === 'human_handoff' || r.capability === 'handoff') return 'out_of_scope';
+  return bank.actions[r.capability]?.enabled ? 'covered' : 'out_of_scope';
+}
+
+function rates(cs: CallRecord[]) {
   const n = cs.length;
+  const share = (o: CallRecord['outcome']) =>
+    n ? cs.filter((c) => c.outcome === o).length / n : 0;
   return {
     calls: n,
-    resolutionRate: n ? cs.filter((c) => c.outcome === 'resolved').length / n : 0,
-    handoffRate: n ? cs.filter((c) => c.outcome === 'handoff').length / n : 0
+    resolutionRate: share('resolved'),
+    handoffRate: share('handoff'),
+    /** Caller hung up before a resolution or a handoff. */
+    abandonedRate: share('abandoned')
+  };
+}
+
+function slice(cs: CallRecord[], bank: BankConfig) {
+  return {
+    ...rates(cs),
+    covered: rates(cs.filter((c) => callScope(c, bank) === 'covered')),
+    outOfScope: rates(cs.filter((c) => callScope(c, bank) === 'out_of_scope')),
+    unclassified: rates(cs.filter((c) => callScope(c, bank) === 'unclassified'))
   };
 }
 
@@ -333,9 +365,18 @@ export function metrics(bankId: string, stored: CallRecord[] = []) {
     simulatedCalls: calls.filter((c) => c.simulated).length,
     /** The same KPIs per traffic slice, so a stress test never hides real or routine traffic. */
     slices: {
-      people: slice(calls.filter((c) => !c.simulated)),
-      mix: slice(calls.filter((c) => c.simulated && c.simSlice === 'mix')),
-      stress: slice(calls.filter((c) => c.simulated && c.simSlice !== 'mix'))
+      people: slice(
+        calls.filter((c) => !c.simulated),
+        bank
+      ),
+      mix: slice(
+        calls.filter((c) => c.simulated && c.simSlice === 'mix'),
+        bank
+      ),
+      stress: slice(
+        calls.filter((c) => c.simulated && c.simSlice !== 'mix'),
+        bank
+      )
     },
     /** Of `calls`: read back from Postgres (earlier instances), not this process. */
     storedCalls: calls.filter((c) => !seen.has(c.id)).length,

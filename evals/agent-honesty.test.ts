@@ -56,7 +56,8 @@ describe('agent only says what the platform returned', () => {
       const p = buildInstructions(bank, customer, bank.country === 'TR' ? 'tr' : 'en', 'phone');
       expect(p).toContain('Never say a change is happening or done until a tool result says so');
       expect(p).toContain('never work out a weekday');
-      expect(p).toMatch(/blokluyorum|I'm blocking it/);
+      expect(p).toMatch(/blokluyorum|I.m blocking it/);
+      expect(p).toContain('say nothing. Call the tool silently');
     }
   });
 });

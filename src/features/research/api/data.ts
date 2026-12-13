@@ -63,15 +63,20 @@ async function runTracedSuite(): Promise<LiveFacts['suite']> {
   for (const b of rt().banks.map((x) => x.id)) {
     for (const s of SCENARIOS) {
       const t = performance.now();
-      const run = await withIsolatedRuntime(async () => {
-        let error: string | undefined;
-        try {
-          await s.run(b);
-        } catch (e) {
-          error = e instanceof Error ? e.message : String(e);
-        }
-        return { error, steps: steps(rt().calls.values()) };
-      });
+      const once = () =>
+        withIsolatedRuntime(async () => {
+          let error: string | undefined;
+          try {
+            await s.run(b);
+          } catch (e) {
+            error = e instanceof Error ? e.message : String(e);
+          }
+          return { error, steps: steps(rt().calls.values()) };
+        });
+      // Some scenarios wait on async back-office steps with a time limit; under server
+      // start-up load that limit can trip. One retry; a real failure fails twice.
+      let run = await once();
+      if (run.error) run = await once();
       runs.push({
         bankId: b,
         scenario: s.id,

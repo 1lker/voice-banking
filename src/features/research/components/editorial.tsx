@@ -104,28 +104,91 @@ export function Section({
   id,
   n,
   title,
+  kicker,
+  takeaway,
   lede,
   children
 }: {
   id: string;
   n: number;
   title: string;
+  /** The plain-language question this section answers. */
+  kicker?: string;
+  /** The answer in one sentence, for someone who reads nothing else. */
+  takeaway?: ReactNode;
   lede?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} className='scroll-mt-20 space-y-6'>
       <div className='space-y-3'>
-        <div className='text-muted-foreground text-xs font-medium tracking-[0.2em] tabular-nums'>
+        <div className='text-muted-foreground text-xs font-medium tracking-[0.2em] uppercase tabular-nums'>
           {String(n).padStart(2, '0')}
+          {kicker && <span className='tracking-normal normal-case'> · {kicker}</span>}
         </div>
         <h2 className='text-2xl font-semibold tracking-tight md:text-3xl'>{title}</h2>
+        {takeaway && (
+          <p
+            className='max-w-3xl border-l-2 pl-3 text-base leading-relaxed font-medium'
+            style={{ borderColor: 'var(--viz-live)' }}
+          >
+            {takeaway}
+          </p>
+        )}
         {lede && (
-          <div className='text-muted-foreground max-w-3xl text-base leading-relaxed'>{lede}</div>
+          <div className='text-muted-foreground max-w-3xl text-[15px] leading-relaxed'>{lede}</div>
         )}
       </div>
       {children}
     </section>
+  );
+}
+
+/** "In one minute": the page's argument as a few numbered cards, each linking to its section. */
+export function KeyPoints({
+  points
+}: {
+  points: { href: string; title: string; body: ReactNode }[];
+}) {
+  return (
+    <div className='space-y-3'>
+      <div className='text-muted-foreground text-xs font-medium tracking-[0.2em] uppercase'>
+        In one minute
+      </div>
+      <ol className='grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+        {points.map((p, i) => (
+          <li key={p.href}>
+            <a
+              href={p.href}
+              className='bg-card hover:border-foreground/40 block h-full rounded-xl border p-4 transition-colors'
+            >
+              <div className='text-muted-foreground text-[11px] tabular-nums'>{i + 1}</div>
+              <div className='mt-1 text-sm font-semibold leading-snug'>{p.title}</div>
+              <div className='text-muted-foreground mt-1.5 text-xs leading-relaxed'>{p.body}</div>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Secondary detail, closed by default so each figure carries one idea. */
+export function Details({
+  label = 'Show details',
+  children
+}: {
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className='group mt-4 border-t pt-3'>
+      <summary className='text-muted-foreground hover:text-foreground cursor-pointer list-none text-xs select-none'>
+        <span className='mr-1 inline-block transition-transform group-open:rotate-90'>›</span>
+        {label}
+      </summary>
+      <div className='pt-3'>{children}</div>
+    </details>
   );
 }
 

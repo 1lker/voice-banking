@@ -18,7 +18,7 @@ export const PolicyPartSchema = z.object({
   policy: BankConfigSchema.shape.policy,
   fees: BankConfigSchema.shape.fees,
   citations: z.array(
-    z.object({ field: z.string(), value: z.string(), source: z.string(), quote: z.string() })
+    z.object({ field: z.string(), value: z.coerce.string(), source: z.string(), quote: z.string() })
   )
 });
 export type PolicyPart = z.infer<typeof PolicyPartSchema>;

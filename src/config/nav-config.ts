@@ -143,6 +143,13 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        title: 'Voice vs text: context',
+        url: '/dashboard/context',
+        icon: 'chat',
+        shortcut: ['x', 'x'],
+        items: []
+      },
+      {
         title: 'Peak capacity plan',
         url: '/dashboard/capacity',
         icon: 'trendingUp',

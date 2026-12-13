@@ -299,6 +299,20 @@ export const GROUPS: Group[] = [
         use: ['Use it to answer "how do you know it works?"']
       },
       {
+        title: 'Voice vs text: context',
+        url: '/dashboard/context',
+        icon: 'chat',
+        shortcut: 'x x',
+        purpose:
+          'Why a voice agent cannot hold context like a text agent, where the conversation state is kept instead, and ten hard cases with their honest status.',
+        use: [
+          'Use it to answer "how is voice different from text, and how do you hold context?"',
+          'Click through the four steps of the two-cards call, then filter the hard cases by status.'
+        ],
+        watch:
+          'Only the cases marked Built are enforced in code. Say "partly" and "design" as they are written.'
+      },
+      {
         title: 'Peak capacity plan',
         url: '/dashboard/capacity',
         icon: 'trendingUp',

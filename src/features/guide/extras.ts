@@ -381,5 +381,21 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
       }
     ],
     demo: 'How a bank goes from documents to a live agent, and the evidence at each step. The bank’s test team signs off before anything reaches a customer.'
+  },
+  '/dashboard/capacity': {
+    plain: 'How a fixed set of GPUs should carry the busiest minutes without dropping a call.',
+    data: [
+      {
+        what: 'Peak patterns and Turkish call volumes',
+        kind: 'build',
+        from: 'published sources linked under each figure (Technion, Call Centre Helper, Bankrate, TBB)'
+      },
+      {
+        what: 'Calls-in-progress calculator',
+        kind: 'build',
+        from: 'arithmetic on the number you enter; nothing is measured by this system'
+      }
+    ],
+    demo: 'Monday, late morning, the first quarter of the hour. Spend fewer GPU-seconds per call, move what can wait off the peak, and when full simplify the service, never drop the call. The bank signs the thresholds.'
   }
 };

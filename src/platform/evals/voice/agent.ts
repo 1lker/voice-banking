@@ -211,6 +211,7 @@ export async function openAgent(
     let ended = false;
     let elapsed = 0;
     let toolMs = 0;
+    let corrected = false;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const t0 = Date.now();
       const r = await t.respond();
@@ -218,11 +219,20 @@ export async function openAgent(
         firstAudioMs = elapsed + r.firstAudioMs;
       elapsed += Date.now() - t0;
       if (r.audio.length) audio.push(r.audio);
+      let correction: string | undefined;
       if (r.transcript) {
         transcript += (transcript ? ' ' : '') + r.transcript;
-        addTranscript(call.id, 'agent', r.transcript);
+        correction = addTranscript(call.id, 'agent', r.transcript).correction;
       }
-      if (!r.calls.length) break;
+      // Same speech check as live calls: a claim the platform didn't make gets corrected on air.
+      if (!r.calls.length) {
+        if (correction && !corrected) {
+          corrected = true;
+          await t.say(correction);
+          continue;
+        }
+        break;
+      }
       const outs: { id: string; name: string; result: unknown }[] = [];
       for (const fc of r.calls) {
         let result: any;

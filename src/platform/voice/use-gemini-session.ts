@@ -144,9 +144,16 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
     return r.json();
   }, []);
 
+  /** Speech check: when the agent said something the platform didn't do, the server returns a correction note. */
+  const correctRef = useRef<(note: string) => void>(() => {});
   const logTranscript = useCallback(
     (role: 'user' | 'agent' | 'system', text: string) => {
-      if (text.trim()) void post('transcript', { role, text });
+      if (!text.trim()) return;
+      void post('transcript', { role, text })
+        .then((r: { correction?: string } | null) => {
+          if (role === 'agent' && r?.correction) correctRef.current(r.correction);
+        })
+        .catch(() => {});
     },
     [post]
   );
@@ -303,6 +310,11 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
     },
     [send]
   );
+  useEffect(() => {
+    correctRef.current = (note) => {
+      if (!endRequested.current) sendTurn(note);
+    };
+  }, [sendTurn]);
 
   const runFunctionCalls = useCallback(
     async (calls: GeminiFnCall[]) => {

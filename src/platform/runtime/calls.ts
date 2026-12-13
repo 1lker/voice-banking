@@ -10,6 +10,7 @@ import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import type { RouteDecision } from '../catalog/cascade';
 import { getCatalogEntry, routeDecision, routeFast, warmRouter } from '../catalog/loader';
 import { runGuards } from '../guards/run';
+import { checkAgentSpeech } from './speech-check';
 import type { CallRecord, RoutedIntent } from './types';
 
 export async function startCall(opts: {
@@ -184,9 +185,13 @@ export async function ensureCall(callId: string): Promise<CallRecord | undefined
   return call;
 }
 
-export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {
+export function addTranscript(
+  callId: string,
+  role: 'user' | 'agent' | 'system',
+  text: string
+): { correction?: string } {
   const call = rt().calls.get(callId);
-  if (!call || !text.trim()) return;
+  if (!call || !text.trim()) return {};
   if (role === 'user' || role === 'agent') {
     const bank = getBank(call.bankId);
     if (role === 'user') {
@@ -210,6 +215,16 @@ export function addTranscript(callId: string, role: 'user' | 'agent' | 'system',
     layer: role === 'user' ? 'channel' : 'voice',
     data: { item }
   });
+  const correction = role === 'agent' ? checkAgentSpeech(call, text) : undefined;
+  if (correction)
+    emit({
+      bankId: call.bankId,
+      callId,
+      type: 'layer',
+      layer: 'policy',
+      data: { op: 'speech_check', flagged: text.slice(0, 200) }
+    });
+  return { correction };
 }
 
 export function endCall(callId: string) {

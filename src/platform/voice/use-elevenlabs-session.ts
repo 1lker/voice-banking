@@ -64,7 +64,13 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       if (!text.trim() || /^\[call connected\]$/i.test(text.trim())) return;
       const id = `el_${++seq.current}`;
       setTranscript((p) => [...p, { id, role, text, final: true }]);
-      if (role !== 'system') void post('transcript', { role, text });
+      if (role !== 'system')
+        void post('transcript', { role, text })
+          .then((r: { correction?: string } | null) => {
+            if (role === 'agent' && r?.correction && !endRequested.current)
+              conv.current?.sendUserMessage(r.correction);
+          })
+          .catch(() => {});
     },
     [post]
   );

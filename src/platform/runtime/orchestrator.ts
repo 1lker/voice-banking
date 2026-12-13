@@ -359,6 +359,7 @@ export async function resolveConfirmation(
   });
   const result = await action.execute(ctx, p.params, p.facts);
   markIntent(call, action.intent);
+  call.changesConfirmed = (call.changesConfirmed ?? 0) + 1;
   emit({
     bankId: call.bankId,
     callId: call.id,

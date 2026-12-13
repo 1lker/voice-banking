@@ -50,6 +50,8 @@ export async function recording(id: string): Promise<Buffer | null> {
 /* ------------- persistence: results JSON + WAVs in GCS when GCS_BUCKET is set ------------- */
 
 const STATE_OBJECT = 'voice-evals/state.json';
+/** The service account may create but not overwrite objects, so every save is a new object. */
+const STATE_PREFIX = 'voice-evals/state/';
 /** Visible in GET /api/evals/voice so a failed save is not silent. */
 export const persistence: {
   bucket: boolean;
@@ -76,7 +78,18 @@ export function hydrateVoiceResults(): Promise<void> {
     const b = bucket();
     if (!b) return;
     try {
-      const f = (await b).file(STATE_OBJECT);
+      const bk = await b;
+      let f = bk.file(STATE_OBJECT);
+      try {
+        const [files] = await bk.getFiles({ prefix: STATE_PREFIX });
+        const newest = (files as { name: string }[])
+          .map((x) => x.name)
+          .sort()
+          .pop();
+        if (newest) f = bk.file(newest);
+      } catch {
+        /* no list permission: fall back to the single state object */
+      }
       const [exists] = await f.exists();
       if (!exists) return;
       const [data] = await f.download();
@@ -115,11 +128,9 @@ export async function persistVoiceResults(newRecording?: {
       roundtrip: [...s.roundtrip.values()],
       v2v: s.v2v.filter((r) => !r.pinned)
     });
-    await (
-      await b
-    )
-      .file(STATE_OBJECT)
-      .save(body, { contentType: 'application/json', resumable: false });
+    const name = `${STATE_PREFIX}${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+    const bk = await b;
+    await bk.file(name).save(body, { contentType: 'application/json', resumable: false });
     persistence.lastSavedAt = new Date().toISOString();
   } catch (e) {
     persistence.lastError = `persist: ${e instanceof Error ? e.message : JSON.stringify(e)}`;

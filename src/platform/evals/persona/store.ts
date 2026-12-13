@@ -29,6 +29,7 @@ const g = globalThis as unknown as {
   __vbPersona?: Store;
   __vbPersonaBucket?: Promise<any>;
   __vbPersonaHydrated?: Promise<void>;
+  __vbPersonaSyncTimer?: unknown;
 };
 export const personaPersistence: {
   bucket: boolean;
@@ -50,48 +51,109 @@ function bucket(): Promise<any> | null {
   return g.__vbPersonaBucket;
 }
 
+/**
+ * Several instances can be alive at once (a rollout overlaps the old and new revision), and each
+ * keeps its own memory. So every save is a new object named with its instance id, and every sync
+ * merges what other instances saved: runs are unioned by id, and a job another instance was
+ * running or had queued is adopted once that instance has gone quiet (no save for STALE_MS).
+ */
+const INSTANCE = Math.random().toString(36).slice(2, 8);
+const STALE_MS = 4 * 60_000;
+type Saved = {
+  runs?: PersonaRun[];
+  job?: PersonaJob | null;
+  pending?: TaskRef[];
+  queued?: { job: PersonaJob; pending: TaskRef[] }[];
+};
+/** Files already merged (by name). */
+const merged = new Set<string>();
+/** Jobs this instance created, ran, finished or adopted: never adopt them again. */
+const knownJobs = new Set<string>();
+/** Unfinished jobs seen in other instances' saves: jobId -> work + who saved it. */
+const orphans = new Map<string, { job: PersonaJob; pending: TaskRef[]; instance: string }>();
+
+const fileTime = (name: string) => {
+  const m = name
+    .slice(PREFIX.length)
+    .match(/^(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z/);
+  return m ? Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}.${m[5]}Z`) : 0;
+};
+const instanceOf = (name: string) => name.match(/Z-([a-z0-9]+)\.json$/)?.[1] ?? 'legacy';
+
+async function sync(adopt: boolean) {
+  const b = bucket();
+  if (!b) return;
+  const bk = await b;
+  const [files] = await bk.getFiles({ prefix: PREFIX });
+  const newestBy = new Map<string, string>();
+  for (const f of files as { name: string }[]) {
+    const inst = instanceOf(f.name);
+    if (inst === INSTANCE) continue;
+    const cur = newestBy.get(inst);
+    if (!cur || fileTime(f.name) > fileTime(cur)) newestBy.set(inst, f.name);
+  }
+  const s = personaStore();
+  for (const [inst, name] of newestBy) {
+    if (merged.has(name) || Date.now() - fileTime(name) > 6 * 3600_000) continue;
+    const [data] = await bk.file(name).download();
+    const saved = JSON.parse(data.toString()) as Saved;
+    merged.add(name);
+    const have = new Set(s.runs.map((r) => r.id));
+    s.runs.push(...(saved.runs ?? []).filter((r) => !have.has(r.id)));
+    if (s.runs.length > KEEP) {
+      s.runs.sort((a, c) => a.startedAt.localeCompare(c.startedAt));
+      s.runs.splice(0, s.runs.length - KEEP);
+    }
+    personaPersistence.hydrated = `${s.runs.length} runs after merging ${name}`;
+    // This instance's latest view of the other one's unfinished work replaces the older view.
+    for (const [id, o] of orphans) if (o.instance === inst) orphans.delete(id);
+    const unfinished = [
+      ...(saved.job?.status === 'running' && saved.pending?.length
+        ? [{ job: saved.job, pending: saved.pending }]
+        : []),
+      ...(saved.queued ?? [])
+    ];
+    for (const q of unfinished)
+      if (q.pending.length && !knownJobs.has(q.job.id))
+        orphans.set(q.job.id, { ...q, instance: inst });
+  }
+  if (!adopt) return;
+  for (const [id, o] of orphans) {
+    const last = newestBy.get(o.instance);
+    if (last && Date.now() - fileTime(last) < STALE_MS) continue; // still alive: its job
+    orphans.delete(id);
+    if (knownJobs.has(id)) continue;
+    knownJobs.add(id);
+    queue.push({ job: { ...o.job, current: [] }, pending: o.pending });
+    personaPersistence.resumed = `${id}: ${o.pending.length} left (from instance ${o.instance})`;
+  }
+  if (s.job?.status !== 'running') startQueued();
+}
+
+let syncing: Promise<void> | null = null;
+let lastSync = 0;
+/** Merge other instances' saves (throttled). Never throws. */
+export function syncPersonaResults(minGapMs = 20_000): Promise<void> {
+  if (syncing) return syncing;
+  if (Date.now() - lastSync < minGapMs) return Promise.resolve();
+  syncing = sync(true)
+    .catch((e) => {
+      personaPersistence.lastError = `sync: ${e instanceof Error ? e.message : String(e)}`;
+    })
+    .finally(() => {
+      lastSync = Date.now();
+      syncing = null;
+    });
+  return syncing;
+}
+
+/** First load (once per instance), then a background sync so orphaned jobs get adopted. */
 export function hydratePersonaResults(): Promise<void> {
   g.__vbPersonaHydrated ??= (async () => {
-    const b = bucket();
-    if (!b) return;
-    try {
-      const bk = await b;
-      const [files] = await bk.getFiles({ prefix: PREFIX });
-      const newest = (files as { name: string }[])
-        .map((x) => x.name)
-        .sort()
-        .pop();
-      if (!newest) return;
-      const [data] = await bk.file(newest).download();
-      const saved = JSON.parse(data.toString()) as {
-        runs?: PersonaRun[];
-        job?: PersonaJob | null;
-        pending?: TaskRef[];
-        queued?: { job: PersonaJob; pending: TaskRef[] }[];
-      };
-      const s = personaStore();
-      const have = new Set(s.runs.map((r) => r.id));
-      s.runs.push(...(saved.runs ?? []).filter((r) => !have.has(r.id)));
-      personaPersistence.hydrated = `${saved.runs?.length ?? 0} runs from ${newest}`;
-      // A redeploy killed running (or queued) jobs: pick them up where they stopped
-      // (in-flight runs are redone). If another job already started here, they queue behind it.
-      const interrupted = [
-        ...(saved.job?.status === 'running' && saved.pending?.length
-          ? [{ job: saved.job, pending: saved.pending }]
-          : []),
-        ...(saved.queued ?? [])
-      ].filter((q) => q.pending.length && q.job.id !== s.job?.id);
-      if (interrupted.length) {
-        personaPersistence.resumed = interrupted
-          .map((q) => `${q.job.id}: ${q.pending.length} left`)
-          .join(', ');
-        queue.push(
-          ...interrupted.map((q) => ({ job: { ...q.job, current: [] }, pending: q.pending }))
-        );
-        if (s.job?.status !== 'running') startQueued();
-      }
-    } catch (e) {
-      personaPersistence.lastError = `hydrate: ${e instanceof Error ? e.message : String(e)}`;
+    await syncPersonaResults(0);
+    if (bucket() && !g.__vbPersonaSyncTimer) {
+      g.__vbPersonaSyncTimer = setInterval(() => void syncPersonaResults(), 60_000);
+      (g.__vbPersonaSyncTimer as { unref?: () => void }).unref?.();
     }
   })();
   return g.__vbPersonaHydrated;
@@ -123,8 +185,10 @@ function persist() {
   if (!b) return Promise.resolve();
   saving = saving.then(async () => {
     try {
-      // Never save before the earlier state is loaded, or this save would hide it.
+      // Never save before the earlier state is loaded, and fold in other instances' runs,
+      // so the newest object always holds everything.
       await hydratePersonaResults();
+      await sync(false).catch(() => undefined);
       const st = personaStore();
       const body = JSON.stringify({
         runs: st.runs,
@@ -132,7 +196,7 @@ function persist() {
         pending: [...pending.values()],
         queued: queue
       });
-      const name = `${PREFIX}${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+      const name = `${PREFIX}${new Date().toISOString().replace(/[:.]/g, '-')}-${INSTANCE}.json`;
       await (await b).file(name).save(body, { contentType: 'application/json', resumable: false });
       personaPersistence.lastSavedAt = new Date().toISOString();
     } catch (e) {
@@ -182,6 +246,7 @@ export function setPersonaPause(fn: (() => boolean) | null) {
 
 function runJob(job: PersonaJob, tasks: TaskRef[]) {
   const s = personaStore();
+  knownJobs.add(job.id);
   s.job = job;
   pending.clear();
   for (const t of tasks) pending.set(labelOf(t), t);
@@ -272,6 +337,7 @@ export function startPersonaJob(o: {
   };
   if (busy) {
     job.status = 'queued';
+    knownJobs.add(job.id);
     queue.push({ job, pending: tasks });
     void persist();
     return job;

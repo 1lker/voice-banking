@@ -38,7 +38,8 @@ export class RealtimeSession {
   readonly ready: Promise<void>;
 
   constructor(model = REALTIME_MODEL()) {
-    const key = process.env.OPENAI_API_KEY;
+    // Eval-only client: the test key when mounted (see evalOpenAIKey).
+    const key = process.env.OPENAI_API_KEY_TEST || process.env.OPENAI_API_KEY;
     if (!key) throw new Error('OPENAI_API_KEY is not set');
     this.ws = new WebSocket(`${URL_BASE}?model=${model}`, {
       headers: { Authorization: `Bearer ${key}` }

@@ -4,12 +4,18 @@ import { b64ToPcm, monoWav } from './audio';
 /** The independent "ear" and "mouth" used by the voice eval layers, plus the LLM judge. */
 
 const key = () => {
-  const k = process.env.OPENAI_API_KEY;
+  const k = evalOpenAIKey();
   if (!k) throw new Error('OPENAI_API_KEY is not set');
   return k;
 };
 
-export const voiceEvalsAvailable = () => !!process.env.OPENAI_API_KEY;
+/**
+ * Eval traffic (simulated callers, the agent under test, TTS/STT, judge, persona and background
+ * runs) goes on the separate test key when it is mounted, so test volume never eats the rate limit
+ * of live demo calls, which keep OPENAI_API_KEY.
+ */
+export const evalOpenAIKey = () => process.env.OPENAI_API_KEY_TEST || process.env.OPENAI_API_KEY;
+export const voiceEvalsAvailable = () => !!evalOpenAIKey();
 
 /** Speech-to-text with a model different from the agent's own transcriber (a stand-in for the human ear). */
 export async function transcribe(pcm: Int16Array, lang: 'tr' | 'en', model?: string) {

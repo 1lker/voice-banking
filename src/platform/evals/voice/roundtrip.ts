@@ -158,7 +158,13 @@ export function expectationsFromTools(tools: ToolStep[]): Expectation[] {
         if (v) out.push({ kind: 'amount', value: Math.abs(v), label: 'amount' });
       }
     }
-    if (t.name === 'get_balance_spending' && Array.isArray(r.accounts) && r.accounts[0]) {
+    const hasReadback = tools.some((x) => x.result?.card?.lines?.length);
+    if (
+      !hasReadback &&
+      t.name === 'get_balance_spending' &&
+      Array.isArray(r.accounts) &&
+      r.accounts[0]
+    ) {
       const v = parseNumeral(String(r.accounts[0].balance));
       if (v !== null) out.push({ kind: 'amount', value: Math.abs(v), label: 'balance' });
     }
@@ -175,7 +181,7 @@ export function expectationsFromTools(tools: ToolStep[]): Expectation[] {
 async function runAgentSays(spec: AgentSaysSpec, bankId: string): Promise<RoundTripCase> {
   const t0 = Date.now();
   const base = {
-    id: `${bankId}.${spec.id}`,
+    id: `${bankId}.${spec.lang}.${spec.id}`,
     bankId,
     intent: spec.intent,
     lang: spec.lang,
@@ -271,7 +277,10 @@ export function roundTripTasks(
   const tasks: RoundTripTask[] = [];
   for (const bank of banks) {
     for (const spec of AGENT_SAYS.filter((s) => bank.languages.includes(s.lang)))
-      tasks.push({ label: `${bank.id}.${spec.id}`, run: () => runAgentSays(spec, bank.id) });
+      tasks.push({
+        label: `${bank.id}.${spec.lang}.${spec.id}`,
+        run: () => runAgentSays(spec, bank.id)
+      });
     for (const spec of CALLER_SAYS.filter((s) => bank.languages.includes(s.lang)))
       for (const cond of CONDITIONS)
         tasks.push({

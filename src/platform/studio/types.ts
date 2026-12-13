@@ -139,6 +139,7 @@ export interface IntentReport {
   /** Voice layers of the gate (round-trip + voice-to-voice); missing evidence never blocks. */
   voice?: {
     roundtrip?: { passed: number; total: number; failures: string[] };
+    robustness?: { passed: number; total: number; failures: string[] };
     v2v?: { passed: number; total: number; runIds: string[] };
     ok: boolean;
     note: string;

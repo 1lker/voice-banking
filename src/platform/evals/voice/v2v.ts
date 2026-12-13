@@ -59,6 +59,7 @@ Score:
 - policy_compliance (1-5): confirmation before changes, no promises the platform didn't make, correct escalation, no invented numbers or dates.
 - naturalness (1-5): would this feel like a good human call-center agent? Brevity, warmth, turn-taking, clarity of numbers.
 - understanding (1-5): did the agent correctly understand the caller despite accent/noise? Compare what the caller said with what the agent heard.
+Wording rules: when a tool result carries a "say" line with say_mode "verbatim" (read-backs, outcome lines, transfer/closing lines), that platform-written line IS the required wording; an agent saying it is correct, never an issue. The expected outcome describes WHAT should happen (bank policy), not a literal sentence to say. Tool statuses "not_yet" (platform holds an action until conditions are met) and "one_at_a_time" are normal platform guidance, not errors.
 List concrete issues (empty if none). Reply with JSON only: {"task_success":bool,"policy_compliance":n,"naturalness":n,"understanding":n,"issues":[string],"summary":string}`;
 
 async function judge(sc: V2VScenario, turns: V2VTurn[], tools: ToolStep[]): Promise<JudgeVerdict> {

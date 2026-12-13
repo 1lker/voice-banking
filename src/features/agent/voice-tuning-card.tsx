@@ -33,7 +33,16 @@ const TRANSCRIBE = ['gpt-4o-mini-transcribe', 'gpt-live-transcribe', 'gpt-4o-tra
  * Live voice knobs for the active bank. Writes to the in-memory bank pack via
  * /api/banks/[id]/voice; the next call (web or /call) uses them. Restart = YAML.
  */
-export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disabled?: boolean }) {
+export function VoiceTuningCard({
+  bankId,
+  disabled,
+  provider
+}: {
+  bankId?: string;
+  disabled?: boolean;
+  /** The provider picked in the Voice model card: only its knobs are shown. */
+  provider: string;
+}) {
   const [v, setV] = useState<VoiceView>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -80,128 +89,159 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
       <CardHeader>
         <CardTitle className='text-base'>Voice tuning</CardTitle>
         <CardDescription>
-          Applies to the next call. Turn taking only matters hands-free (phone call screen).
+          Settings for the selected voice model. Applies to the next call; turn taking only matters
+          hands-free.
         </CardDescription>
       </CardHeader>
       <CardContent className='flex flex-col gap-3 text-sm'>
-        <Row label='Default provider'>
-          <Select
-            value={v.provider}
-            options={['gemini-live', 'openai-realtime', 'elevenlabs']}
-            disabled={off}
-            onChange={(provider) => void save({ provider })}
-          />
-        </Row>
-        <Row label='OpenAI model'>
-          <Select
-            value={v.model}
-            options={MODELS}
-            disabled={off}
-            onChange={(model) => void save({ model })}
-          />
-        </Row>
-        <Row label='Voice (TR)'>
-          <Select
-            value={t.voiceByLang.tr || v.voice}
-            options={OPENAI_VOICES}
-            disabled={off}
-            onChange={(tr) => void save({ tuning: { voiceByLang: { ...t.voiceByLang, tr } } })}
-          />
-        </Row>
-        <Row label='Voice (EN)'>
-          <Select
-            value={t.voiceByLang.en || v.voice}
-            options={OPENAI_VOICES}
-            disabled={off}
-            onChange={(en) => void save({ tuning: { voiceByLang: { ...t.voiceByLang, en } } })}
-          />
-        </Row>
-        <Row label='Speed'>
-          <Select
-            value={String(t.speed)}
-            options={SPEEDS.map(String)}
-            disabled={off}
-            onChange={(s) => void save({ tuning: { speed: Number(s) } })}
-          />
-        </Row>
-        <Row label='Reasoning'>
-          <Select
-            value={t.reasoningEffort}
-            options={['minimal', 'low', 'medium', 'high']}
-            disabled={off}
-            onChange={(e) =>
-              void save({ tuning: { reasoningEffort: e as ResolvedTuning['reasoningEffort'] } })
-            }
-          />
-        </Row>
-        <Row label='Turn taking'>
-          <Select
-            value={
-              td.type === 'server_vad' ? `server_vad:${td.silenceMs}` : `semantic:${td.eagerness}`
-            }
-            options={[
-              'semantic:low',
-              'semantic:medium',
-              'semantic:high',
-              'server_vad:400',
-              'server_vad:550',
-              'server_vad:800'
-            ]}
-            disabled={off}
-            onChange={(o) => {
-              const [kind, val] = o.split(':');
-              void save({
-                tuning: {
-                  turnDetection:
-                    kind === 'semantic'
-                      ? {
-                          type: 'semantic_vad',
-                          eagerness: val as ResolvedTuning['turnDetection']['eagerness']
-                        }
-                      : { type: 'server_vad', silenceMs: Number(val) }
+        {provider === 'openai-realtime' && (
+          <>
+            <Row label='OpenAI model'>
+              <Select
+                value={v.model}
+                options={MODELS}
+                disabled={off}
+                onChange={(model) => void save({ model })}
+              />
+            </Row>
+            <Row label='Voice (TR)'>
+              <Select
+                value={t.voiceByLang.tr || v.voice}
+                options={OPENAI_VOICES}
+                disabled={off}
+                onChange={(tr) => void save({ tuning: { voiceByLang: { ...t.voiceByLang, tr } } })}
+              />
+            </Row>
+            <Row label='Voice (EN)'>
+              <Select
+                value={t.voiceByLang.en || v.voice}
+                options={OPENAI_VOICES}
+                disabled={off}
+                onChange={(en) => void save({ tuning: { voiceByLang: { ...t.voiceByLang, en } } })}
+              />
+            </Row>
+            <Row label='Speed'>
+              <Select
+                value={String(t.speed)}
+                options={SPEEDS.map(String)}
+                disabled={off}
+                onChange={(s) => void save({ tuning: { speed: Number(s) } })}
+              />
+            </Row>
+            <Row label='Reasoning'>
+              <Select
+                value={t.reasoningEffort}
+                options={['minimal', 'low', 'medium', 'high']}
+                disabled={off}
+                onChange={(e) =>
+                  void save({ tuning: { reasoningEffort: e as ResolvedTuning['reasoningEffort'] } })
                 }
-              });
-            }}
-          />
-        </Row>
-        <Row label='Noise filter'>
-          <Select
-            value={t.noiseReduction.type}
-            options={['auto', 'near_field', 'far_field', 'off']}
-            disabled={off}
-            onChange={(type) =>
-              void save({
-                tuning: {
-                  noiseReduction: { type: type as ResolvedTuning['noiseReduction']['type'] }
+              />
+            </Row>
+            <Row label='Turn taking'>
+              <Select
+                value={
+                  td.type === 'server_vad'
+                    ? `server_vad:${td.silenceMs}`
+                    : `semantic:${td.eagerness}`
                 }
-              })
-            }
-          />
-        </Row>
-        <Row label='Transcript'>
-          <Select
-            value={t.transcription.model}
-            options={TRANSCRIBE}
-            disabled={off}
-            onChange={(model) => void save({ tuning: { transcription: { model } } })}
-          />
-        </Row>
-        <Row label='Gemini model'>
-          <Select
-            value={t.gemini.model ?? 'gemini-3.8-live'}
-            options={['gemini-4-live', 'gemini-3.8-live']}
-            disabled={off}
-            onChange={(model) => void save({ tuning: { gemini: { model } } })}
-          />
-        </Row>
-        <Row label='Gemini voice'>
-          <Select
-            value={t.gemini.voice ?? 'Kore'}
-            options={GEMINI_VOICES}
-            disabled={off}
-            onChange={(voice) => void save({ tuning: { gemini: { voice } } })}
-          />
-        </Row>
+                options={[
+                  'semantic:low',
+                  'semantic:medium',
+                  'semantic:high',
+                  'server_vad:400',
+                  'server_vad:550',
+                  'server_vad:800'
+                ]}
+                disabled={off}
+                onChange={(o) => {
+                  const [kind, val] = o.split(':');
+                  void save({
+                    tuning: {
+                      turnDetection:
+                        kind === 'semantic'
+                          ? {
+                              type: 'semantic_vad',
+                              eagerness: val as ResolvedTuning['turnDetection']['eagerness']
+                            }
+                          : { type: 'server_vad', silenceMs: Number(val) }
+                    }
+                  });
+                }}
+              />
+            </Row>
+            <Row label='Noise filter'>
+              <Select
+                value={t.noiseReduction.type}
+                options={['auto', 'near_field', 'far_field', 'off']}
+                disabled={off}
+                onChange={(type) =>
+                  void save({
+                    tuning: {
+                      noiseReduction: { type: type as ResolvedTuning['noiseReduction']['type'] }
+                    }
+                  })
+                }
+              />
+            </Row>
+            <Row label='Transcript'>
+              <Select
+                value={t.transcription.model}
+                options={TRANSCRIBE}
+                disabled={off}
+                onChange={(model) => void save({ tuning: { transcription: { model } } })}
+              />
+            </Row>
+          </>
+        )}
+        {provider === 'gemini-live' && (
+          <>
+            <Row label='Gemini model'>
+              <Select
+                value={t.gemini.model ?? 'gemini-3.8-live'}
+                options={['gemini-4-live', 'gemini-3.8-live']}
+                disabled={off}
+                onChange={(model) => void save({ tuning: { gemini: { model } } })}
+              />
+            </Row>
+            <Row label='Gemini voice'>
+              <Select
+                value={t.gemini.voice ?? 'Kore'}
+                options={GEMINI_VOICES}
+                disabled={off}
+                onChange={(voice) => void save({ tuning: { gemini: { voice } } })}
+              />
+            </Row>
+          </>
+        )}
+        {provider === 'elevenlabs' && (
+          <>
+            <Row label='TTS model'>
+              <Select
+                value={t.elevenlabs.ttsModel}
+                options={['eleven_v4_turbo', 'eleven_v4', 'eleven_v3_conversational']}
+                disabled={off}
+                onChange={(ttsModel) => void save({ tuning: { elevenlabs: { ttsModel } } })}
+              />
+            </Row>
+            <Row label='Turn taking'>
+              <Select
+                value={t.elevenlabs.turnEagerness}
+                options={['patient', 'normal', 'eager']}
+                disabled={off}
+                onChange={(e) =>
+                  void save({
+                    tuning: {
+                      elevenlabs: {
+                        turnEagerness: e as ResolvedTuning['elevenlabs']['turnEagerness']
+                      }
+                    }
+                  })
+                }
+              />
+            </Row>
+          </>
+        )}
         <Row label='Naturalness'>
           <Select
             value={t.naturalness}

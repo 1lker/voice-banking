@@ -278,3 +278,28 @@ export async function ttsPcm(
   const audio = new Int16Array(even.buffer.slice(even.byteOffset, even.byteOffset + even.length));
   return { audio, firstAudioMs };
 }
+
+/**
+ * The conversation's audio, once ElevenLabs has processed it (a few seconds after
+ * hang-up). Mixed caller + agent, MP3. Null if it never becomes available.
+ */
+export async function conversationAudio(
+  conversationId: string,
+  tries = 12
+): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) return null;
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch(
+      `${API}/v1/convai/conversations/${encodeURIComponent(conversationId)}/audio`,
+      { headers: { 'xi-api-key': key } }
+    ).catch(() => null);
+    if (r?.ok) {
+      const bytes = Buffer.from(await r.arrayBuffer());
+      if (bytes.length)
+        return { bytes, contentType: r.headers.get('content-type') || 'audio/mpeg' };
+    }
+    await new Promise((res) => setTimeout(res, 5000));
+  }
+  return null;
+}

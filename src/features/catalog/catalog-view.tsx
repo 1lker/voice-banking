@@ -9,6 +9,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { useBanks } from '@/features/platform/use-platform';
 import { useCallback, useEffect, useState } from 'react';
+import { IntentSheet } from './intent-sheet';
 
 type Status = 'live' | 'shadow' | 'off';
 type L = { tr?: string; en?: string };
@@ -71,6 +72,7 @@ export function CatalogView() {
   const [page, setPage] = useState(0);
   const [probe, setProbe] = useState('');
   const [hits, setHits] = useState<{ ms: number; hits: Hit[] } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!bankId) return;
@@ -165,10 +167,12 @@ export function CatalogView() {
             <div className='flex flex-col gap-1 text-sm'>
               <span className='text-muted-foreground text-xs'>{hits.ms} ms</span>
               {hits.hits.map((h, i) => (
-                <div
+                <button
+                  type='button'
                   key={h.id}
+                  onClick={() => setOpenId(h.id)}
                   className={cn(
-                    'flex items-center gap-3 rounded-md border px-3 py-2',
+                    'hover:bg-muted/50 flex items-center gap-3 rounded-md border px-3 py-2 text-left',
                     i === 0 && 'border-[#2EC4B6]'
                   )}
                 >
@@ -179,7 +183,7 @@ export function CatalogView() {
                   <span className={cn('rounded px-2 py-0.5 text-xs', STATUS_STYLE[h.status])}>
                     {h.status}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -245,7 +249,11 @@ export function CatalogView() {
             </thead>
             <tbody>
               {data?.rows.map((r) => (
-                <tr key={r.id} className='border-b last:border-0'>
+                <tr
+                  key={r.id}
+                  className='hover:bg-muted/50 cursor-pointer border-b last:border-0'
+                  onClick={() => setOpenId(r.id)}
+                >
                   <td className='py-2'>
                     <div>{lbl(r.label)}</div>
                     <code className='text-muted-foreground text-[10px]'>{r.id}</code>
@@ -280,7 +288,10 @@ export function CatalogView() {
                         <button
                           key={s}
                           type='button'
-                          onClick={() => setIntent(r.id, s)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void setIntent(r.id, s);
+                          }}
                           className={cn(
                             'px-2.5 py-1 text-xs capitalize',
                             r.status === s
@@ -322,6 +333,18 @@ export function CatalogView() {
           )}
         </CardContent>
       </Card>
+      <IntentSheet
+        bankId={bankId}
+        intentId={openId}
+        lang={lang}
+        onClose={() => setOpenId(null)}
+        onTry={(text) => {
+          setOpenId(null);
+          setProbe(text);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onStatus={(id, st) => void setIntent(id, st)}
+      />
     </div>
   );
 }

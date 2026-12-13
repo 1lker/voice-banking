@@ -131,3 +131,17 @@ export function routingAccuracy(catalog: IntentCatalog) {
     perIntent
   };
 }
+
+const accCache = new Map<
+  string,
+  { at: number; catalog: IntentCatalog; v: ReturnType<typeof routingAccuracy> }
+>();
+
+/** routingAccuracy is ~seconds on a 1000-intent catalog; reuse it for a minute per bank and catalog. */
+export function cachedRoutingAccuracy(bankId: string, catalog: IntentCatalog) {
+  const hit = accCache.get(bankId);
+  if (hit && hit.catalog === catalog && Date.now() - hit.at < 60_000) return hit.v;
+  const v = routingAccuracy(catalog);
+  accCache.set(bankId, { at: Date.now(), catalog, v });
+  return v;
+}

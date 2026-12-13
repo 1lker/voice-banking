@@ -35,7 +35,7 @@ const MODULES: {
     items: [
       {
         name: 'Voice agent',
-        what: 'Resolves calls end to end in TR/EN: cards, disputes, balances, transfers, fees, handoff.',
+        what: 'Resolves six call types end to end in TR/EN: cards, disputes, balances, transfers, fees, handoff.',
         status: 'live',
         href: '/dashboard/agent'
       },
@@ -152,8 +152,8 @@ export function PlatformHome() {
             <p className='mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-400'>
               A bank’s raw materials go in: call recordings, procedures, fee schedules, API specs. A
               tested bank pack comes out: persona, policies, intents and a core adapter. It goes
-              live one intent at a time, only after evals and shadow mode pass. Deployments take
-              days, not months, and every bank we add makes the next one faster.
+              live one intent at a time, only after evals and shadow mode pass. The goal is
+              deployments in days, not months, with every bank making the next one faster.
             </p>
             <div className='mt-8 flex flex-wrap gap-3'>
               <Button
@@ -181,7 +181,7 @@ export function PlatformHome() {
                 [
                   'Resolved, no human',
                   m ? `${Math.round(m.resolutionRate * 100)}%` : '–',
-                  m ? `${m.calls} calls` : ''
+                  m ? `${m.calls} calls, ${m.seededCalls ?? 0} seeded demo` : ''
                 ],
                 [
                   'Cost per call',
@@ -208,6 +208,9 @@ export function PlatformHome() {
             </dl>
             <div className='font-mono text-[11px] text-zinc-500'>
               {active ? `${active.adapter} · ${active.currency}` : ''}
+              {m
+                ? ` · KPIs include ${m.seededCalls ?? 0} seeded demo calls; ${m.realCalls ?? 0} real calls on this instance. Costs are estimates from bank-pack rates.`
+                : ''}
             </div>
           </div>
         </div>

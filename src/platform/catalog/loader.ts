@@ -3,13 +3,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { rt } from '../runtime/state';
+import {
+  decideFast,
+  routeCascade,
+  type CascadeDeps,
+  type RouteDecision,
+  type StageName
+} from './cascade';
+import { makeJudge } from './judge';
+import { routerLlmAvailable, routerModelState } from './llm';
 import { buildIndex, query, type RouterIndex } from './router';
+import { embedQuery, ensureSemantic, semanticSearch, type SemanticHolder } from './semantic';
 import { allIntents, IntentCatalogSchema, type Intent, type IntentCatalog } from './schema';
 import { seedCatalog } from './seed';
 
 const BANKS_DIR = process.env.BANKS_DIR ?? path.join(process.cwd(), 'banks');
 
-interface Entry {
+interface Entry extends SemanticHolder {
   catalog: IntentCatalog;
   index: RouterIndex;
   byId: Map<string, Intent & { domain: string }>;
@@ -94,4 +104,67 @@ export function routeUtterance(target: string | IntentCatalog, text: string, k =
   const hits = query(e.index, text, k);
   const ms = +(performance.now() - t0).toFixed(2);
   return { ms, hits: hits.map((h) => ({ ...h, intent: e.byId.get(h.intentId)! })) };
+}
+
+const EMBED_TIMEOUT_MS = Number(process.env.ROUTER_EMBED_TIMEOUT_MS ?? 1500);
+const JUDGE_TIMEOUT_MS = Number(process.env.ROUTER_JUDGE_TIMEOUT_MS ?? 4000);
+
+function cascadeDeps(e: Entry, opts?: { maxStage?: StageName; wait?: boolean }): CascadeDeps {
+  const llm = routerLlmAvailable();
+  const intents = [...e.byId.values()];
+  return {
+    index: e.index,
+    byId: e.byId,
+    maxStage: opts?.maxStage,
+    semantic: llm
+      ? {
+          async search(text) {
+            // In a call the router never waits for the one-off index build; the eval and the UI do.
+            const building = ensureSemantic(e, intents);
+            const sem = e.semantic ?? (opts?.wait ? await building : null);
+            if (!sem) return null;
+            return semanticSearch(sem, await embedQuery(text, EMBED_TIMEOUT_MS), 8);
+          },
+          note: () =>
+            e.semanticError
+              ? `Embedding index failed: ${e.semanticError}`
+              : 'Embedding index is still being built (first minute after start).'
+        }
+      : undefined,
+    judge: llm ? makeJudge(e.byId, JUDGE_TIMEOUT_MS) : undefined
+  };
+}
+
+const entryOf = (target: string | IntentCatalog) =>
+  typeof target === 'string' ? getCatalogEntry(target) : build(target);
+
+/** Gate + lexical only, synchronous: the part of the cascade that never leaves the process. */
+export function routeFast(target: string | IntentCatalog, text: string): RouteDecision {
+  return decideFast({ index: entryOf(target).index, byId: entryOf(target).byId }, text);
+}
+
+/** The full cascade: gate, lexical, semantic, small LLM, or abstain. */
+export function routeDecision(
+  target: string | IntentCatalog,
+  text: string,
+  opts?: { maxStage?: StageName; wait?: boolean }
+): Promise<RouteDecision> {
+  return routeCascade(cascadeDeps(entryOf(target), opts), text);
+}
+
+/** Start building the embedding index in the background (called when a call starts). */
+export function warmRouter(bankId: string) {
+  const e = getCatalogEntry(bankId);
+  if (routerLlmAvailable()) void ensureSemantic(e, [...e.byId.values()]);
+}
+
+export function routerStatus(bankId: string) {
+  const e = getCatalogEntry(bankId);
+  return {
+    ...routerModelState(),
+    intents: e.byId.size,
+    semanticReady: !!e.semantic,
+    semanticVectors: e.semantic?.rows.length ?? 0,
+    semanticError: e.semanticError ?? null
+  };
 }

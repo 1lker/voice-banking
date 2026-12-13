@@ -22,6 +22,7 @@ import { CompilePanel } from './compile-panel';
 import { CatalogEvalCard } from './catalog-panel';
 import { EvalPanel } from './eval-panel';
 import { MaterialsPanel } from './materials-panel';
+import { ReceiptPanel } from './receipt-panel';
 import { DeployBanner, RolloutPanel } from './rollout-panel';
 import {
   useCompile,
@@ -36,7 +37,11 @@ const STEPS = [
   { id: 'studio-materials', title: 'Materials', sub: 'What the bank sent' },
   { id: 'studio-compile', title: 'Compile', sub: 'Bank pack + adapter' },
   { id: 'studio-evaluate', title: 'Evaluate', sub: 'Evals + shadow mode' },
-  { id: 'studio-deploy', title: 'Deploy & roll out', sub: 'Live, intent by intent' }
+  {
+    id: 'studio-deploy',
+    title: 'Deploy & roll out',
+    sub: 'Live, intent by intent'
+  }
 ] as const;
 
 function scrollTo(id: string) {
@@ -202,7 +207,9 @@ export function StudioView() {
                 run={run}
                 evaluating={evaluate.isPending}
                 onEvaluate={() =>
-                  evaluate.mutate(undefined, { onSuccess: () => scrollTo('studio-evaluate') })
+                  evaluate.mutate(undefined, {
+                    onSuccess: () => scrollTo('studio-evaluate')
+                  })
                 }
               />
             ) : (
@@ -221,7 +228,9 @@ export function StudioView() {
                 deployed={state.deployed}
                 deploying={deploy.isPending}
                 onDeploy={() =>
-                  deploy.mutate(undefined, { onSuccess: () => scrollTo('studio-deploy') })
+                  deploy.mutate(undefined, {
+                    onSuccess: () => scrollTo('studio-deploy')
+                  })
                 }
               />
             ) : evaluate.isPending ? (
@@ -253,6 +262,9 @@ export function StudioView() {
               <>
                 <DeployBanner callLink={state.callLink} />
                 <RolloutPanel state={state} />
+                {state.receipt && (
+                  <ReceiptPanel receipt={state.receipt} bankName={state.pack.config.name} />
+                )}
               </>
             ) : (
               <LockedHint
@@ -295,7 +307,9 @@ export function ResetDemoButton() {
             variant='destructive'
             onClick={() => {
               setOpen(false);
-              reset.mutate(undefined, { onSuccess: () => scrollTo('studio-materials') });
+              reset.mutate(undefined, {
+                onSuccess: () => scrollTo('studio-materials')
+              });
             }}
           >
             Reset

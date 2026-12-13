@@ -36,9 +36,13 @@ export interface RoutedIntent {
   label: string;
   capability: string;
   status: 'live' | 'shadow' | 'off';
+  /** Calibrated confidence of the deciding stage (0..1). */
   score: number;
   ms: number;
   text: string;
+  /** Which stage of the router cascade decided. */
+  stage?: 'gate' | 'lexical' | 'semantic' | 'llm';
+  reason?: string;
 }
 
 export interface CallRecord {
@@ -63,6 +67,8 @@ export interface CallRecord {
   flags?: string[];
   costUsd: number;
   seeded?: boolean;
+  /** Eval / benchmark call: never persisted, hidden from Call recordings. */
+  synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
   providerCallId?: string;
   /** Recording of the whole call (stereo: left = customer, right = agent). */
@@ -193,6 +199,7 @@ export interface PlatformEvent {
     | 'dispute.step'
     | 'dispute.updated'
     | 'intent.routed'
+    | 'intent.abstained'
     | 'guard.hit'
     | 'outbound.updated'
     | 'collections.disposition';

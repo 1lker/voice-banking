@@ -36,6 +36,9 @@ export function GET(req: Request) {
       live: count((i) => i.status === 'live'),
       shadow: count((i) => i.status === 'shadow'),
       off: count((i) => i.status === 'off'),
+      shipped: count((i) => i.source === 'shipped'),
+      seed: count((i) => i.source === 'seed'),
+      compiled: count((i) => i.source === 'compiled'),
       domains: catalog.domains.length,
       routing: { top1: acc.v.top1, top3: acc.v.top3, avgQueryMs: acc.v.avgQueryMs, n: acc.v.n }
     },

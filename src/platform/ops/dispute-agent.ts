@@ -14,7 +14,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function runDisputeAgent(
   bankId: string,
   disputeId: string,
-  stepDelayMs = Number(process.env.DISPUTE_STEP_MS ?? 900)
+  stepDelayMs = rt().stepDelayMs
 ) {
   const bank = getBank(bankId);
   const adapter = getAdapter(bankId);

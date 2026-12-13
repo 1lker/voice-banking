@@ -7,7 +7,7 @@ import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
 import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
-import { useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
+import { callCaptions, useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -78,7 +78,7 @@ export function OpsConsole() {
           sub={
             m
               ? m.calls
-                ? `${m.calls} calls (${m.realCalls ?? m.calls} by people${m.simulatedCalls ? `, ${m.simulatedCalls} simulated caller` : ''}) · ${pct(m.handoffRate)} handed off`
+                ? `${callCaptions(m).resolved} · ${callCaptions(m).who}`
                 : 'No completed calls yet: place one from Phone call'
               : ''
           }

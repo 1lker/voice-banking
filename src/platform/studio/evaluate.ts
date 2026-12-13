@@ -306,9 +306,9 @@ export async function evaluatePack(
       reason: !suiteOk
         ? `${plural(sc.length - passed, 'suite scenario')} failing`
         : cs.length < SHADOW_GATE.minCalls
-          ? `Only ${plural(cs.length, 'historical call')}; keep in shadow to collect evidence`
+          ? `Only ${plural(cs.length, 'replayed case')}; keep in shadow to collect evidence`
           : !textLive
-            ? `Shadow agreement ${Math.round(policyAgreement * 100)}% is below the ${Math.round(SHADOW_GATE.minPolicyAgreement * 100)}% gate`
+            ? `Replay agreement ${Math.round(policyAgreement * 100)}% is below the ${Math.round(SHADOW_GATE.minPolicyAgreement * 100)}% gate`
             : !vg.ok
               ? `Voice gate failing (${vg.note})`
               : `Suite green, ${Math.round(policyAgreement * 100)}% policy agreement on ${cs.length} calls; ${vg.note}`

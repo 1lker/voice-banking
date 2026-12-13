@@ -148,7 +148,7 @@ export class TrCoreAdapter implements CoreBankingAdapter {
     k.DURUM = STATUS_TO[status];
     return this.card(k);
   }
-  async orderReplacementCard(cardId: string) {
+  async orderReplacementCard(cardId: string, reason?: 'lost' | 'stolen' | 'damaged') {
     const k = this.db.kartlar.find((x) => x.KART_ID === cardId);
     if (!k) throw new Error(`Kart bulunamadı: ${cardId}`);
     const last4 = String(Math.floor(1000 + Math.random() * 9000));
@@ -171,7 +171,7 @@ export class TrCoreAdapter implements CoreBankingAdapter {
       KART_ID: kartId,
       KART_SON4: last4,
       URUN: k.TIP === 'KREDI' ? 'Worldcard' : 'TLcard',
-      NEDEN: 'KAYIP_YENI',
+      NEDEN: reason === 'damaged' ? 'HASAR_YENI' : 'KAYIP_YENI',
       DURUM: 'HAZIRLANIYOR',
       KURYE: 'Yapı Kredi Kurye',
       TAKIP_NO: `YKK${Date.now().toString().slice(-10)}`,

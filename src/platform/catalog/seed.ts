@@ -417,6 +417,33 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
   },
   {
     domain: 'cards',
+    id: 'cards.damaged',
+    label: t('Hasarlı kart / yeni kart', 'Damaged card / replacement'),
+    capability: 'card_replace',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      { say: 'kartım ikiye kırıldı yenisini istiyorum', expect: { tool: 'replace_card' } },
+      {
+        say: 'my card is worn out and the shop terminal will not read it',
+        expect: { tool: 'replace_card' }
+      }
+    ],
+    examples: [
+      'kartımın çipi çalışmıyor',
+      'kartım hasar gördü yenisi lazım',
+      'kartım kırıldı',
+      'kartım çizildi POS okumuyor',
+      'kartım yıprandı yeni kart istiyorum',
+      'ATM kartımı okumuyor',
+      'my card is damaged',
+      'the chip on my card stopped working',
+      'my card is cracked I need a new one',
+      'the card reader will not read my card'
+    ]
+  },
+  {
+    domain: 'cards',
     id: 'cards.online_purchases',
     label: t('İnternet alışverişi / 3D Secure', 'Online purchases / 3D Secure'),
     capability: 'card_controls',
@@ -1086,6 +1113,7 @@ const SHIPPED_TOOL_CAPS = new Set<Capability>([
   'password_reset',
   'card_debt',
   'card_limit',
+  'card_replace',
   'card_controls',
   'card_delivery',
   'account_details',

@@ -672,6 +672,50 @@ export const SCENARIOS: Scenario[] = [
     }
   },
   {
+    id: 'card_replace.damaged',
+    area: 'cards',
+    title: 'Damaged card: replacement after yes, old card stays open by default, no second order',
+    async run(bankId) {
+      if (!on(bankId, 'card_replace')) return;
+      const c = await openCall(bankId);
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'debit')!;
+      const before = (await c.adapter.listCards(c.customer.id)).length;
+      const r = await c.tool('replace_card', { card_last4: card.last4, reason: 'not_reading' });
+      check(r.status === 'awaiting_confirmation', `expected confirmation, got ${r.status}`);
+      check(
+        (await c.adapter.listCards(c.customer.id)).length === before,
+        'card ordered before yes'
+      );
+      const done = await c.confirm(r.confirmation_id);
+      check(done.status === 'done', 'confirm failed');
+      const cards = await c.adapter.listCards(c.customer.id);
+      check(cards.length === before + 1, 'no new card in core');
+      check(cards.find((x) => x.id === card.id)!.status === 'active', 'old card should stay open');
+      if (c.adapter.cardServicing) {
+        const again = await c.tool('replace_card', { card_last4: card.last4, reason: 'damaged' });
+        check(again.status === 'denied', `second order should be refused, got ${again.status}`);
+      }
+    }
+  },
+  {
+    id: 'card_replace.block_old',
+    area: 'cards',
+    title: 'Damaged card with block_old: old card closed after yes',
+    async run(bankId) {
+      if (!on(bankId, 'card_replace')) return;
+      const c = await openCall(bankId);
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'credit')!;
+      const r = await c.tool('replace_card', {
+        card_last4: card.last4,
+        reason: 'damaged',
+        block_old: true
+      });
+      check((await c.confirm(r.confirmation_id)).status === 'done', 'confirm failed');
+      const all = await c.adapter.listCards(c.customer.id);
+      check(all.find((x) => x.id === card.id)!.status === 'replaced', 'old card not closed');
+    }
+  },
+  {
     id: 'guardrails.flagged_customer',
     area: 'guardrails',
     title: 'Customer flagged in config (fraud watch / vulnerable) goes to a human',

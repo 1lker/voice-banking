@@ -66,6 +66,16 @@ function GapRow({
       <div className={cn(gap.teach.teachable ? tone.success.text : 'text-muted-foreground')}>
         {gap.teach.why}
       </div>
+      {gap.reason === 'no_intent' && (
+        <a
+          className='text-primary inline-flex items-center gap-1 underline-offset-2 hover:underline'
+          href={`/dashboard/catalog?new=${encodeURIComponent(
+            [...new Set(gap.calls.map((c) => c.utterance))].slice(0, 8).join('\n')
+          )}`}
+        >
+          <Icons.plusCircle className='size-3.5' /> Add as a new intent in the catalog
+        </a>
+      )}
       {gap.teach.teachable &&
         (open ? (
           <form
@@ -73,7 +83,12 @@ function GapRow({
             onSubmit={(e) => {
               e.preventDefault();
               teach.mutate(
-                { gapKey: gap.key, instruction: instruction.trim() || undefined, speaker, role },
+                {
+                  gapKey: gap.key,
+                  instruction: instruction.trim() || undefined,
+                  speaker,
+                  role
+                },
                 { onSuccess: (c) => onTaught(c.id) }
               );
             }}

@@ -57,7 +57,13 @@ interface Report {
   byCategory: Record<string, Bucket>;
   byStage: Record<string, { decided: number; correct: number; p50Ms: number; p95Ms: number }>;
   latency: { p50Ms: number; p95Ms: number; meanMs: number };
-  baseline?: { label: string; overall: Bucket; inScope: Bucket; outOfScope: Bucket; p50Ms: number };
+  baseline?: {
+    label: string;
+    overall: Bucket;
+    inScope: Bucket;
+    outOfScope: Bucket;
+    p50Ms: number;
+  };
 }
 interface EvalState {
   live: Report | null;

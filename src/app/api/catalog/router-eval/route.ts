@@ -51,5 +51,9 @@ export async function POST(req: Request) {
     split
   });
   if (!maxStage && split === 'test') last.set(bankId, report);
-  return Response.json({ ...report, raw: body.raw ? raw : undefined, router: st });
+  return Response.json({
+    ...report,
+    raw: body.raw ? raw : undefined,
+    router: st
+  });
 }

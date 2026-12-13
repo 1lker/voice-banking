@@ -10,6 +10,7 @@ import {
   type RouteDecision,
   type StageName
 } from './cascade';
+import { applyCustomLayer, customRows } from './custom-layer';
 import { makeJudge } from './judge';
 import { routerLlmAvailable, routerModelState } from './llm';
 import { buildIndex, query, type RouterIndex } from './router';
@@ -86,8 +87,40 @@ export function getCatalogEntry(bankId: string): Entry {
     if (y) c = mergeCatalogs(c, y);
     const r = registered.get(bankId);
     if (r) c = mergeCatalogs(c, r);
+    // Last layer: what the bank added, edited, switched or removed on the catalog page.
+    c = applyCustomLayer(c, customRows(bankId));
     e = build(c);
     cache.set(bankId, e);
+  }
+  return e;
+}
+
+/** The catalog without the bank's own page edits (what "restore" goes back to). */
+export function baseCatalog(bankId: string): IntentCatalog {
+  const bank = rt().banks.find((b) => b.id === bankId);
+  let c = seedCatalog({ id: bankId, name: bank?.name ?? bankId });
+  const y = yamlOverlay(bankId);
+  if (y) c = mergeCatalogs(c, y);
+  const r = registered.get(bankId);
+  if (r) c = mergeCatalogs(c, r);
+  return c;
+}
+
+/**
+ * Rebuild a bank's catalog now (after a page edit), off the call path: the
+ * lexical index is ready before this returns, and the previous embedding index
+ * keeps serving until the new one is built, so no utterance waits on an edit.
+ */
+export function rebuildCatalog(bankId: string) {
+  const prev = cache.get(bankId);
+  cache.delete(bankId);
+  const e = getCatalogEntry(bankId);
+  if (prev?.semantic && routerLlmAvailable()) {
+    e.semantic = prev.semantic;
+    const fresh: SemanticHolder = {};
+    void ensureSemantic(fresh, [...e.byId.values()]).then((s) => {
+      if (s && cache.get(bankId) === e) e.semantic = s;
+    });
   }
   return e;
 }
@@ -109,6 +142,7 @@ export function overlayCatalog(bankId: string, over: IntentCatalog) {
   cache.delete(bankId);
 }
 
+/** In-memory dial (Studio deploys set modes with it). The catalog page persists through custom.ts. */
 export function setIntentStatus(bankId: string, intentId: string, status: Intent['status']) {
   const e = getCatalogEntry(bankId);
   const it = e.byId.get(intentId);
@@ -124,7 +158,10 @@ export function routeUtterance(target: string | IntentCatalog, text: string, k =
   const t0 = performance.now();
   const hits = query(e.index, text, k);
   const ms = +(performance.now() - t0).toFixed(2);
-  return { ms, hits: hits.map((h) => ({ ...h, intent: e.byId.get(h.intentId)! })) };
+  return {
+    ms,
+    hits: hits.map((h) => ({ ...h, intent: e.byId.get(h.intentId)! }))
+  };
 }
 
 const EMBED_TIMEOUT_MS = Number(process.env.ROUTER_EMBED_TIMEOUT_MS ?? 1500);
@@ -192,7 +229,9 @@ export function warmRouter(bankId: string) {
   return Promise.resolve(null);
 }
 
-const warm = globalThis as unknown as { __vbRouterKeepWarm?: ReturnType<typeof setInterval> };
+const warm = globalThis as unknown as {
+  __vbRouterKeepWarm?: ReturnType<typeof setInterval>;
+};
 
 /**
  * Boot hook: build (or load) every bank's embedding index, run one utterance
@@ -206,7 +245,9 @@ export async function keepRouterWarm() {
       try {
         await warmRouter(b.id);
         // Unique text each time so the query-vector cache does not short-circuit the network path.
-        await routeDecision(b.id, `isinma ${Date.now() % 100000} kredi notu`, { wait: true });
+        await routeDecision(b.id, `isinma ${Date.now() % 100000} kredi notu`, {
+          wait: true
+        });
       } catch {
         /* next ping retries */
       }

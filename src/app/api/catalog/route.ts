@@ -1,14 +1,18 @@
+import { ACTIONS } from '@/platform/actions/registry';
+import { customState, customSummary, hydrateCustomIntents } from '@/platform/catalog/custom';
 import { getCatalog } from '@/platform/catalog/loader';
 import { cachedRoutingAccuracy } from '@/platform/catalog/router';
-import { allIntents } from '@/platform/catalog/schema';
+import { CAPABILITIES, allIntents } from '@/platform/catalog/schema';
 import { getBank, rt } from '@/platform/runtime/state';
 export const dynamic = 'force-dynamic';
 
 /** GET /api/catalog?bankId&q&domain&status&page&size: the bank's intent catalog, searchable and paged. */
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const u = new URL(req.url);
   const bankId = u.searchParams.get('bankId') || rt().activeBankId;
-  getBank(bankId);
+  const bank = getBank(bankId);
+  // Edits made on another instance (dev and demo share the database) show up here.
+  await hydrateCustomIntents();
   const catalog = getCatalog(bankId);
   const q = (u.searchParams.get('q') ?? '').toLocaleLowerCase('tr-TR').trim();
   const domain = u.searchParams.get('domain') ?? '';
@@ -39,14 +43,27 @@ export function GET(req: Request) {
       shipped: count((i) => i.source === 'shipped'),
       seed: count((i) => i.source === 'seed'),
       compiled: count((i) => i.source === 'compiled'),
+      custom: count((i) => i.source === 'custom'),
       domains: catalog.domains.length,
-      routing: { top1: acc.v.top1, top3: acc.v.top3, avgQueryMs: acc.v.avgQueryMs, n: acc.v.n }
+      routing: {
+        top1: acc.v.top1,
+        top3: acc.v.top3,
+        avgQueryMs: acc.v.avgQueryMs,
+        n: acc.v.n
+      }
     },
     domains: catalog.domains.map((d) => ({
       id: d.id,
       label: d.label,
       n: d.intents.length,
       live: d.intents.filter((i) => i.status === 'live').length
+    })),
+    custom: customSummary(bankId),
+    // What an intent can map to: a platform tool (on or off in this bank's pack), an approved answer, or a person.
+    capabilities: CAPABILITIES.map((c) => ({
+      key: c,
+      tool: ACTIONS[c]?.name ?? null,
+      enabled: ACTIONS[c] ? !!bank.actions[c]?.enabled : true
     })),
     total: rows.length,
     page,
@@ -60,7 +77,10 @@ export function GET(req: Request) {
       risk: i.risk,
       source: i.source,
       examples: i.examples.slice(0, 3),
-      routed: acc.v.perIntent[i.id]?.top1 ?? null
+      routed: acc.v.perIntent[i.id]?.top1 ?? null,
+      custom: ((c) => (c ? { added: c.added, edited: c.edited, approved: !!c.approval } : null))(
+        customState(bankId, i.id)
+      )
     }))
   });
 }

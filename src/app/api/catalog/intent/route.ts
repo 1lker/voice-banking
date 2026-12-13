@@ -1,4 +1,5 @@
 import { ACTIONS } from '@/platform/actions/registry';
+import { customState, hydrateCustomIntents } from '@/platform/catalog/custom';
 import { getCatalog, getCatalogEntry, routeUtterance } from '@/platform/catalog/loader';
 import { buildIndex, query } from '@/platform/catalog/router';
 import { listGuards } from '@/platform/guards/run';
@@ -18,11 +19,12 @@ const POLICY_KEY: Record<
 };
 
 /** GET /api/catalog/intent?bankId&id: everything about one intent, for the detail panel. */
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const u = new URL(req.url);
   const bankId = u.searchParams.get('bankId') || rt().activeBankId;
   const id = u.searchParams.get('id') ?? '';
   const bank = getBank(bankId);
+  await hydrateCustomIntents();
   const entry = getCatalogEntry(bankId);
   const it = entry.byId.get(id);
   if (!it) return Response.json({ error: `unknown intent ${id}` }, { status: 404 });
@@ -84,6 +86,7 @@ export function GET(req: Request) {
       domain: it.domain,
       domainLabel: entry.catalog.domains.find((d) => d.id === it.domain)?.label,
       label: it.label,
+      description: it.description,
       capability: it.capability,
       status: it.status,
       risk: it.risk,
@@ -119,6 +122,7 @@ export function GET(req: Request) {
     },
     guards: listGuards(bankId).filter((g) => g.stage !== 'action.before' || action),
     evals: { examples, heldOut, cases },
-    perBank
+    perBank,
+    custom: customState(bankId, id)
   });
 }

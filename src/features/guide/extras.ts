@@ -22,12 +22,27 @@ export interface PageExtra {
 }
 
 export const SOURCE_KINDS: Record<SourceKind, { label: string; hint: string }> = {
-  live: { label: 'Live', hint: 'computed by the running server on each request' },
-  stored: { label: 'Stored', hint: 'real calls and runs kept in Postgres / Cloud Storage' },
-  sandbox: { label: 'Sandbox core', hint: 'simulated bank backend standing in for the core API' },
+  live: {
+    label: 'Live',
+    hint: 'computed by the running server on each request'
+  },
+  stored: {
+    label: 'Stored',
+    hint: 'real calls and runs kept in Postgres / Cloud Storage'
+  },
+  sandbox: {
+    label: 'Sandbox core',
+    hint: 'simulated bank backend standing in for the core API'
+  },
   model: { label: 'Model', hint: 'produced by a real AI model at run time' },
-  build: { label: 'Build', hint: 'computed from the code when it was deployed' },
-  config: { label: 'Bank pack', hint: 'a value in the bank’s reviewed YAML file' }
+  build: {
+    label: 'Build',
+    hint: 'computed from the code when it was deployed'
+  },
+  config: {
+    label: 'Bank pack',
+    hint: 'a value in the bank’s reviewed YAML file'
+  }
 };
 
 export const PAGE_EXTRAS: Record<string, PageExtra> = {
@@ -44,7 +59,11 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
         kind: 'config',
         from: 'bank pack economics, an assumption, not measured'
       },
-      { what: 'Working / sandbox / vision tags', kind: 'build', from: 'module list in the code' }
+      {
+        what: 'Working / sandbox / vision tags',
+        kind: 'build',
+        from: 'module list in the code'
+      }
     ],
     demo: 'Agents do the work, people handle the exceptions. Every tile here comes from calls that really happened on this bank; the human cost is the bank’s own assumption.'
   },
@@ -83,7 +102,11 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
   '/dashboard/banks': {
     plain: 'The finished settings for each bank, side by side.',
     data: [
-      { what: 'Bank cards and config file', kind: 'config', from: 'banks/<id>.yaml' },
+      {
+        what: 'Bank cards and config file',
+        kind: 'config',
+        from: 'banks/<id>.yaml'
+      },
       {
         what: 'Core data',
         kind: 'sandbox',
@@ -103,7 +126,12 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
       {
         what: 'Intent counts and dials',
         kind: 'config',
-        from: 'seed catalog + banks/<id>.catalog.yaml overlay + Studio-compiled intents'
+        from: 'seed catalog + banks/<id>.catalog.yaml overlay + Studio-compiled intents + the bank’s own edits'
+      },
+      {
+        what: 'Intents the bank added, edited or removed',
+        kind: 'stored',
+        from: 'Postgres (catalog_custom_intents), re-applied after every deploy'
       },
       {
         what: 'Router result in “Try the router”',
@@ -158,7 +186,11 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
         kind: 'live',
         from: 'Studio state in server memory (lost on restart by design)'
       },
-      { what: 'Promotion gate', kind: 'build', from: 'SHADOW_GATE thresholds in the code' }
+      {
+        what: 'Promotion gate',
+        kind: 'build',
+        from: 'SHADOW_GATE thresholds in the code'
+      }
     ],
     demo: 'Go-live is per call reason, not a big bang. Anything not proven stays in shadow, and one click rolls an intent back.'
   },
@@ -229,7 +261,11 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
         kind: 'model',
         from: 'each candidate voice generating the same line live'
       },
-      { what: 'Votes', kind: 'stored', from: 'blind A/B votes kept across deploys' },
+      {
+        what: 'Votes',
+        kind: 'stored',
+        from: 'blind A/B votes kept across deploys'
+      },
       {
         what: 'First audio and intelligibility',
         kind: 'live',
@@ -273,13 +309,21 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
   '/dashboard/collections': {
     plain: 'The bank calls the customer about a late payment.',
     data: [
-      { what: 'Overdue cases', kind: 'sandbox', from: 'the simulated core’s collections module' },
+      {
+        what: 'Overdue cases',
+        kind: 'sandbox',
+        from: 'the simulated core’s collections module'
+      },
       {
         what: 'Pre-dial checks',
         kind: 'config',
         from: 'collections rules in the bank pack, evaluated now'
       },
-      { what: 'Dispositions', kind: 'live', from: 'written back to the core after each call' }
+      {
+        what: 'Dispositions',
+        kind: 'live',
+        from: 'written back to the core after each call'
+      }
     ],
     demo: 'Freya told us collections is the top ask after inbound. Same platform, the bank calls first: compliance checks in code, verify before disclosing, promises written back to the core.'
   },
@@ -291,7 +335,11 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
         kind: 'sandbox',
         from: 'the simulated core through the same adapter'
       },
-      { what: 'Decision', kind: 'config', from: 'auto-approve limits and flags in the bank pack' }
+      {
+        what: 'Decision',
+        kind: 'config',
+        from: 'auto-approve limits and flags in the bank pack'
+      }
     ],
     demo: 'The call ends and the back-office work gets done too: evidence, decision, credit and chargeback. Humans only see the cases above the bank’s limit.'
   },

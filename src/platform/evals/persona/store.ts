@@ -61,15 +61,28 @@ export function hydratePersonaResults(): Promise<void> {
         runs?: PersonaRun[];
         job?: PersonaJob | null;
         pending?: TaskRef[];
+        queued?: { job: PersonaJob; pending: TaskRef[] }[];
       };
       const s = personaStore();
       const have = new Set(s.runs.map((r) => r.id));
       s.runs.push(...(saved.runs ?? []).filter((r) => !have.has(r.id)));
       personaPersistence.hydrated = `${saved.runs?.length ?? 0} runs from ${newest}`;
-      // A redeploy killed a running job: pick it up where it stopped (in-flight runs are redone).
-      if (saved.job?.status === 'running' && saved.pending?.length && s.job?.status !== 'running') {
-        personaPersistence.resumed = `${saved.job.id}: ${saved.pending.length} left`;
-        runJob({ ...saved.job, current: [] }, saved.pending);
+      // A redeploy killed running (or queued) jobs: pick them up where they stopped
+      // (in-flight runs are redone). If another job already started here, they queue behind it.
+      const interrupted = [
+        ...(saved.job?.status === 'running' && saved.pending?.length
+          ? [{ job: saved.job, pending: saved.pending }]
+          : []),
+        ...(saved.queued ?? [])
+      ].filter((q) => q.pending.length && q.job.id !== s.job?.id);
+      if (interrupted.length) {
+        personaPersistence.resumed = interrupted
+          .map((q) => `${q.job.id}: ${q.pending.length} left`)
+          .join(', ');
+        queue.push(
+          ...interrupted.map((q) => ({ job: { ...q.job, current: [] }, pending: q.pending }))
+        );
+        if (s.job?.status !== 'running') startQueued();
       }
     } catch (e) {
       personaPersistence.lastError = `hydrate: ${e instanceof Error ? e.message : String(e)}`;
@@ -90,6 +103,13 @@ const labelOf = (t: TaskRef) =>
   `${t.personaId}${t.provider ? `@${t.provider}` : ''}#${t.repeat + 1}`;
 /** Tasks of the running job that have not finished yet (saved with every persist). */
 const pending = new Map<string, TaskRef>();
+/** Interrupted jobs waiting to resume (behind whatever job is running now). */
+const queue: { job: PersonaJob; pending: TaskRef[] }[] = [];
+function startQueued() {
+  const next = queue.shift();
+  if (next) runJob(next.job, next.pending);
+  return next?.job;
+}
 
 let saving: Promise<void> = Promise.resolve();
 function persist() {
@@ -97,8 +117,15 @@ function persist() {
   if (!b) return Promise.resolve();
   saving = saving.then(async () => {
     try {
+      // Never save before the earlier state is loaded, or this save would hide it.
+      await hydratePersonaResults();
       const st = personaStore();
-      const body = JSON.stringify({ runs: st.runs, job: st.job, pending: [...pending.values()] });
+      const body = JSON.stringify({
+        runs: st.runs,
+        job: st.job,
+        pending: [...pending.values()],
+        queued: queue
+      });
       const name = `${PREFIX}${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
       await (await b).file(name).save(body, { contentType: 'application/json', resumable: false });
       personaPersistence.lastSavedAt = new Date().toISOString();
@@ -180,7 +207,7 @@ function runJob(job: PersonaJob, tasks: TaskRef[]) {
       job.finishedAt = new Date().toISOString();
       job.current = [];
       pending.clear();
-      void persist();
+      if (!startQueued()) void persist();
     });
 }
 
@@ -196,6 +223,9 @@ export function startPersonaJob(o: {
 }): PersonaJob {
   const s = personaStore();
   if (s.job?.status === 'running') return s.job;
+  // An interrupted job resumes before anything new starts.
+  const resumed = startQueued();
+  if (resumed) return resumed;
   if (!voiceEvalsAvailable()) throw new Error('OPENAI_API_KEY is not set on the server');
   const personas = selectPersonas(o);
   if (!personas.length) throw new Error('no persona matches');

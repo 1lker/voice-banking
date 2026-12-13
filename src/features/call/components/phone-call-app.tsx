@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Icons } from '@/components/icons';
 import { usePhoneCall } from '../hooks/use-phone-call';
@@ -85,6 +86,19 @@ function Shell({
         {children}
       </div>
     </main>
+  );
+}
+
+/** Back to the platform, top-left like a native navigation bar. */
+function BackLink({ label }: { label: string }) {
+  return (
+    <Link
+      href='/dashboard/overview'
+      className='-ml-1.5 flex items-center gap-0.5 rounded-full py-1 pr-3 pl-1 text-[17px] text-white/85 active:text-white/50'
+    >
+      <Icons.chevronLeft className='size-6' stroke={2.2} />
+      {label}
+    </Link>
   );
 }
 
@@ -211,8 +225,9 @@ function CallFlow({
     const canSwitchLang = bank.languages.includes('tr') && bank.languages.includes('en');
     return (
       <Shell tint={tint} accent={accent}>
-        {canSwitchLang && (
-          <div className='flex justify-end px-5'>
+        <div className='flex h-9 items-center justify-between px-5'>
+          <BackLink label={t.back} />
+          {canSwitchLang && (
             <div className='flex rounded-full bg-white/10 p-1 text-[13px] font-semibold backdrop-blur-xl'>
               {(['tr', 'en'] as const).map((l) => (
                 <button
@@ -225,8 +240,8 @@ function CallFlow({
                 </button>
               ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
         <div className='animate-in fade-in zoom-in-95 flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center duration-500'>
           <CallAvatar
             name={bank.name}
@@ -282,7 +297,10 @@ function CallFlow({
       call.endReason === 'remote' ? t.agentEnded : call.endReason === 'dropped' ? t.dropped : null;
     return (
       <Shell tint={tint} accent={accent}>
-        <div className='animate-in fade-in flex flex-1 flex-col items-center pt-14 text-center duration-500'>
+        <div className='flex h-9 items-center px-5'>
+          <BackLink label={t.back} />
+        </div>
+        <div className='animate-in fade-in flex flex-1 flex-col items-center pt-5 text-center duration-500'>
           <CallAvatar name={bank.name} stream={null} live={false} size={96} colors={avatarColors} />
           <h1 className='mt-4 text-[30px] font-normal tracking-tight'>{title}</h1>
           <p className={`mt-1 text-[17px] ${failed ? 'text-call-error' : 'text-white/70'}`}>

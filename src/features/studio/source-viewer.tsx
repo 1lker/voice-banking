@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
+import { CodeView } from '@/components/code-view';
 import type { MaterialFile } from '@/platform/studio/types';
 
 type View = 'csv' | 'json' | 'yaml' | 'markdown' | 'transcript' | 'text';
@@ -183,128 +184,6 @@ function Highlight({ text, q }: { text: string; q: string }) {
 /* ----------------------------------------------------------------------------------------------
  * YAML / JSON
  * --------------------------------------------------------------------------------------------*/
-
-const T = {
-  key: 'text-sky-700 dark:text-sky-300',
-  str: 'text-emerald-700 dark:text-emerald-300',
-  num: 'text-amber-700 dark:text-amber-300',
-  lit: 'text-violet-700 dark:text-violet-300',
-  com: 'text-muted-foreground italic',
-  punct: 'text-muted-foreground'
-};
-
-function scalar(v: string, key = 0): ReactNode {
-  const s = v.trim();
-  if (!s) return v;
-  const lead = v.slice(0, v.indexOf(s));
-  const cls = /^["']/.test(s)
-    ? T.str
-    : /^-?\d+(\.\d+)?$/.test(s)
-      ? T.num
-      : /^(true|false|null|~|yes|no)$/i.test(s)
-        ? T.lit
-        : /^[|>][-+]?$/.test(s) || /^[[\]{}]$/.test(s)
-          ? T.punct
-          : T.str;
-  return (
-    <span key={key}>
-      {lead}
-      <span className={cls}>{s}</span>
-    </span>
-  );
-}
-
-function yamlLine(line: string): ReactNode {
-  const hash = line.search(/(^|\s)#/);
-  const body = hash >= 0 ? line.slice(0, hash) : line;
-  const comment = hash >= 0 ? line.slice(hash) : '';
-  const m = body.match(/^(\s*(?:-\s+)?)(["']?[^\s:#'"][^:#]*?["']?)(:)(\s.*|$)/);
-  const d = body.match(/^(\s*)(-\s+)?(.*)$/) ?? ['', '', '', body];
-  return (
-    <>
-      {m ? (
-        <>
-          <span className={T.punct}>{m[1]}</span>
-          <span className={T.key}>{m[2]}</span>
-          <span className={T.punct}>{m[3]}</span>
-          {scalar(m[4])}
-        </>
-      ) : (
-        <>
-          {d[1]}
-          {d[2] && <span className={T.punct}>{d[2]}</span>}
-          {scalar(d[3])}
-        </>
-      )}
-      {comment && <span className={T.com}>{comment}</span>}
-    </>
-  );
-}
-
-function jsonLine(line: string): ReactNode {
-  const out: ReactNode[] = [];
-  const re = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(line))) {
-    if (m.index > last)
-      out.push(
-        <span key={last} className={T.punct}>
-          {line.slice(last, m.index)}
-        </span>
-      );
-    if (m[1])
-      out.push(
-        <span key={m.index} className={m[2] ? T.key : T.str}>
-          {m[1]}
-          {m[2] && <span className={T.punct}>{m[2]}</span>}
-        </span>
-      );
-    else
-      out.push(
-        <span key={m.index} className={m[3] ? T.num : T.lit}>
-          {m[0]}
-        </span>
-      );
-    last = re.lastIndex;
-  }
-  if (last < line.length)
-    out.push(
-      <span key={last} className={T.punct}>
-        {line.slice(last)}
-      </span>
-    );
-  return out;
-}
-
-function CodeView({ text, lang }: { text: string; lang: 'json' | 'yaml' | 'text' }) {
-  const lines = useMemo(() => {
-    let src = text;
-    if (lang === 'json') {
-      try {
-        src = JSON.stringify(JSON.parse(text), null, 2);
-      } catch {
-        /* truncated or invalid: show as is */
-      }
-    }
-    return src.replace(/\n$/, '').split('\n');
-  }, [text, lang]);
-  const paint = lang === 'json' ? jsonLine : lang === 'yaml' ? yamlLine : (l: string) => l;
-  return (
-    <div className='bg-muted/40 min-h-0 flex-1 overflow-auto rounded-lg border'>
-      <pre className='py-2 font-mono text-xs leading-5'>
-        {lines.map((l, i) => (
-          <div key={i} className='hover:bg-muted flex'>
-            <span className='text-muted-foreground/60 sticky left-0 w-11 shrink-0 bg-inherit pr-3 text-right tabular-nums select-none'>
-              {i + 1}
-            </span>
-            <span className='pr-4 break-words whitespace-pre-wrap'>{paint(l) || ' '}</span>
-          </div>
-        ))}
-      </pre>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------------------------------------
  * Markdown

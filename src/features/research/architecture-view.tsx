@@ -15,6 +15,7 @@ import {
   ms,
   pct
 } from './components/editorial';
+import { GuardChain } from './components/guard-chain';
 import { LatencyBudget } from './components/latency-budget';
 import { PolicyFlow } from './components/policy-flow';
 import { BankMatrix, CodeComposition } from './components/portability';
@@ -27,6 +28,7 @@ import { researchQueries } from './queries';
 const TOC = [
   { id: 'system', label: 'System' },
   { id: 'policy', label: 'Model proposes, code decides' },
+  { id: 'guards', label: 'Guard chain' },
   { id: 'latency', label: 'Latency budget' },
   { id: 'voice', label: 'Voice stack' },
   { id: 'portability', label: 'Multi-bank portability' },
@@ -206,13 +208,29 @@ export function ArchitectureView() {
       </Section>
 
       <Section
-        id='latency'
+        id='guards'
         n={3}
+        title='Guard chain'
+        lede='Optional checks a bank switches on per layer: PII masking, prompt-injection filtering, extra confirmation above an amount, velocity limits. Off by default, plain code, and they can only make a decision stricter.'
+      >
+        <Figure
+          n={3}
+          title='Guards per stage, live'
+          caption='Switches change the selected bank on this server immediately (the next call uses them). Costs are live p50s once a guard has run, otherwise an in-process benchmark; a guard flashes when it fires on a real call.'
+          source='/api/guards, guard.hit events, /api/research/live → guardBench'
+        >
+          {live ? <GuardChain live={live} /> : <Skeleton h={260} />}
+        </Figure>
+      </Section>
+
+      <Section
+        id='latency'
+        n={4}
         title='Latency budget per turn'
         lede='What a caller waits for between finishing a sentence and hearing the agent. Measured segments replace design budgets as measurements come in.'
       >
         <Figure
-          n={3}
+          n={4}
           title='Where the milliseconds go'
           caption={
             <>
@@ -234,12 +252,12 @@ export function ArchitectureView() {
 
       <Section
         id='voice'
-        n={4}
+        n={5}
         title='Voice stack'
         lede='The voice model is the one component we buy rather than build, so it sits behind a provider interface. What we run, what we compared it with, and what would make us switch.'
       >
         <Figure
-          n={4}
+          n={5}
           title='Speech models we evaluated'
           caption='Public benchmark numbers with their sources, plus our own blind A/B votes on Turkish and English banking lines from the Voice lab. The models currently running come from the loaded bank packs.'
           source='src/platform/voice/benchmarks.ts, /api/research/live → banks, voiceLab'
@@ -250,12 +268,12 @@ export function ArchitectureView() {
 
       <Section
         id='portability'
-        n={5}
+        n={6}
         title='Multi-bank portability'
         lede='A new bank is a bank pack and, at most, an adapter. Different countries, currencies, languages, cores and limits; the same agent, policy engine and actions.'
       >
         <Figure
-          n={5}
+          n={6}
           title='Every bank, side by side'
           caption='Read from the configs the runtime has loaded right now, including any bank deployed from the Studio in this session.'
           source='/api/research/live → banks'
@@ -263,7 +281,7 @@ export function ArchitectureView() {
           {live ? <BankMatrix live={live} /> : <Skeleton h={380} />}
         </Figure>
         <Figure
-          n={6}
+          n={7}
           title='Who owns which line of code'
           caption='Non-blank lines in the source tree. Simulated cores and the UI are excluded from the ratio; they are not what a bank deployment ships.'
           source='/api/research/codebase (computed at build)'
@@ -274,12 +292,12 @@ export function ArchitectureView() {
 
       <Section
         id='scale'
-        n={6}
+        n={7}
         title='Scaling to 1000 intents'
-        lede='Six intents fit comfortably in one prompt. A thousand do not: context grows linearly and tool choice gets harder. The fix keeps the voice model’s context constant.'
+        lede='A real bank has about a thousand call reasons. Giving the voice model a tool per reason would grow its context linearly and make tool choice harder. Instead a fast router maps every intent onto a handful of capabilities, so the model’s context stays constant.'
       >
         <Figure
-          n={7}
+          n={8}
           title='Context per turn vs. catalog size'
           caption='Projection from measured numbers: today’s tool schema and instruction sizes, at ~4 characters per token. Drag K to change how many tools the router hands to the voice model.'
           source='/api/research/live → banks[].context'
@@ -287,22 +305,23 @@ export function ArchitectureView() {
           {live ? <ScalingChart live={live} /> : <Skeleton h={300} />}
         </Figure>
         <Figure
-          n={8}
-          title='Routed design'
-          caption='The policy engine, actions and adapters do not change; only which tool schemas the voice model sees in a given session.'
+          n={9}
+          title='The shipped router, on the live catalog'
+          caption='Catalog size, capability mapping and held-out routing accuracy are computed from the active bank’s catalog on every refresh.'
+          source='/api/research/live → catalogs'
         >
-          <RouterDiagram />
+          {live ? <RouterDiagram live={live} /> : <Skeleton h={120} />}
         </Figure>
       </Section>
 
       <Section
         id='onprem'
-        n={7}
+        n={8}
         title='On-prem topology'
         lede='Banks are regulated, so the platform runs inside the bank. One container, a mounted bank pack, secrets from the environment.'
       >
         <Figure
-          n={9}
+          n={10}
           title='Deployment inside the bank'
           caption='Bank pack files and runtime variables are read from the repository at build time.'
           source='/api/research/codebase → bankFiles, env'
@@ -311,7 +330,7 @@ export function ArchitectureView() {
         </Figure>
       </Section>
 
-      <Section id='limits' n={8} title='Limitations'>
+      <Section id='limits' n={9} title='Limitations'>
         <Prose>
           <p>
             <strong>Simulated:</strong> the bank cores (realistic shapes, in memory), telephony
@@ -320,13 +339,13 @@ export function ArchitectureView() {
             assumed verified by the bank’s IVR.
           </p>
           <p>
-            <strong>Not yet measured:</strong> segments drawn hatched in Figure 3 are design
+            <strong>Not yet measured:</strong> segments drawn hatched in Figure 4 are design
             budgets. They are replaced automatically when the voice-to-voice evals commit a run, and
             by live timings once real calls flow through this server.
           </p>
           <p>
-            <strong>Projection:</strong> Figure 7 extrapolates from measured sizes; the router
-            itself is a design, not shipped code.
+            <strong>Projection:</strong> the all-tools line in Figure 8 is a counterfactual
+            extrapolated from measured schema sizes; the routed design is what runs.
           </p>
         </Prose>
       </Section>

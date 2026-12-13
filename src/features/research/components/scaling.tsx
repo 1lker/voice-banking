@@ -24,15 +24,16 @@ const TICKS = [0, 200, 400, 600, 800, 1000];
  * context vs. a fast router that hands the voice model only the top-K.
  */
 export function ScalingChart({ live }: { live: LiveFacts }) {
-  const [k, setK] = useState(8);
   const tools = live.banks.reduce((s, b) => s + b.context.tools, 0);
+  const cat = live.catalogs.find((c) => c.bankId === live.activeBankId) ?? live.catalogs[0];
+  const [k, setK] = useState(Math.round(tools / live.banks.length) || 8);
   const perTool =
     live.banks.reduce((s, b) => s + b.context.toolSchemaChars, 0) / tools / CHARS_PER_TOKEN;
   const instr =
     live.banks.reduce((s, b) => s + b.context.instructionChars, 0) /
     live.banks.length /
     CHARS_PER_TOKEN;
-  const now = live.actions.length;
+  const now = cat?.intents ?? live.actions.length;
   const data = STEPS.map((n) => ({
     n,
     flat: Math.round(instr + n * perTool),
@@ -46,7 +47,7 @@ export function ScalingChart({ live }: { live: LiveFacts }) {
         <Legend
           items={[
             { color: VIZ.human, label: 'All tools in the voice model’s context' },
-            { color: VIZ.agent, label: `Router picks top ${k}, voice model sees only those` }
+            { color: VIZ.agent, label: `Intents routed onto ${k} capability tools (shipped)` }
           ]}
         />
         <label className='text-muted-foreground flex items-center gap-2 text-xs'>
@@ -120,13 +121,13 @@ export function ScalingChart({ live }: { live: LiveFacts }) {
             />
             <ReferenceDot
               x={now}
-              y={Math.round(instr + now * perTool)}
+              y={Math.round(instr + Math.min(now, k) * perTool)}
               r={6}
               fill={VIZ.live}
               stroke='var(--card)'
               strokeWidth={2}
               label={{
-                value: `today: ${now}`,
+                value: `today: ${now} intents, ${k} tools`,
                 position: 'top',
                 fontSize: 11,
                 fill: 'var(--foreground)'
@@ -164,30 +165,77 @@ export function ScalingChart({ live }: { live: LiveFacts }) {
   );
 }
 
-/** How the routed design is laid out. */
-export function RouterDiagram() {
+/** How the shipped router is laid out, with live catalog numbers. */
+export function RouterDiagram({ live }: { live: LiveFacts }) {
+  const cat = live.catalogs.find((c) => c.bankId === live.activeBankId) ?? live.catalogs[0];
+  const caps = cat ? Object.entries(cat.byCapability).sort((a, b) => b[1] - a[1]) : [];
   const box = 'rounded-lg border bg-card px-3 py-2 text-xs';
   return (
     <div className='grid items-center gap-3 md:grid-cols-[1fr_auto_1.2fr_auto_1fr]'>
       <div className={box}>
         <div className='font-semibold'>Caller utterance</div>
-        <div className='text-muted-foreground'>streamed transcript, first ~1 s</div>
+        <div className='text-muted-foreground'>
+          caller transcript, routed on the side: adds no voice latency
+        </div>
       </div>
       <span className='text-muted-foreground hidden md:block'>→</span>
       <div className={box} style={{ borderColor: VIZ.agent }}>
         <div className='font-semibold'>Fast intent router</div>
         <div className='text-muted-foreground'>
-          small classifier or embedding lookup over the bank’s full catalog; returns top-K intents +
-          confidence, runs in parallel with the greeting
+          {cat
+            ? `TF-IDF over ${cat.intents.toLocaleString('en-US')} intents in ${cat.domains} domains; top-1 ${(cat.routing.top1 * 100).toFixed(0)}%, top-3 ${(cat.routing.top3 * 100).toFixed(0)}% on held-out phrasings, ${cat.routing.avgQueryMs < 1 ? `${Math.round(cat.routing.avgQueryMs * 1000)} µs` : `${cat.routing.avgQueryMs.toFixed(1)} ms`} per query`
+            : 'in-process index over the bank’s catalog'}
+          . A fine-tuned classifier can take this slot behind the same interface.
         </div>
       </div>
       <span className='text-muted-foreground hidden md:block'>→</span>
       <div className={box}>
-        <div className='font-semibold'>Voice model session update</div>
+        <div className='font-semibold'>{caps.length} capabilities = the tools</div>
         <div className='text-muted-foreground'>
-          only K tools + a <code>find_other_intent</code> escape hatch; policy engine unchanged
+          every intent maps to an existing action, an FAQ answer or a handoff; each intent has its
+          own live/shadow switch
         </div>
       </div>
+      {cat && (
+        <div className='space-y-1.5 md:col-span-5'>
+          <div className='flex h-6 w-full gap-[2px]'>
+            {caps.map(([c, n], i) => (
+              <div
+                key={c}
+                title={`${c}: ${n} intents`}
+                className='h-full rounded-[4px]'
+                style={{
+                  width: `${(n / cat.intents) * 100}%`,
+                  minWidth: 3,
+                  background: [
+                    VIZ.agent,
+                    VIZ.human,
+                    VIZ.config,
+                    'var(--viz-warn)',
+                    '#ee7fac',
+                    '#6a4ce2',
+                    VIZ.pass,
+                    VIZ.muted
+                  ][i % 8]
+                }}
+              />
+            ))}
+          </div>
+          <div className='text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-[11px]'>
+            {caps.map(([c, n]) => (
+              <span key={c}>
+                <code>{c}</code> {n}
+              </span>
+            ))}
+            <span>
+              · status:{' '}
+              {Object.entries(cat.byStatus)
+                .map(([k, v]) => `${v} ${k}`)
+                .join(', ')}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

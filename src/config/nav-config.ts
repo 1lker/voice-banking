@@ -20,8 +20,18 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Deploy a bank',
     items: [
-      { title: '1 · Sources', url: '/dashboard/studio#sources', icon: 'sources', items: [] },
-      { title: '2 · Compile', url: '/dashboard/studio#compile', icon: 'cpu', items: [] },
+      {
+        title: '1 · Sources',
+        url: '/dashboard/studio#sources',
+        icon: 'sources',
+        items: []
+      },
+      {
+        title: '2 · Compile',
+        url: '/dashboard/studio#compile',
+        icon: 'cpu',
+        items: []
+      },
       {
         title: '3 · Bank pack',
         url: '/dashboard/banks',
@@ -29,7 +39,12 @@ export const navGroups: NavGroup[] = [
         shortcut: ['b', 'b'],
         items: []
       },
-      { title: 'Intent catalog', url: '/dashboard/catalog', icon: 'route', items: [] },
+      {
+        title: 'Intent catalog',
+        url: '/dashboard/catalog',
+        icon: 'route',
+        items: []
+      },
       {
         title: '4 · Evals',
         url: '/dashboard/evals',
@@ -37,9 +52,24 @@ export const navGroups: NavGroup[] = [
         shortcut: ['e', 'e'],
         items: []
       },
-      { title: '5 · Shadow', url: '/dashboard/studio#shadow', icon: 'eye', items: [] },
-      { title: '6 · Live rollout', url: '/dashboard/studio#live', icon: 'rocket', items: [] },
-      { title: '7 · Change by talking', url: '/dashboard/talk', icon: 'chat', items: [] }
+      {
+        title: '5 · Shadow',
+        url: '/dashboard/studio#shadow',
+        icon: 'eye',
+        items: []
+      },
+      {
+        title: '6 · Live rollout',
+        url: '/dashboard/studio#live',
+        icon: 'rocket',
+        items: []
+      },
+      {
+        title: '7 · Change by talking',
+        url: '/dashboard/talk',
+        icon: 'chat',
+        items: []
+      }
     ]
   },
   {
@@ -52,8 +82,20 @@ export const navGroups: NavGroup[] = [
         shortcut: ['v', 'v'],
         items: []
       },
-      { title: 'Phone call', url: '/call', icon: 'phoneCall', shortcut: ['c', 'c'], items: [] },
-      { title: 'Voice lab', url: '/dashboard/voice-lab', icon: 'adjustments', items: [] },
+      {
+        title: 'Phone call',
+        url: '/call',
+        icon: 'phoneCall',
+        shortcut: ['c', 'c'],
+        items: []
+      },
+      { title: 'Branch kiosk', url: '/kiosk', icon: 'headset', items: [] },
+      {
+        title: 'Voice lab',
+        url: '/dashboard/voice-lab',
+        icon: 'adjustments',
+        items: []
+      },
       {
         title: 'Operations console',
         url: '/dashboard/console',

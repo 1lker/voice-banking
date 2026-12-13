@@ -99,7 +99,10 @@ export const GROUPS: Group[] = [
         use: [
           'Search or filter by domain, risk or status.',
           'Click an intent to see examples, policy and the dial.',
-          'Shadow and off intents are escalated to a human even if the agent understands them.'
+          'Shadow and off intents are escalated to a human even if the agent understands them.',
+          '“Add intent” adds a new one for this bank: name, example phrases, family and what handles it. The router knows it as soon as you save; it starts in shadow.',
+          'Open an intent to edit it or remove it from this bank. Platform intents can be restored.',
+          'An intent the bank added does not go live from the dial: eval gate first, then the test team signs off (not the author).'
         ]
       },
       {

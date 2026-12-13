@@ -15,7 +15,10 @@ export interface GuideTr {
 }
 
 export const GROUPS_TR: Record<string, { label: string; intro: string }> = {
-  'Start here': { label: 'Buradan başlayın', intro: 'Platformun tek ekranlık özeti.' },
+  'Start here': {
+    label: 'Buradan başlayın',
+    intro: 'Platformun tek ekranlık özeti.'
+  },
   'Deploy a bank': {
     label: 'Bir bankayı devreye al',
     intro:
@@ -112,12 +115,19 @@ export const GUIDE_TR: Record<string, GuideTr> = {
     use: [
       'Alana, riske ya da duruma göre arayın veya filtreleyin.',
       'Örnekleri, policy’yi ve ayarı görmek için bir intent’e tıklayın.',
-      'Shadow ve kapalı intent’ler, agent anlasa bile insana aktarılır.'
+      'Shadow ve kapalı intent’ler, agent anlasa bile insana aktarılır.',
+      '“Add intent” ile bankaya yeni intent ekleyin: ad, örnek cümleler, aile ve hangi aracın çözeceği. Kaydedince router hemen tanır, intent shadow başlar.',
+      'Bir intent’i açıp “Edit” ile düzenleyin ya da “Remove” ile bu bankadan kaldırın. Platform intent’leri geri yüklenebilir.',
+      'Bankanın eklediği intent canlıya ayardan çıkmaz: önce eval kapısı, sonra test ekibinin onayı (yazan kişi onaylayamaz).'
     ],
     data: [
       [
         'Intent sayıları ve ayarları',
         'temel katalog + banks/<id>.catalog.yaml katmanı + Studio’da derlenen intent’ler'
+      ],
+      [
+        'Bankanın eklediği, düzenlediği, kaldırdığı intent’ler',
+        'Postgres; her deploy’dan sonra yeniden uygulanır'
       ],
       ['“Try the router” sonucu', 'cümleniz üzerinde sunucudaki router kademesi'],
       ['Dağılım dışı eval', 'kayıtlı snapshot ya da bu sunucuda yeni bir koşu']
@@ -356,8 +366,17 @@ export const SOURCE_KINDS_TR: Record<string, { label: string; hint: string }> = 
     label: 'Kayıtlı',
     hint: 'Postgres / Cloud Storage’da tutulan gerçek çağrılar ve koşular'
   },
-  sandbox: { label: 'Sandbox core', hint: 'core API’nin yerine geçen simüle banka arka ucu' },
-  model: { label: 'Model', hint: 'çalışma anında gerçek bir yapay zekâ modelinin ürettiği' },
+  sandbox: {
+    label: 'Sandbox core',
+    hint: 'core API’nin yerine geçen simüle banka arka ucu'
+  },
+  model: {
+    label: 'Model',
+    hint: 'çalışma anında gerçek bir yapay zekâ modelinin ürettiği'
+  },
   build: { label: 'Build', hint: 'deploy edildiğinde koddan hesaplanan' },
-  config: { label: 'Bank pack', hint: 'bankanın gözden geçirilmiş YAML dosyasındaki bir değer' }
+  config: {
+    label: 'Bank pack',
+    hint: 'bankanın gözden geçirilmiş YAML dosyasındaki bir değer'
+  }
 };

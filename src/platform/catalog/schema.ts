@@ -30,13 +30,15 @@ export type Capability = (typeof CAPABILITIES)[number];
 export const IntentSchema = z.object({
   id: z.string(),
   label: i18n,
+  /** Plain-language note on what the caller wants (bank-added intents). */
+  description: z.string().optional(),
   capability: z.enum(CAPABILITIES),
   status: z.enum(['live', 'shadow', 'off']).default('live'),
   risk: z.enum(['low', 'medium', 'high']).default('low'),
   examples: z.array(z.string()).default([]),
   answer: i18n.optional(),
   policyRefs: z.array(z.string()).default([]),
-  source: z.enum(['shipped', 'compiled', 'seed']).default('seed'),
+  source: z.enum(['shipped', 'compiled', 'seed', 'custom']).default('seed'),
   sourceCalls: z.array(z.string()).optional(),
   evals: z
     .array(

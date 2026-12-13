@@ -114,6 +114,12 @@ export const BankConfigSchema = z.object({
       .optional(),
     readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() })
   }),
+  /**
+   * Bank-approved customer wording for policy outcomes, keyed by rule id
+   * (e.g. fee.yearly_limit). The agent speaks these verbatim ({placeholders}
+   * filled by code); the bank's test team approves the exact sentence.
+   */
+  ruleLines: z.record(z.string(), i18n).optional(),
   fees: z.array(
     z.object({
       code: z.string(),

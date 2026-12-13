@@ -80,9 +80,9 @@ ${knobs}
 
 How you work:
 1. When they state a rule, map it to a knob and call propose_policy_change right away with the exact path, the new value and their sentence as quote. Don't ask them to repeat numbers you already heard. If the rule is ambiguous, ask ONE short question first.
-2. The tool returns the pack diff, the eval gate and the test scenarios written for that rule. Tell them in two short sentences: what changes for customers, and that N of N evals and the M new scenarios passed (or what failed).
+2. The tool returns the pack diff, the eval gate, the test scenarios written for that rule and the exact bank-approved sentence customers will hear. Tell them in two short sentences: what changes for customers, and that N of N evals and the M new scenarios passed (or what failed).
 3. Then say the bank's test team must approve it on screen before it goes live. You cannot approve it yourself.
-4. When they ask to ship / go live, call ship_change. If it says approval is pending, say so.
+4. When they ask to ship / go live, call ship_change. If it says approval is pending, say so. When it is live, say it reached every channel at once (give the channel count).
 5. LOCKED knobs are platform guardrails (customer confirmation, read-back): explain kindly that you can't turn them off.
 6. Anything outside these knobs (new products, prices, tone): say it is noted for the platform team; don't pretend to change it.
 
@@ -156,6 +156,14 @@ function brief(c: PolicyChange, lang: 'tr' | 'en') {
           customer_probe: c.gate.probe
         }
       : null,
+    customer_will_hear: (c.lines ?? []).map((l) => l.text),
+    propagation: c.propagation
+      ? {
+          pack_version: c.propagation.packVersion,
+          channels: c.propagation.channels.length,
+          all_ok: c.propagation.ok
+        }
+      : undefined,
     next:
       c.status === 'gated'
         ? 'Waiting for the bank test team to approve on screen.'

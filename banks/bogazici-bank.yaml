@@ -98,6 +98,15 @@ policy:
     amounts: true
     identifiers: true
 
+# Bank-approved customer wording for policy outcomes (spoken verbatim; {placeholders} filled by code).
+ruleLines:
+  fee.yearly_limit:
+    tr: "Politikamız gereği yılda en fazla {limit} ücret iadesi yapabiliyoruz ve bu yılki {used} iade hakkınızı kullandınız. Bu yüzden bu ücreti iade edemiyorum, hesabınızda hiçbir değişiklik yapılmadı. İsterseniz sizi bir uzmanımıza aktarabilirim."
+    en: "Our policy allows up to {limit} fee refunds a year, and you have already used {used} this year. So I can't refund this fee, and nothing on your account has changed. If you like, I can connect you to a specialist."
+  fee.amount_limit:
+    tr: "Bu ücret, telefonda iade edebileceğim {max} sınırının üzerinde. Bu yüzden iade edemiyorum, hesabınızda hiçbir değişiklik yapılmadı. İsterseniz sizi bir uzmanımıza aktarabilirim."
+    en: "This fee is above the {max} I can refund over the phone. So I can't refund it, and nothing on your account has changed. If you like, I can connect you to a specialist."
+
 fees:
   - code: KART_AIDAT
     name: { tr: Kart yıllık ücreti, en: Annual card fee }

@@ -65,7 +65,8 @@ export function useChangeAction() {
       by?: string;
     }) => call<PolicyChange>(`/ops/changes/${b.id}/${b.action}`, { by: b.by }),
     onSuccess: (c) => {
-      if (c.status === 'live') toast.success('Live: the next customer call follows the new rule');
+      if (c.status === 'live')
+        toast.success('Live on every channel: the next turn follows the new rule');
       if (c.status === 'rolled_back') toast.success('Rolled back');
     },
     onError: (e) => toast.error(e.message),

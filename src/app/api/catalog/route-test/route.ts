@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     confidence: d.confidence,
     decidedBy: d.decidedBy,
     reason: d.reason,
+    ambiguousWith: d.ambiguousWith ?? null,
     signal: d.signal ?? null,
     stages: d.stages,
     hits,

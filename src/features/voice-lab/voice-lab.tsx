@@ -30,6 +30,8 @@ interface LabData {
   candidates: Candidate[];
   lines: Line[];
   votes: { total: number; tally: Record<string, { wins: number; losses: number }> };
+  stats?: (Stats & { candidateId: string; lineId: string })[];
+  measuring?: boolean;
   ready: { openai: boolean; gemini: boolean; eleven?: boolean };
 }
 
@@ -55,7 +57,15 @@ export function VoiceLab() {
     return d;
   }, []);
   useEffect(() => {
-    void load().then((d) => setLineId((x) => x ?? d.lines[0]?.id));
+    void load().then((d) => {
+      setLineId((x) => x ?? d.lines[0]?.id);
+      // Saved measurements from earlier runs (Postgres): the scoreboard is filled on arrival.
+      setStats((s) => {
+        const next = { ...s };
+        for (const x of d.stats ?? []) next[`${x.candidateId}:${x.lineId}`] ??= x;
+        return next;
+      });
+    });
   }, [load]);
 
   const available = useMemo(
@@ -227,7 +237,7 @@ export function VoiceLab() {
             <thead className='text-muted-foreground text-left text-xs'>
               <tr>
                 <th className='py-2 pr-2'>Voice</th>
-                <th className='py-2 pr-2'>Votes</th>
+                {data.votes.total > 0 && <th className='py-2 pr-2'>Votes</th>}
                 <th className='py-2 pr-2'>First audio</th>
                 <th className='py-2 pr-2'>Intelligible</th>
               </tr>
@@ -251,7 +261,9 @@ export function VoiceLab() {
                     className={cn('border-t', !data.ready[c.provider] && 'opacity-50')}
                   >
                     <td className='py-2 pr-2'>{c.label}</td>
-                    <td className='py-2 pr-2'>{t ? `${t.wins}–${t.losses}` : '—'}</td>
+                    {data.votes.total > 0 && (
+                      <td className='py-2 pr-2'>{t ? `${t.wins}–${t.losses}` : '—'}</td>
+                    )}
                     <td className='py-2 pr-2'>
                       {lat ? `${Math.round(lat)} ms` : measuring ? 'measuring…' : '—'}
                     </td>

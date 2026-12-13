@@ -39,7 +39,7 @@ function Code({ children, className }: { children: string; className?: string })
 const STEPS = [
   {
     t: 'Sources',
-    d: 'The bank’s own material: procedures, fee schedule, product terms, complaint rules, API spec, call recordings when shared.',
+    d: 'The bank’s own material: procedures, fee schedule, product terms, complaint rules, API spec, IVR logs, disposition codes and the bank’s test scenarios.',
     who: 'Studio · Sources',
     href: '/dashboard/studio#sources'
   },
@@ -63,7 +63,7 @@ const STEPS = [
   },
   {
     t: 'Shadow',
-    d: 'The agent answers historical calls next to the humans who took them and is scored per intent.',
+    d: 'The agent decides the bank’s test scenarios and live traffic inside the bank without acting, and is scored per intent.',
     who: 'Studio · Shadow',
     href: '/dashboard/studio#shadow'
   },
@@ -111,8 +111,8 @@ export function BanksView() {
         <CardHeader>
           <CardTitle className='text-base'>Onboarding a new bank: the compiler flow</CardTitle>
           <CardDescription>
-            The deployment gap is mostly integration and configuration. Each step below is a page in
-            this app, and each one produces something you can inspect and test.
+            Go-live waits longest on scenarios and testing, not integration. Each step below is a
+            page in this app, and each one produces something the bank’s test team can inspect.
           </CardDescription>
         </CardHeader>
         <CardContent className='grid gap-3 md:grid-cols-3 xl:grid-cols-6'>
@@ -220,7 +220,12 @@ function BankCard({
     ['Languages', bank.languages.join(', ')],
     ['Persona', `${bank.persona.name} (${spoken.voice})`],
     ['Voice model', `${spoken.provider} / ${spoken.model}`],
-    ['Actions on', `${bank.actions.length} of 6`]
+    [
+      'Actions on',
+      bank.actionsTotal
+        ? `${bank.actions.length} of ${bank.actionsTotal}`
+        : String(bank.actions.length)
+    ]
   ];
   return (
     <Card
@@ -241,7 +246,7 @@ function BankCard({
           <CardDescription>
             {bank.country === 'TR'
               ? 'Turkish retail bank · EFT / FAST / Havale · BDDK'
-              : 'US community bank · ACH / Wire / Zelle · Reg E'}
+              : 'US retail bank · ACH / Wire / Zelle · Reg E'}
           </CardDescription>
         </div>
         {active ? (

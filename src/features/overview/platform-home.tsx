@@ -13,7 +13,7 @@ type Status = 'live' | 'sandbox' | 'vision';
 const PIPELINE = [
   {
     name: 'Sources',
-    what: 'Recordings, SOPs, fee schedule, core API spec',
+    what: 'IVR logs, disposition codes, SOPs, test scenarios, core API spec',
     href: '/dashboard/studio#sources'
   },
   {
@@ -23,7 +23,11 @@ const PIPELINE = [
   },
   { name: 'Bank pack', what: 'One YAML + one adapter, reviewed', href: '/dashboard/banks' },
   { name: 'Evals', what: 'Same scenarios, every bank, must pass', href: '/dashboard/evals' },
-  { name: 'Shadow', what: 'Agent vs human agents on real calls', href: '/dashboard/studio#shadow' },
+  {
+    name: 'Shadow',
+    what: 'Bank-approved scenarios and live traffic, inside the bank',
+    href: '/dashboard/studio#shadow'
+  },
   { name: 'Live', what: 'Per-intent go-live, instant rollback', href: '/dashboard/studio#live' },
   { name: 'Operate', what: 'Calls, exceptions, disputes, cost', href: '/dashboard/console' }
 ];
@@ -36,7 +40,7 @@ const MODULES: {
     items: [
       {
         name: 'Voice agent',
-        what: 'Resolves six call types end to end in TR/EN: cards, disputes, balances, transfers, fees, handoff.',
+        what: 'Resolves servicing calls end to end in TR/EN: cards, disputes, balances, transfers, fees and handoff to a person.',
         status: 'live',
         href: '/dashboard/agent'
       },
@@ -116,7 +120,7 @@ const MODULES: {
       },
       {
         name: 'Shadow mode',
-        what: 'Agent replays the bank’s past calls and is scored against what the human did, before going live.',
+        what: 'Agent decides bank-approved scenarios and live traffic inside the bank without acting, scored against the bank’s expected outcome before going live.',
         status: 'live',
         href: '/dashboard/studio#shadow'
       },
@@ -162,10 +166,11 @@ export function PlatformHome() {
               <span className='text-zinc-500'>People handle the exceptions.</span>
             </h2>
             <p className='mt-4 max-w-xl text-[15px] leading-relaxed text-zinc-400'>
-              A bank’s raw materials go in: call recordings, procedures, fee schedules, API specs. A
-              tested bank pack comes out: persona, policies, intents and a core adapter. It goes
-              live one intent at a time, only after evals and shadow mode pass. The goal is
-              deployments in days, not months, with every bank making the next one faster.
+              A bank’s own materials go in, read in place: IVR logs, disposition codes, SOPs,
+              scripts, test scenarios and API specs. A tested bank pack comes out: persona,
+              policies, intents and a core adapter. It goes live one intent at a time, only after
+              evals and shadow mode pass. The goal is deployments in days, not months, with every
+              bank making the next one faster.
             </p>
             <div className='mt-8 flex flex-wrap gap-3'>
               <Button

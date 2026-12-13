@@ -1,7 +1,10 @@
+import { detectLang } from '@/platform/ops/reading';
 import {
   OpsError,
   approveChange,
   evaluateChange,
+  getChange,
+  hydrateChanges,
   rejectChange,
   rollbackChange,
   shipChange
@@ -14,6 +17,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string; action: string }> }
 ) {
   const { id, action } = await params;
+  await hydrateChanges();
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   try {
     switch (action) {
@@ -34,6 +38,11 @@ export async function POST(
     }
   } catch (e) {
     const status = e instanceof OpsError ? e.status : 500;
-    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status });
+    let lang: 'tr' | 'en' = 'en';
+    try {
+      lang = detectLang(getChange(id).provenance.utterance);
+    } catch {}
+    const error = e instanceof OpsError ? e.text(lang) : e instanceof Error ? e.message : String(e);
+    return Response.json({ error }, { status });
   }
 }

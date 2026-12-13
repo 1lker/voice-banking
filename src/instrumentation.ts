@@ -10,4 +10,7 @@ export async function register() {
   // Intent router: embedding index and model connections ready before the first utterance.
   const { keepRouterWarm } = await import('@/platform/catalog/loader');
   setTimeout(() => void keepRouterWarm(), 2_000);
+  // Change by talking: shipped pack changes survive a deploy (re-applied from Postgres).
+  const { hydrateChanges } = await import('@/platform/ops/policy-change');
+  setTimeout(() => void hydrateChanges(), 1_000);
 }

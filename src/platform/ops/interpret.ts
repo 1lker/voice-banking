@@ -79,7 +79,13 @@ function rules(text: string): Interpretation['edits'] {
     if (n != null && /(yıl|yil|year|annual|senede)/.test(s))
       out.push({ path: 'policy.fees.waiveMaxPerYear', value: n });
     const a = amount(s);
-    if (a != null && refund) out.push({ path: 'policy.fees.waiveAmountMax', value: a });
+    // A limit, not an action: "en fazla 1.000 TL iade" yes, "5000 TL iade yap" no.
+    if (
+      a != null &&
+      refund &&
+      /(en fazla|üst limit|limit|sınır|kadar|max|up to|cap|at most)/.test(s)
+    )
+      out.push({ path: 'policy.fees.waiveAmountMax', value: a });
   }
   if (dispute) {
     const days = s.match(/(\d+)\s*(gün|gun|days?)/);
@@ -103,6 +109,7 @@ function rules(text: string): Interpretation['edits'] {
 const SYSTEM = `You turn one sentence from a bank's operations lead into changes to the bank's voice-agent policy.
 Only these knobs exist (path, type, current value). Use the exact path. Never invent knobs.
 For "phrase" knobs the value is ONE new phrase to add. Locked knobs cannot change: return no edit and explain in "note".
+Only read values the sentence states. A request to perform a transaction (refund/pay customers now), to approve or ship a change, or a negative value is NOT a policy change: return no edits and say why in "note".
 Answer with JSON: {"edits":[{"path":str,"value":number|boolean|string}],"note":str}. If the sentence asks for nothing these knobs cover, return {"edits":[],"note":"why"}.`;
 
 export async function interpret(bank: BankConfig, utterance: string): Promise<Interpretation> {

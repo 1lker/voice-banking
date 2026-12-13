@@ -1,10 +1,12 @@
 import 'server-only';
 import YAML from 'yaml';
+import { db } from '../audit/persist';
 import { readBankConfigSource } from '../config/loader';
 import { BankConfigSchema, type BankConfig } from '../config/schema';
 import { SCENARIOS, runScenario, type EvalResult } from '../evals/suite';
 import { startCall } from '../runtime/calls';
 import { handleToolCall } from '../runtime/orchestrator';
+import { detectLang, jumpProblem, refusalFor, valueSaid } from './reading';
 import { approvedLinesOf, generateScenarios, type GeneratedScenario } from './scenario-gen';
 import {
   emit,
@@ -165,6 +167,10 @@ export interface EvalGate {
   baselinePassed: number;
   candidatePassed: number;
   regressions: { scenario: string; title: string; error?: string }[];
+  /** Every suite scenario passes on the candidate (not just "no regressions"). */
+  allGreen?: boolean;
+  /** Scenarios already failing on today's pack (not caused by this change). */
+  preexisting?: { scenario: string; title: string; error?: string }[];
   fixed: string[];
   passed: boolean;
   ms: number;
@@ -231,6 +237,94 @@ interface Store {
 const g = globalThis as unknown as { __vbOpsChanges?: Store };
 const store = (): Store => (g.__vbOpsChanges ??= { changes: [], yaml: new Map() });
 
+/* ---------- Persistence (Postgres when DATABASE_URL is set; memory otherwise) ---------- */
+
+const pg = globalThis as unknown as {
+  __vbOpsTable?: Promise<boolean>;
+  __vbOpsHydrated?: Promise<void>;
+};
+
+async function opsTable(): Promise<any | null> {
+  const sql = await db().catch(() => null);
+  if (!sql) return null;
+  pg.__vbOpsTable ??= sql`create table if not exists ops_changes (
+      id text primary key,
+      bank_id text not null,
+      created_at timestamptz not null,
+      status text not null,
+      data jsonb not null,
+      updated_at timestamptz not null default now()
+    )`
+    .then(() => true)
+    .catch((e: unknown) => {
+      console.warn('[ops] table', e);
+      pg.__vbOpsTable = undefined;
+      return false;
+    });
+  return (await pg.__vbOpsTable) ? sql : null;
+}
+
+/** Fire-and-forget: a database problem never blocks a change. */
+function persistChange(c: PolicyChange) {
+  void (async () => {
+    try {
+      const sql = await opsTable();
+      if (!sql) return;
+      const data = JSON.parse(JSON.stringify(c));
+      await sql`insert into ops_changes (id, bank_id, created_at, status, data)
+        values (${c.id}, ${c.bankId}, ${c.createdAt}, ${c.status}, ${sql.json(data)})
+        on conflict (id) do update set status = excluded.status, data = excluded.data, updated_at = now()`;
+    } catch (e) {
+      console.warn('[ops] persist failed', e instanceof Error ? e.message : e);
+    }
+  })();
+}
+
+/**
+ * After a restart/deploy: load stored changes and re-apply the live ones to the
+ * fresh pack (in ship order), so a deploy mid-demo loses nothing. Idempotent.
+ */
+export function hydrateChanges(): Promise<void> {
+  pg.__vbOpsHydrated ??= (async () => {
+    try {
+      const sql = await opsTable();
+      if (!sql) return;
+      const rows = (await sql`select data from ops_changes order by created_at asc limit 500`) as {
+        data: PolicyChange;
+      }[];
+      const st = store();
+      for (const { data } of rows) {
+        if (st.changes.some((x) => x.id === data.id)) continue;
+        if (data.status === 'evaluating') data.status = 'proposed';
+        st.changes.push(data);
+      }
+      replayLive();
+    } catch (e) {
+      console.warn('[ops] hydrate failed', e instanceof Error ? e.message : e);
+      pg.__vbOpsHydrated = undefined;
+    }
+  })();
+  return pg.__vbOpsHydrated;
+}
+
+/** Re-apply shipped changes whose bank is back (YAML banks at boot; Studio banks once redeployed). */
+export function replayLive() {
+  const live = store()
+    .changes.filter((c) => c.status === 'live')
+    .sort((a, b) => (a.shippedAt ?? '').localeCompare(b.shippedAt ?? ''));
+  for (const c of live) {
+    const bank = rt().banks.find((b) => b.id === c.bankId);
+    if (!bank) continue;
+    const atFrom = c.edits.every(
+      (e) => JSON.stringify(getPath(bank, e.path)) === JSON.stringify(e.from)
+    );
+    if (!atFrom) continue;
+    const before = packYaml(bank);
+    swapPolicy(bank, c.edits, 'to');
+    store().yaml.set(bank.id, applyYaml(before, c.edits, c.provenance));
+  }
+}
+
 export function listChanges(bankId?: string): PolicyChange[] {
   return store()
     .changes.filter((c) => !bankId || c.bankId === bankId)
@@ -246,9 +340,14 @@ export function getChange(id: string): PolicyChange {
 export class OpsError extends Error {
   constructor(
     msg: string,
-    public status = 400
+    public status = 400,
+    /** Turkish wording of the same message (the reply follows the speaker's language). */
+    public tr?: string
   ) {
     super(msg);
+  }
+  text(lang: 'tr' | 'en') {
+    return lang === 'tr' && this.tr ? this.tr : this.message;
   }
 }
 
@@ -288,7 +387,12 @@ export function knobView(bank: BankConfig, lang: 'tr' | 'en' = 'tr') {
 
 /** Coerce a raw value (from voice/LLM/regex) to the knob's type, or throw a readable error. */
 function coerce(k: Knob, current: unknown, raw: unknown): unknown {
-  if (k.locked) throw new OpsError(`${k.label.en} cannot be changed: ${k.locked}`);
+  if (k.locked)
+    throw new OpsError(
+      `${k.label.en} cannot be changed: ${k.locked}`,
+      400,
+      `${k.label.tr} değiştirilemez: bu bir platform güvencesi.`
+    );
   if (k.type === 'bool') {
     if (typeof raw === 'boolean') return raw;
     const s = String(raw).toLowerCase().trim();
@@ -303,7 +407,7 @@ function coerce(k: Knob, current: unknown, raw: unknown): unknown {
     if (!phrase || phrase.length > 60) throw new OpsError('Phrase must be 1-60 characters');
     const list = Array.isArray(current) ? (current as string[]) : [];
     if (list.some((p) => p.toLocaleLowerCase('tr') === phrase.toLocaleLowerCase('tr')))
-      throw new OpsError(`"${phrase}" is already in the list`);
+      throw new OpsError(`"${phrase}" is already in the list`, 400, `"${phrase}" zaten listede.`);
     return [...list, phrase];
   }
   const n =
@@ -317,7 +421,11 @@ function coerce(k: Knob, current: unknown, raw: unknown): unknown {
   if (!Number.isFinite(n)) throw new OpsError(`${k.label.en}: expected a number, got "${raw}"`);
   const v = k.type === 'int' ? Math.round(n) : Math.round(n * 100) / 100;
   if ((k.min != null && v < k.min) || (k.max != null && v > k.max))
-    throw new OpsError(`${k.label.en}: ${v} is outside ${k.min}-${k.max}`);
+    throw new OpsError(
+      `${k.label.en}: ${v} is outside ${k.min}-${k.max}`,
+      400,
+      `${k.label.tr}: ${v} izin verilen ${k.min}-${k.max} aralığının dışında.`
+    );
   return v;
 }
 
@@ -402,16 +510,43 @@ export function proposeChange(input: {
   engine: string;
 }): PolicyChange {
   const bank = getBank(input.bankId);
-  if (!input.edits.length) throw new OpsError('No change found in what was said');
+  const said = input.provenance.utterance;
+  const refusal = refusalFor(said);
+  if (refusal) throw new OpsError(refusal.en, 422, refusal.tr);
+  if (!input.edits.length)
+    throw new OpsError(
+      'No policy change found in what was said',
+      422,
+      'Söylediğinizde değiştirebileceğim bir kural bulamadım.'
+    );
   const candidate = structuredClone(bank);
   const edits: Edit[] = [];
   for (const raw of input.edits) {
     const k = KNOBS.find((x) => x.path === raw.path);
-    if (!k) throw new OpsError(`"${raw.path}" is not something the ops agent can change`);
+    if (!k)
+      throw new OpsError(
+        `"${raw.path}" is not something the ops agent can change`,
+        400,
+        'Bu, değiştirebildiğim kurallardan biri değil.'
+      );
     const from = getPath(candidate, k.path);
     const to = coerce(k, from, raw.value);
     if (JSON.stringify(from) === JSON.stringify(to))
-      throw new OpsError(`${k.label.en} is already ${JSON.stringify(to)}`);
+      throw new OpsError(
+        `${k.label.en} is already ${JSON.stringify(to)}`,
+        400,
+        `${k.label.tr} zaten ${JSON.stringify(to)}.`
+      );
+    // The reading must be something the sentence says (no invented numbers or phrases).
+    const shown = k.type === 'phrase' && Array.isArray(to) ? to[to.length - 1] : to;
+    if (k.type !== 'bool' && !valueSaid(said, shown))
+      throw new OpsError(
+        `I read ${k.label.en} = ${JSON.stringify(shown)}, but the sentence doesn't say that. Please state the value explicitly.`,
+        422,
+        `${k.label.tr} için ${JSON.stringify(shown)} anladım ama cümlede bu değer geçmiyor. Değeri açıkça söyler misiniz?`
+      );
+    const jump = jumpProblem(k.label, from, to);
+    if (jump) throw new OpsError(jump.en, 422, jump.tr);
     setPath(candidate, k.path, to);
     edits.push({ path: k.path, label: k.label.en, from, to });
   }
@@ -437,11 +572,23 @@ export function proposeChange(input: {
     layer: 'ops',
     data: { change: change.id, status: change.status }
   });
+  persistChange(change);
   return change;
 }
 
+/**
+ * The pack the gate evaluates: for a Studio-deployed bank, the full compiled
+ * pack as evaluated (all actions on), not the live object whose intents may
+ * still be in shadow; for YAML banks, the live config. Policy is always live.
+ */
+function gateBase(bankId: string): BankConfig {
+  const live = getBank(bankId);
+  const reg = registeredBanks().get(bankId);
+  return structuredClone(reg ? { ...reg.config, policy: live.policy } : live);
+}
+
 function candidateOf(c: PolicyChange): BankConfig {
-  const cfg = structuredClone(getBank(c.bankId));
+  const cfg = gateBase(c.bankId);
   for (const e of c.edits) setPath(cfg, e.path, e.to);
   return cfg;
 }
@@ -453,29 +600,58 @@ function useConfig(cfg: BankConfig) {
 }
 
 /** Demo customer asks for a fee refund; returns what the policy engine says, in plain words. */
-async function feeProbe(cfg: BankConfig): Promise<string> {
+/**
+ * A demo customer asks for a fee refund, set up so the change is visible:
+ * for the yearly limit, the customer already used min(old, new) refunds this
+ * year; for the amount limit, the fee lies between the old and new limit.
+ * Runs in a fresh isolated runtime (clean customer snapshot, live state untouched).
+ */
+async function feeProbe(
+  cfg: BankConfig,
+  setup: { prior?: number; amountBetween?: [number, number] }
+): Promise<{ text: string; prior: number; customer: string } | null> {
   return withIsolatedRuntime(async () => {
     useConfig(cfg);
     setActiveBank(cfg.id);
     const cust = cfg.demoCustomers[0];
-    const s = await startCall({
-      customerId: cust.id,
-      channel: 'web',
-      mode: 'ptt'
-    });
+    if (!cust) return null;
+    const s = await startCall({ customerId: cust.id, channel: 'web', mode: 'ptt' });
     const adapter = getAdapter(cfg.id);
     const accounts = await adapter.listAccounts(cust.id);
     const txs = (
       await Promise.all(accounts.map((a) => adapter.listTransactions(a.id, { days: 90 })))
     ).flat();
-    const fee = txs.find((x) => cfg.fees.find((f) => f.code === x.feeCode)?.waivable);
-    if (!fee) return 'no refundable fee';
+    const [lo, hi] = setup.amountBetween ?? [0, cfg.policy.fees.waiveAmountMax];
+    const fee = txs.find((x) => {
+      const amount = -x.amount.amount;
+      return (
+        cfg.fees.find((f) => f.code === x.feeCode)?.waivable &&
+        amount > (setup.amountBetween ? lo : 0) &&
+        amount <= hi
+      );
+    });
+    if (!fee) return null;
+    const year = (
+      await Promise.all(accounts.map((a) => adapter.listTransactions(a.id, { days: 365 })))
+    )
+      .flat()
+      .filter((x) => x.amount.amount > 0 && /^FEE REFUND/i.test(x.merchant)).length;
+    const want = setup.prior ?? year;
+    for (let i = year; i < want; i++)
+      await adapter.postCredit(
+        fee.accountId,
+        { ...fee.amount, amount: 0.01 },
+        `FEE REFUND ${fee.feeCode}`
+      );
     const r = (await handleToolCall(s.call.id, 'explain_fee', {
       transaction_id: fee.id,
       request_waiver: true
     })) as { status?: string; rules?: string[] };
-    if (r.status === 'awaiting_confirmation') return `refund offered (${fee.merchant})`;
-    return `refused${r.rules?.length ? `: ${r.rules.join('; ')}` : ''}`;
+    const text =
+      r.status === 'awaiting_confirmation'
+        ? `refund offered (${fee.merchant}, ${-fee.amount.amount} ${fee.amount.currency})`
+        : `refused${r.rules?.length ? `: ${r.rules.join('; ')}` : ''}`;
+    return { text, prior: Math.max(want, year), customer: cust.name };
   });
 }
 
@@ -487,7 +663,7 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
   c.status = 'evaluating';
   const t0 = performance.now();
   try {
-    const live = structuredClone(getBank(c.bankId));
+    const live = gateBase(c.bankId);
     const cand = candidateOf(c);
     const base: EvalResult[] = [];
     const next: EvalResult[] = [];
@@ -501,14 +677,29 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
     const generated = generateScenarios(c.edits, live, cand);
     const fixed = next.filter((r, i) => r.passed && !base[i].passed).map((r) => r.scenario);
     let probe: EvalGate['probe'];
-    if (c.edits.some((e) => e.path.startsWith('policy.fees.'))) {
-      const cust = live.demoCustomers[0];
-      probe = {
-        customer: cust.name,
-        ask: 'asks for a fee refund',
-        before: await feeProbe(live),
-        after: await feeProbe(cand)
+    const yearly = c.edits.find((e) => e.path === 'policy.fees.waiveMaxPerYear');
+    const amount = c.edits.find((e) => e.path === 'policy.fees.waiveAmountMax');
+    if (yearly || amount) {
+      const setup = {
+        prior: yearly ? Math.min(Number(yearly.from), Number(yearly.to)) : 0,
+        amountBetween: amount
+          ? ([
+              Math.min(Number(amount.from), Number(amount.to)),
+              Math.max(Number(amount.from), Number(amount.to))
+            ] as [number, number])
+          : undefined
       };
+      const b = await feeProbe(live, setup);
+      const a = await feeProbe(cand, setup);
+      if (a && b)
+        probe = {
+          customer: a.customer,
+          ask: yearly
+            ? `(already ${a.prior} fee refund${a.prior === 1 ? '' : 's'} this year) asks for one more`
+            : 'asks for a refund of a fee between the old and new limit',
+          before: b.text,
+          after: a.text
+        };
     }
     c.gate = {
       total: SCENARIOS.length,
@@ -518,6 +709,10 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
       fixed,
       generated,
       passed: regressions.length === 0 && generated.every((x) => x.passed),
+      allGreen: regressions.length === 0 && next.every((r) => r.passed),
+      preexisting: next
+        .filter((r, i) => !r.passed && !base[i].passed)
+        .map((r) => ({ scenario: r.scenario, title: r.title, error: r.error })),
       ms: Math.round(performance.now() - t0),
       probe
     };
@@ -533,6 +728,7 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
     layer: 'ops',
     data: { change: c.id, status: c.status }
   });
+  persistChange(c);
   return c;
 }
 
@@ -545,8 +741,20 @@ export function approveChange(id: string, by: string, note?: string): PolicyChan
         ? 'Evals regressed; the change cannot be approved'
         : `Change is ${c.status}; run the eval gate first`
     );
+  const who = by.trim() || 'Bank test team';
+  const norm = (x: string) =>
+    x
+      .toLocaleLowerCase('tr-TR')
+      .split(/[·(,]/)[0]
+      .trim();
+  if (norm(who) === norm(c.provenance.speaker) || /\b(ops agent|pack|claude)\b/i.test(who))
+    throw new OpsError(
+      'Four eyes: the person who stated the rule (or the ops agent) cannot approve it. The bank test team approves.',
+      403,
+      'Dört göz kuralı: kuralı söyleyen kişi (ya da ops ajanı) onaylayamaz. Onay bankanın test ekibine ait.'
+    );
   c.approval = {
-    by: by.trim() || 'Bank test team',
+    by: who,
     at: new Date().toISOString(),
     note,
     lineHashes: (c.lines ?? []).map((l) => l.hash)
@@ -558,6 +766,7 @@ export function approveChange(id: string, by: string, note?: string): PolicyChan
     layer: 'ops',
     data: { change: c.id, status: c.status }
   });
+  persistChange(c);
   return c;
 }
 
@@ -654,7 +863,11 @@ export function shipChange(id: string): PolicyChange {
     throw new OpsError(
       c.status === 'gated'
         ? 'Waiting for the bank test team to approve'
-        : `Change is ${c.status}; it cannot ship`
+        : `Change is ${c.status}; it cannot ship`,
+      400,
+      c.status === 'gated'
+        ? 'Banka test ekibinin onayı bekleniyor.'
+        : 'Bu değişiklik bu durumda yayına alınamaz.'
     );
   const bank = getBank(c.bankId);
   for (const e of c.edits)
@@ -688,6 +901,7 @@ export function shipChange(id: string): PolicyChange {
       channels: c.propagation.channels.length
     }
   });
+  persistChange(c);
   return c;
 }
 
@@ -713,6 +927,7 @@ export function rollbackChange(id: string): PolicyChange {
     layer: 'policy',
     data: { change: c.id, status: c.status }
   });
+  persistChange(c);
   return c;
 }
 
@@ -728,6 +943,7 @@ export function rejectChange(id: string, reason?: string): PolicyChange {
     layer: 'ops',
     data: { change: c.id, status: c.status }
   });
+  persistChange(c);
   return c;
 }
 

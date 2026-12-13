@@ -43,7 +43,8 @@ ${sc.goal}
 - Answer the agent's questions with what you know. If you don't know something, say so.
 - If the agent reads details back, check them against what you know. If they are right, say yes clearly; if wrong, correct them.
 - Don't invent account numbers or amounts you weren't given.
-- When your issue is handled (or you were told a person will take over), say a short goodbye and then call hang_up.`;
+- If the agent asks you to confirm something, always answer out loud (yes or no) first. Never hang up on an open question.
+- Only when the agent has clearly said it is DONE (or that a person will take over), say a short goodbye and then call hang_up.`;
 }
 
 function pct(xs: number[], p: number) {
@@ -69,7 +70,7 @@ async function judge(sc: V2VScenario, turns: V2VTurn[], tools: ToolStep[]): Prom
     )
     .join('\n');
   const trace = tools
-    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 400)}`)
+    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 3000)}`)
     .join('\n');
   const j = await judgeJson<Record<string, unknown>>(
     JUDGE_SYSTEM,

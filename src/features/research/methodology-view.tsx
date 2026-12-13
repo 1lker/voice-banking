@@ -54,9 +54,13 @@ export function MethodologyView() {
         }
         stats={[
           {
-            value: s ? pct((s.agree + s.deviations) / s.calls) : '…',
-            label: 'policy agreement with human agents in shadow',
-            hint: s ? `${s.calls} historical calls, ${s.bankName}` : undefined
+            value: s ? `${s.agree}/${s.calls}` : '…',
+            label: 'past calls where the agent decided exactly as the human did',
+            hint: s
+              ? s.deviations > 0
+                ? `${s.deviations === 1 ? 'In the other one' : `In ${s.deviations} others`} the human broke the written procedure and the agent did not · ${s.bankName}`
+                : s.bankName
+              : undefined
           },
           {
             value: live ? `${suitePassed}/${live.suite.runs.length}` : '…',
@@ -69,8 +73,10 @@ export function MethodologyView() {
           },
           {
             value: code ? `${code.tests.cases}` : '…',
-            label: 'unit tests gate every pull request',
-            hint: code ? `${code.tests.files} test files` : undefined
+            label: 'automated test cases in the repo',
+            hint: code
+              ? `${code.tests.files} test files, run before each merge; CI itself runs a typecheck`
+              : undefined
           }
         ]}
         meta={
@@ -101,7 +107,7 @@ export function MethodologyView() {
             href: '#shadow',
             title: 'Checked against real staff',
             body: s
-              ? `The agent matched the bank’s own policy on ${pct((s.agree + s.deviations) / s.calls)} of ${s.calls} past calls.`
+              ? `The agent made the same decision as the human on ${s.agree} of ${s.calls} past calls${s.deviations > 0 ? `; ${s.deviations === 1 ? 'in the other, the human' : `in ${s.deviations} others, humans`} broke the written procedure` : ''}.`
               : 'The agent re-decides past calls and is compared with staff.'
           },
           {

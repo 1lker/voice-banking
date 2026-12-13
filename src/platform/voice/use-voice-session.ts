@@ -161,8 +161,16 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     setUserSpeaking(false);
     setPending(null);
     setState((s) => (s === 'idle' ? s : 'ended'));
-    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST' });
+    // keepalive: the request survives the tab closing (see the pagehide effect below).
+    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST', keepalive: true });
   }, []);
+
+  // Closing or reloading the tab mid-call must still end the call, or it stays "live" forever.
+  useEffect(() => {
+    const onHide = () => stop();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [stop]);
 
   const runFunctionCalls = useCallback(
     async (calls: FnCall[]) => {

@@ -1,5 +1,5 @@
 import 'server-only';
-import { addTranscript, startCall } from '../../runtime/calls';
+import { addTranscript, endCall, startCall } from '../../runtime/calls';
 import { handleToolCall } from '../../runtime/orchestrator';
 import { getBank, rt, setActiveBank } from '../../runtime/state';
 import { adapterFactory, studio } from '../../studio/store';
@@ -191,7 +191,8 @@ export async function openAgent(
     lang,
     channel: 'phone',
     mode: 'hands-free',
-    provider: which
+    provider: which,
+    synthetic: true
   });
   const t =
     which === 'gemini-live'
@@ -260,7 +261,10 @@ export async function openAgent(
     say: t.say,
     hear: t.hear,
     heardText: t.heardText,
-    close: t.close,
+    close: () => {
+      t.close();
+      endCall(call.id);
+    },
     turn,
     greet
   };

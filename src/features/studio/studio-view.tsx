@@ -64,7 +64,7 @@ function Stepper({ state, busyIndex }: { state: StudioState | undefined; busyInd
               className={cn(
                 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors',
                 reachable && 'hover:bg-muted/60',
-                isCurrent && 'bg-[#2EC4B6]/10',
+                isCurrent && 'bg-brand/10',
                 !reachable && 'opacity-50'
               )}
             >
@@ -72,7 +72,7 @@ function Stepper({ state, busyIndex }: { state: StudioState | undefined; busyInd
                 className={cn(
                   'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold',
                   isDone && 'border-call-accept bg-call-accept text-white',
-                  !isDone && (isCurrent || isBusy) && 'border-[#2EC4B6] text-[#2EC4B6]',
+                  !isDone && (isCurrent || isBusy) && 'border-brand text-brand',
                   !isDone && !isCurrent && !isBusy && 'text-muted-foreground'
                 )}
               >
@@ -203,7 +203,7 @@ export function StudioView() {
             ) : evaluate.isPending ? (
               <Card>
                 <CardContent className='flex items-center gap-3 py-8'>
-                  <Icons.spinner className='size-5 animate-spin text-[#2EC4B6]' />
+                  <Icons.spinner className='size-5 animate-spin text-brand' />
                   <span className='text-sm'>
                     Running the eval suite and replaying every historical call in shadow mode…
                   </span>

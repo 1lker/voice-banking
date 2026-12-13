@@ -46,7 +46,7 @@ function StepRow({ step, index }: { step: CompileStep | undefined; index: number
     <div
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3 transition-colors',
-        status === 'running' && 'border-[#2EC4B6] bg-[#2EC4B6]/5',
+        status === 'running' && 'border-brand bg-brand/5',
         status === 'done' && tone.success.box,
         status === 'fallback' && tone.warning.box,
         status === 'error' && tone.danger.box,
@@ -55,7 +55,7 @@ function StepRow({ step, index }: { step: CompileStep | undefined; index: number
     >
       <div className='flex items-center gap-2'>
         {status === 'running' ? (
-          <Icons.spinner className='size-5 shrink-0 animate-spin text-[#2EC4B6]' />
+          <Icons.spinner className='size-5 shrink-0 animate-spin text-brand' />
         ) : status === 'done' ? (
           <Icons.circleCheck className={cn('size-5 shrink-0', tone.success.text)} />
         ) : status === 'fallback' ? (

@@ -133,10 +133,11 @@ export function PlatformHome() {
   const m = snap?.metrics;
   return (
     <div className='flex flex-col gap-6'>
-      <Card className='overflow-hidden border-0 bg-gradient-to-br from-[#2A017B] to-[#140040] text-white'>
+      {/* The hero is always dark, so it pins the bright (dark-mode) accent in both themes */}
+      <Card className='overflow-hidden border-0 bg-gradient-to-br from-[#2A017B] to-[#140040] text-white [--brand-foreground:oklch(0.18_0.03_190)] [--brand:oklch(0.78_0.13_182)]'>
         <CardContent className='grid gap-6 p-8 lg:grid-cols-[1.4fr_1fr]'>
           <div>
-            <Badge className='bg-[#2EC4B6] text-white'>AI-native banking platform</Badge>
+            <Badge className='bg-brand text-brand-foreground'>AI-native banking platform</Badge>
             <h2 className='mt-4 text-3xl font-semibold leading-tight'>
               Agents do the work. People handle the exceptions.
             </h2>
@@ -149,7 +150,7 @@ export function PlatformHome() {
             </p>
             <div className='mt-6 flex flex-wrap gap-3'>
               <Button
-                className='bg-[#2EC4B6] hover:bg-[#25a99d]'
+                className='bg-brand text-brand-foreground hover:bg-brand/90'
                 nativeButton={false}
                 render={<Link href='/dashboard/agent' />}
               >
@@ -197,7 +198,7 @@ export function PlatformHome() {
             <Link
               key={p.name}
               href={p.href}
-              className='group relative rounded-lg border p-3 transition hover:border-[#2EC4B6] hover:bg-[#2EC4B6]/5'
+              className='group relative rounded-lg border p-3 transition hover:border-brand hover:bg-brand/5'
             >
               <div className='text-muted-foreground text-[10px] font-semibold uppercase'>
                 Step {i + 1}

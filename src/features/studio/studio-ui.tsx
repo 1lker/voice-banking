@@ -24,9 +24,9 @@ export const tone = {
     box: 'border-destructive/40 bg-destructive/5'
   },
   brand: {
-    text: 'text-[#2EC4B6]',
-    badge: 'border-[#2EC4B6]/40 bg-[#2EC4B6]/10 text-[#1a9e92] dark:text-[#2EC4B6]',
-    box: 'border-[#2EC4B6]/40 bg-[#2EC4B6]/5'
+    text: 'text-brand',
+    badge: 'border-brand/40 bg-brand/10 text-brand',
+    box: 'border-brand/40 bg-brand/5'
   }
 } as const;
 
@@ -117,7 +117,7 @@ export function SectionTitle({
   return (
     <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
       <div className='flex items-start gap-3'>
-        <div className='flex size-7 shrink-0 items-center justify-center rounded-full bg-[#2EC4B6] text-sm font-bold text-white'>
+        <div className='flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground text-sm font-bold'>
           {n}
         </div>
         <div>

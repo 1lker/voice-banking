@@ -269,8 +269,8 @@ export function AgentStudio() {
                 ? 'bg-muted-foreground/30'
                 : pressing
                   ? 'scale-110 bg-red-500'
-                  : 'bg-[#2EC4B6] hover:scale-105',
-              v.agentSpeaking && !pressing && 'ring-4 ring-[#2EC4B6]/40'
+                  : 'bg-brand hover:scale-105',
+              v.agentSpeaking && !pressing && 'ring-4 ring-brand/40'
             )}
           >
             {pressing && (

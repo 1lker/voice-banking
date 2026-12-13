@@ -18,6 +18,10 @@
   --border: oklch(0.92 0 0);
   --input: oklch(0.91 0 0);
   --ring: oklch(0 0 0);
+  /* Voice accent (Mindra teal). Deepened in light mode so white text on it and
+     teal text on white both pass WCAG AA; the raw #2EC4B6 only managed ~2:1. */
+  --brand: oklch(0.56 0.1 184);
+  --brand-foreground: oklch(0.99 0 0);
   --chart-1: oklch(0.81 0.17 75.35);
   --chart-2: oklch(0.55 0.22 264.53);
   --chart-3: oklch(0.72 0 0);
@@ -73,6 +77,8 @@
   --border: oklch(0.26 0 0);
   --input: oklch(0.32 0 0);
   --ring: oklch(0.72 0 0);
+  --brand: oklch(0.78 0.13 182);
+  --brand-foreground: oklch(0.18 0.03 190);
   --chart-1: oklch(0.81 0.17 75.35);
   --chart-2: oklch(0.58 0.21 260.84);
   --chart-3: oklch(0.56 0 0);
@@ -127,6 +133,8 @@
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
     --color-chart-3: var(--chart-3);

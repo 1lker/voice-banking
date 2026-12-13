@@ -80,7 +80,7 @@ export function DisputeBoard() {
                   const [name, ...rest] = n.split(': ');
                   return (
                     <div key={i} className='flex gap-2 text-xs'>
-                      <Icons.circleCheck className='mt-0.5 size-3.5 shrink-0 text-[#2EC4B6]' />
+                      <Icons.circleCheck className='mt-0.5 size-3.5 shrink-0 text-brand' />
                       <div>
                         <code className='font-semibold'>{name}</code>{' '}
                         <span className='text-muted-foreground'>{rest.join(': ')}</span>
@@ -98,9 +98,7 @@ export function DisputeBoard() {
                     <div className='font-medium'>Needs a human decision</div>
                     <div className='mt-1'>{exc.summary}</div>
                     {exc.recommendation && (
-                      <div className='mt-1 text-[#2EC4B6]'>
-                        Recommendation: {exc.recommendation}
-                      </div>
+                      <div className='mt-1 text-brand'>Recommendation: {exc.recommendation}</div>
                     )}
                     <div className='mt-2 flex gap-2'>
                       <Button

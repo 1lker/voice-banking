@@ -289,7 +289,7 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                         ? 'text-primary'
                         : r.role === 'system'
                           ? 'text-muted-foreground'
-                          : 'text-[#2EC4B6]'
+                          : 'text-brand'
                     )}
                   >
                     {r.role === 'user' ? 'Customer' : r.role === 'system' ? 'System' : 'Agent'}

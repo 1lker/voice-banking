@@ -10,6 +10,7 @@ import { getCatalog, registerCatalog } from '@/platform/catalog/loader';
 import { routingAccuracy } from '@/platform/catalog/router';
 import { allIntents } from '@/platform/catalog/schema';
 import { SCENARIOS } from '@/platform/evals/suite';
+import { storedCalls } from '@/platform/audit/call-detail';
 import { voiceStore } from '@/platform/evals/voice/results';
 import { startCall } from '@/platform/runtime/calls';
 import { handleToolCall } from '@/platform/runtime/orchestrator';
@@ -346,16 +347,21 @@ function catalogFacts(): LiveFacts['catalogs'] {
   });
 }
 
-function trafficFacts(): LiveFacts['traffic'] {
-  const all = [...rt().calls.values()];
-  const real = all.filter((c) => !c.seeded);
-  const tc = real.flatMap((c) => c.toolCalls);
+async function trafficFacts(): Promise<LiveFacts['traffic']> {
+  // Calls that happened: this process plus Postgres (earlier instances). Eval scratch calls excluded.
+  const mem = [...rt().calls.values()].filter((c) => !c.synthetic);
+  const seen = new Set(mem.map((c) => c.id));
+  const stored = (await Promise.all(rt().banks.map((b) => storedCalls(b.id))))
+    .flat()
+    .filter((c) => !seen.has(c.id));
+  const all = [...mem, ...stored];
+  const tc = all.flatMap((c) => c.toolCalls ?? []);
   const decisions: Record<Decision, number> = { allow: 0, confirm: 0, deny: 0, escalate: 0 };
   for (const t of tc) if (t.decision) decisions[t.decision]++;
   const lat = tc.map((t) => t.latencyMs).filter((x): x is number => typeof x === 'number');
   return {
-    calls: real.length,
-    seededCalls: all.length - real.length,
+    calls: all.length,
+    simulatedCalls: all.filter((c) => c.simulated).length,
     toolCalls: tc.length,
     decisions,
     toolLatency: lat.length ? dist(lat) : null
@@ -509,7 +515,7 @@ export async function getLiveFacts(): Promise<LiveFacts> {
       deployed: st.deployed,
       rollout: st.rollout
     },
-    traffic: trafficFacts()
+    traffic: await trafficFacts()
   };
 }
 

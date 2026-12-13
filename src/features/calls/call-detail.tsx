@@ -188,6 +188,11 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
         <CardHeader>
           <CardTitle className='flex flex-wrap items-center gap-2 text-base'>
             Call with {call.customerName}
+            {call.simulated && (
+              <Badge variant='outline' className='text-[10px]'>
+                simulated caller
+              </Badge>
+            )}
             {!call.endedAt ? (
               <Badge className='bg-emerald-600 text-[10px]'>LIVE</Badge>
             ) : (

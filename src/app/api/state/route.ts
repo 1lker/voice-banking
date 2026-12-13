@@ -1,3 +1,4 @@
+import { storedCalls } from '@/platform/audit/call-detail';
 import { metrics, summarize } from '@/platform/runtime/calls';
 import { getAdapter, rt } from '@/platform/runtime/state';
 import { bankIdFromRequest } from '@/platform/runtime/tenant';
@@ -14,7 +15,7 @@ export async function GET(req: Request) {
   return Response.json({
     bankId,
     activeId: r.activeBankId,
-    metrics: metrics(bankId),
+    metrics: metrics(bankId, await storedCalls(bankId)),
     calls: calls.slice(0, 50).map(summarize),
     exceptions: r.exceptions.filter((e) => e.bankId === bankId),
     disputes: await getAdapter(bankId).listDisputes(),

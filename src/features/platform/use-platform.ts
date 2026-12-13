@@ -33,8 +33,11 @@ export interface Snapshot {
     calls: number;
     live: number;
     resolutionRate: number;
-    seededCalls?: number;
+    /** Of `calls`: placed by people vs by a simulated caller on the live stack. */
     realCalls?: number;
+    simulatedCalls?: number;
+    /** Of `calls`: read back from Postgres (earlier instances). */
+    storedCalls?: number;
     handoffRate: number;
     avgCostUsd: number;
     avgHandleMinutes: number;

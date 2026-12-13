@@ -74,19 +74,23 @@ export function OpsConsole() {
       <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-5'>
         <Kpi
           label='Resolution rate (no human)'
-          value={m ? pct(m.resolutionRate) : '–'}
+          value={m && m.calls ? pct(m.resolutionRate) : '–'}
           sub={
             m
-              ? `${m.calls} calls (${m.seededCalls ?? 0} seeded demo history) · ${pct(m.handoffRate)} handed off`
+              ? m.calls
+                ? `${m.calls} calls (${m.realCalls ?? m.calls} by people${m.simulatedCalls ? `, ${m.simulatedCalls} simulated caller` : ''}) · ${pct(m.handoffRate)} handed off`
+                : 'No completed calls yet: place one from Phone call'
               : ''
           }
           accent
         />
         <Kpi
           label='Cost per call (AI)'
-          value={m ? usd(m.avgCostUsd) : '–'}
+          value={m && m.calls ? usd(m.avgCostUsd) : '–'}
           sub={
-            m ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg` : ''
+            m && m.calls
+              ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg`
+              : ''
           }
         />
         <Kpi
@@ -96,8 +100,8 @@ export function OpsConsole() {
         />
         <Kpi
           label='Saving per call'
-          value={m ? usd(m.savingPerCallUsd) : '–'}
-          sub={m ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper` : ''}
+          value={m && m.calls ? usd(m.savingPerCallUsd) : '–'}
+          sub={m && m.calls ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper` : ''}
           accent
         />
         <Kpi

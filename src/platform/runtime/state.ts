@@ -5,7 +5,6 @@ import { ADAPTERS } from '../adapters/registry';
 import type { CoreBankingAdapter } from '../adapters/types';
 import { loadBankConfigs } from '../config/loader';
 import type { BankConfig } from '../config/schema';
-import { seedHistory } from '../ops/seed-history';
 import { persistEvent } from '../audit/persist';
 import type {
   AuditEvent,
@@ -86,7 +85,6 @@ function init(): Runtime {
     seq: 0,
     stepDelayMs: Number(process.env.DISPUTE_STEP_MS ?? 900)
   };
-  for (const c of seedHistory(banks)) rt.calls.set(c.id, c);
   return rt;
 }
 

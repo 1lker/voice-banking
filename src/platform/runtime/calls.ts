@@ -175,6 +175,7 @@ export async function ensureCall(callId: string): Promise<CallRecord | undefined
     resolvedIntents: saved.call.resolvedIntents ?? []
   };
   rt().calls.set(call.id, call);
+  for (const p of call.pendingConfirmations ?? []) rt().pending.set(p.confirmationId, p);
   emit({
     bankId: call.bankId,
     callId,

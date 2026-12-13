@@ -10,7 +10,7 @@ import {
   setActiveBank,
   unregisterBank
 } from '../runtime/state';
-import { registerCatalog, setIntentStatus } from '../catalog/loader';
+import { registerCatalog, setIntentStatus, unregisterCatalog } from '../catalog/loader';
 import { allIntents } from '../catalog/schema';
 import { llmAvailable } from './compile';
 import { evaluatePack } from './evaluate';
@@ -200,6 +200,9 @@ export function studioState(): StudioState {
 /** Swap in uploaded materials (a new bank). Keeps any bank that is already deployed. */
 export function setMaterials(m: Materials) {
   const s = studio();
+  // A catalog left registered by an earlier deploy of this bank id (not live now) would show
+  // its shadow statuses to the next evaluation.
+  if (!registeredBanks().has(m.id)) unregisterCatalog(m.id);
   s.materials = m;
   s.pack = null;
   s.engine = null;
@@ -371,6 +374,9 @@ export function setRollout(intent: IntentKey, mode: RolloutMode) {
 export function resetStudio() {
   const s = studio();
   if (s.pack && registeredBanks().has(s.pack.config.id)) unregisterBank(s.pack.config.id);
+  // Deploy registered the compiled catalog and rollout set its intents to shadow; a reset
+  // bank must evaluate like a first run, not see last rehearsal's shadow statuses.
+  if (s.pack) unregisterCatalog(s.pack.config.id);
   g.__vbStudio = undefined;
   studio();
 }

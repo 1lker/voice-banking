@@ -65,7 +65,7 @@ const LAYERS_OF_QUALITY = [
   },
   {
     t: 'Shadow, then every call',
-    d: 'Agent replays historical calls next to the humans who took them; once live, each tool call is logged with its policy rules, so production traffic is the eval set.',
+    d: 'Agent replays the bank’s test scenarios without acting, then shadows live traffic inside the bank; once live, each tool call is logged with its policy rules, so production traffic is the eval set.',
     s: 'Studio + console'
   }
 ];

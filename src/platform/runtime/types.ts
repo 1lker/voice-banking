@@ -69,6 +69,13 @@ export interface CallRecord {
   pendingConfirmations?: PendingAction[];
   /** Changes executed after a screen/keypad/voice confirmation. */
   changesConfirmed?: number;
+  /**
+   * Turn controller state (src/platform/agent/turn.ts). Absent = 'open'.
+   * 'handoff' / 'ended' are terminal for the AI leg: no tool runs after them.
+   */
+  phase?: 'open' | 'awaiting_confirmation' | 'handoff' | 'ended';
+  /** The code-written line that closed the AI leg (transfer or ending line). */
+  closingLine?: string;
   /** Set when the AI handed the call to a human queue. */
   handoff?: { queue: string; reason: string; at: string };
   costUsd: number;
@@ -158,6 +165,10 @@ export interface ConfirmationCard {
 }
 
 export interface PendingAction {
+  /** When the read-back was issued: only a customer turn after this can confirm. */
+  requestedAt?: string;
+  /** Confirm proposals refused because the transcriber heard nothing from the customer. */
+  silentRetries?: number;
   confirmationId: string;
   callId: string;
   action: string;

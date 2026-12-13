@@ -1,0 +1,249 @@
+/**
+ * Turn controller: the model proposes, code decides AND code writes the commitment.
+ * Same path for every voice provider (OpenAI Realtime, Gemini Live, ElevenLabs): handleToolCall.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { heardConfirmation } from '@/platform/agent/turn';
+import { addTranscript, startCall } from '@/platform/runtime/calls';
+import { confirmGate, handleToolCall } from '@/platform/runtime/orchestrator';
+import { getAdapter, getBank, setActiveBank, withIsolatedRuntime } from '@/platform/runtime/state';
+
+beforeAll(() => {
+  confirmGate.waitMs = 150;
+});
+
+async function open(bankId: string, customerIndex = 0, channel: 'phone' | 'web' = 'phone') {
+  setActiveBank(bankId);
+  const bank = getBank(bankId);
+  const s = await startCall({
+    customerId: bank.demoCustomers[customerIndex].id,
+    channel,
+    mode: 'hands-free'
+  });
+  return {
+    ...s,
+    adapter: getAdapter(bankId),
+    tool: (name: string, args: unknown = {}) =>
+      handleToolCall(s.call.id, name, args) as Promise<any>,
+    user: (text: string) => addTranscript(s.call.id, 'user', text),
+    agent: (text: string) => addTranscript(s.call.id, 'agent', text)
+  };
+}
+
+const cardStatus = async (c: Awaited<ReturnType<typeof open>>, last4: string) =>
+  (await c.adapter.listCards(c.customer.id)).find((x) => x.last4 === last4)?.status;
+
+describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
+  it('read-back is a code-written line and nothing changes yet', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      expect(r.status).toBe('awaiting_confirmation');
+      expect(r.phase).toBe('awaiting_confirmation');
+      expect(r.not_done).toBe(true);
+      expect(r.say_mode).toBe('verbatim');
+      expect(r.say).toContain(r.readback);
+      expect(r.say).toMatch(/1/); // phone: keypad prompt is part of the line
+      expect(c.call.phase).toBe('awaiting_confirmation');
+    }));
+
+  it('the model cannot confirm for the customer in the same turn', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      c.user(
+        bankId === 'harbor' ? 'I lost my credit card, block it' : 'Kredi kartımı kaybettim, kapatın'
+      );
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      const last4 = r.card.lines[0].value.slice(-4);
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('awaiting_confirmation');
+      expect(x.not_done).toBe(true);
+      expect(x.say).toContain(r.readback);
+      expect(await cardStatus(c, last4)).toBe('active');
+      expect(c.call.toolCalls.at(-1)?.rules?.[0]).toMatchObject({
+        id: 'confirm.explicit_customer_yes',
+        passed: false
+      });
+    }));
+
+  it('a customer turn that arrives late but before the read-back was spoken is not a yes', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      c.user(bankId === 'harbor' ? 'yes please block it' : 'evet kapatın'); // STT of the request, landing late
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('awaiting_confirmation');
+      expect(await cardStatus(c, r.card.lines[0].value.slice(-4))).toBe('active');
+    }));
+
+  it("a customer's no after the read-back blocks an approved=true proposal", () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      c.agent(r.say);
+      c.user(bankId === 'harbor' ? "No, wait, that's the wrong card" : 'Hayır, o kart değil');
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('awaiting_confirmation');
+      expect(x.say).not.toContain(r.readback);
+      expect(await cardStatus(c, r.card.lines[0].value.slice(-4))).toBe('active');
+    }));
+
+  it('after the spoken yes the change runs and the outcome line comes from code', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      const last4 = r.card.lines[0].value.slice(-4);
+      c.agent(r.say);
+      c.user(bankId === 'harbor' ? 'Yes.' : 'Evet.');
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('done');
+      expect(x.phase).toBe('open');
+      expect(x.say_mode).toBe('verbatim');
+      expect(x.say).toContain(last4.split('').join(' '));
+      expect(await cardStatus(c, last4)).toBe('blocked_lost');
+    }));
+
+  it('keypad 1 is an explicit confirm event; a declined one changes nothing', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      c.agent(r.say);
+      c.user('[DTMF: 1]');
+      expect((await c.tool('confirm_pending_action', { approved: true })).status).toBe('done');
+
+      const d = await open(bankId);
+      const r2 = await d.tool('card_freeze', {
+        reason: 'temporary_freeze',
+        card_kind: 'debit'
+      });
+      d.agent(r2.say);
+      d.user(bankId === 'harbor' ? 'no' : 'hayır');
+      const x = await d.tool('confirm_pending_action', { approved: false });
+      expect(x.status).toBe('cancelled');
+      expect(x.not_done).toBe(true);
+      expect(x.say).toBeTruthy();
+    }));
+
+  it('"which card?" is a question, never an error', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('card_freeze', { reason: 'lost' });
+      expect(r.status).toBe('needs_input');
+      expect(r.error).toBeUndefined();
+      expect(r.ask).toContain('****');
+    }));
+
+  it('policy escalation is a real handoff: one line, call state closed, no tool runs after it', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId, 1); // the pack's flagged customer
+      const r = await c.tool('card_freeze', { reason: 'lost' });
+      expect(r.status).toBe('escalated');
+      expect(r.phase).toBe('handoff');
+      expect(r.not_done).toBe(true);
+      expect(r.hangup).toBe(true);
+      expect(r.then).toBe('hangup');
+      expect(r.say_mode).toBe('verbatim');
+      expect(r.handoff.status).toBe('transferred');
+      expect(c.call.handoff?.reason).toBe('policy_escalation');
+      expect(c.call.outcome).toBe('handoff');
+
+      // The model keeps going (second handoff, another lookup): the platform refuses quietly, without "error".
+      for (const [name, args] of [
+        ['human_handoff', { reason: 'policy_escalation', summary: 'x' }],
+        ['get_balance_spending', {}]
+      ] as const) {
+        const again = await c.tool(name, args);
+        expect(again.status).toBe('call_closed');
+        expect(again.error).toBeUndefined();
+        expect(again.hangup).toBe(true);
+      }
+      // "Sizi aktarıyorum" is now true, so the speech check does not "correct" it.
+      expect(c.agent(r.say).correction).toBeUndefined();
+    }));
+
+  it('customer-requested handoff closes the AI leg with the tool line', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const r = await c.tool('human_handoff', {
+        reason: 'customer_request',
+        summary: 'wants a person'
+      });
+      expect(r.status).toBe('transferred');
+      expect(r.phase).toBe('handoff');
+      expect(r.say_mode).toBe('verbatim');
+      expect(r.hangup).toBe(true);
+      expect((await c.tool('card_freeze', { reason: 'lost' })).status).toBe('call_closed');
+    }));
+
+  it('a new read-back replaces the old one: yes can only mean the latest', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open(bankId);
+      const a = await c.tool('card_freeze', {
+        reason: 'lost',
+        card_kind: 'credit'
+      });
+      const b = await c.tool('card_freeze', {
+        reason: 'temporary_freeze',
+        card_kind: 'debit'
+      });
+      c.agent(b.say);
+      c.user(bankId === 'harbor' ? 'yes' : 'evet');
+      const x = await c.tool('confirm_pending_action', { approved: true });
+      expect(x.status).toBe('done');
+      expect(await cardStatus(c, a.card.lines[0].value.slice(-4))).toBe('active');
+      expect(await cardStatus(c, b.card.lines[0].value.slice(-4))).toBe('frozen');
+    }));
+});
+
+describe('transfer lookup: code decides whether the transfer is identified', () => {
+  it('several transfers: the result carries the question, one rail narrows it to one', () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('harbor');
+      const all = await c.tool('get_transfer_status', {});
+      expect(all.match).toBe('multiple');
+      expect(all.ask).toContain('Bayview Property Mgmt');
+      const wire = await c.tool('get_transfer_status', { rail: 'WIRE' });
+      expect(wire.match).toBe('single');
+      expect(wire.transfers[0].counterparty).toBe('Bayview Property Mgmt');
+      expect(wire.transfers[0].status).toBe('held_for_review');
+      expect(wire.transfers[0].expected).toBeUndefined();
+    }));
+});
+
+describe('heardConfirmation', () => {
+  it.each([
+    [['Evet.'], 'tr', 'yes'],
+    [['evet evet onaylıyorum'], 'tr', 'yes'],
+    [['Tamam, kapatın lütfen'], 'tr', 'yes'],
+    [['Hayır'], 'tr', 'no'],
+    [['yok istemiyorum, vazgeçtim'], 'tr', 'no'],
+    [['o kart değil'], 'tr', 'no'],
+    [['bir saniye hangi kart bu'], 'tr', 'unclear'],
+    [['[DTMF: 1]'], 'tr', 'yes'],
+    [['[DTMF: 2]'], 'en', 'no'],
+    [['Yeah, go ahead'], 'en', 'yes'],
+    [["No, don't"], 'en', 'no'],
+    [['which card is that'], 'en', 'unclear'],
+    [[], 'en', 'none']
+  ] as const)('%j (%s) -> %s', (said, lang, want) => {
+    expect(heardConfirmation([...said], lang)).toBe(want);
+  });
+});

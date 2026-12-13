@@ -34,6 +34,8 @@ const transferred = (c: CallRecord) =>
 /** Returns a correction note for the model, or undefined when speech matches the platform. */
 export function checkAgentSpeech(call: CallRecord, text: string): string | undefined {
   const tr = call.lang === 'tr';
+  // The AI leg is over: a correction would make the model speak into a call it no longer owns.
+  if (call.phase === 'handoff' || call.phase === 'ended') return undefined;
   if (CLAIMS_CHANGE.test(text) && !changeDone(call)) {
     (call.flags ??= []).includes('speech_claim_corrected') ||
       call.flags.push('speech_claim_corrected');

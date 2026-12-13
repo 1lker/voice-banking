@@ -81,7 +81,10 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
         title: t(ctx.lang, 'Harcamaya itiraz', 'Dispute charge'),
         lines: [
           { label: t(ctx.lang, 'İşyeri', 'Merchant'), value: tx.merchant },
-          { label: t(ctx.lang, 'Tutar', 'Amount'), value: fmtMoney(amt, ctx.lang) },
+          {
+            label: t(ctx.lang, 'Tutar', 'Amount'),
+            value: fmtMoney(amt, ctx.lang)
+          },
           {
             label: t(ctx.lang, 'Tarih', 'Date'),
             value: new Date(tx.postedAt).toLocaleString(ctx.lang === 'tr' ? 'tr-TR' : 'en-US')
@@ -119,7 +122,11 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
       }
     ];
     if (!rules[0].passed || !rules[2].passed)
-      return { decision: 'deny', rules, reason: 'Outside dispute window or not a debit' };
+      return {
+        decision: 'deny',
+        rules,
+        reason: 'Outside dispute window or not a debit'
+      };
     if (!rules[1].passed) return { decision: 'escalate', rules, reason: 'Too many open disputes' };
     return { decision: 'confirm', rules };
   },
@@ -143,5 +150,13 @@ export const disputeCharge: ActionDef<z.infer<typeof P>, F> = {
         'Dispute opened; the back-office agent is reviewing it. The customer gets an SMS with the outcome.'
       )
     };
+  },
+  outcome(ctx, _p, f) {
+    const amt = fmtMoney({ ...f.tx.amount, amount: Math.abs(f.tx.amount.amount) }, ctx.lang);
+    return t(
+      ctx.lang,
+      `Tamam, ${f.tx.merchant} işyerindeki ${amt} tutarındaki harcama için itirazınız açıldı. İnceleme sonucu size SMS ile bildirilecek. Başka bir konuda yardımcı olabilir miyim?`,
+      `Done: your dispute for the ${amt} charge from ${f.tx.merchant} is open. You'll get a text message with the outcome of the review. Is there anything else I can help you with?`
+    );
   }
 };

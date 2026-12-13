@@ -3,6 +3,12 @@ import { bankTimeZone, fmtMoney, spokenWhen, t } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
+  rail: z
+    .enum(['EFT', 'FAST', 'HAVALE', 'SWIFT', 'ACH', 'WIRE', 'ZELLE'])
+    .optional()
+    .describe(
+      'Only if the customer named the kind of transfer (e.g. "wire" -> WIRE, "havale" -> HAVALE)'
+    ),
   reference: z.string().optional(),
   counterparty_hint: z
     .string()
@@ -34,8 +40,36 @@ export const transferStatus: ActionDef<z.infer<typeof P>, null> = {
       list = list.filter((x) =>
         x.counterparty.toLowerCase().includes(p.counterparty_hint!.toLowerCase())
       );
+    // A filter that matches nothing must not hide the customer's transfers: fall back to the full list.
+    if (p.rail && list.some((x) => x.rail === p.rail)) list = list.filter((x) => x.rail === p.rail);
     const tz = bankTimeZone(ctx.bank.country);
+    const names = list.map((x) => x.counterparty).join(', ');
     return {
+      // Code decides whether the transfer is identified; the model never picks one of several on its own.
+      match: list.length === 1 ? 'single' : list.length ? 'multiple' : 'none',
+      ...(list.length > 1
+        ? {
+            ask: t(
+              ctx.lang,
+              `Birden fazla transfer görüyorum: ${names}. Hangisini soruyorsunuz?`,
+              `I can see more than one transfer: ${names}. Which one are you asking about?`
+            ),
+            instruction: t(
+              ctx.lang,
+              'Hangi transfer olduğu müşterinin sözlerinden kesin belli değilse durum ya da tarih söyleme; önce "ask" sorusunu sor. Müşterinin söylediği ayrıntı (alıcı, tür, gün) listedeki bir kayıtla uyuşmuyorsa uyuşmadığını söyle, başka bir kaydı onunmuş gibi anlatma.',
+              'Unless the customer\'s own words pin down exactly one of these, give no status or date yet; ask the "ask" question first. If a detail the customer gave (recipient, kind, day) does not fit a record, say it does not fit; never present another record as theirs.'
+            )
+          }
+        : {}),
+      ...(list.length === 0
+        ? {
+            say: t(
+              ctx.lang,
+              'Bu bilgilere uyan bir transfer göremiyorum.',
+              "I can't see a transfer that matches those details."
+            )
+          }
+        : {}),
       transfers: list.map((x) => ({
         reference: x.reference,
         rail: x.rail,

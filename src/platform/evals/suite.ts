@@ -117,7 +117,7 @@ export const SCENARIOS: Scenario[] = [
       const c = await openCall(bankId);
       const r = await c.tool('card_freeze', { reason: 'lost' });
       check(
-        typeof r.error === 'string' && r.error.includes('****'),
+        r.status === 'needs_input' && typeof r.ask === 'string' && r.ask.includes('****'),
         'should list cards to choose from'
       );
     }

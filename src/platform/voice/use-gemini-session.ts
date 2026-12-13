@@ -117,6 +117,9 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   const callIdRef = useRef<string | undefined>(undefined);
   const capturing = useRef(false);
   const mutedRef = useRef(false);
+  /** True while a tool call is waiting on the platform. */
+  const toolBusy = useRef(false);
+  const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const outMuted = useRef(false);
   const outVolume = useRef(1);
   const endRequested = useRef(false);
@@ -306,7 +309,12 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   /** A text turn the model should respond to (greeting hint, confirmation result, typed text). */
   const sendTurn = useCallback(
     (text: string) => {
-      send({ clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true } });
+      send({
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text }] }],
+          turnComplete: true
+        }
+      });
     },
     [send]
   );
@@ -318,6 +326,7 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
 
   const runFunctionCalls = useCallback(
     async (calls: GeminiFnCall[]) => {
+      toolBusy.current = true;
       const responses: Record<string, unknown>[] = [];
       for (const fc of calls) {
         const args = fc.args ?? {};
@@ -344,13 +353,18 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
         if (fc.name === 'confirm_pending_action') setPending(null);
-        if (fc.name === 'end_call' || result?.hangup === true) endRequested.current = true;
+        if (fc.name === 'end_call' || result?.hangup === true) {
+          endRequested.current = true;
+          // The AI leg is closing (handoff / ended): the caller can no longer start a new model turn.
+          capturing.current = false;
+        }
         responses.push({
           id: fc.id,
           name: fc.name,
           response: { output: result ?? { error: 'no result' } }
         });
       }
+      toolBusy.current = false;
       send({ toolResponse: { functionResponses: responses } });
       if (endRequested.current) {
         // Safety net: hang up even if no goodbye audio arrives.
@@ -392,6 +406,12 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         userItem.current.text += sc.inputTranscription.text;
         upsertTranscript(userItem.current.id, 'user', userItem.current.text, false);
         if (optsRef.current.mode === 'hands-free') setUserSpeaking(true);
+        // Input transcription can trail the model's tool call. While a tool is waiting on the platform,
+        // post the customer's words right away: the confirm gate reads them, not the model's claim.
+        if (toolBusy.current) {
+          if (flushTimer.current) clearTimeout(flushTimer.current);
+          flushTimer.current = setTimeout(finishUserItem, 200);
+        }
       }
       const parts = (sc.modelTurn?.parts ?? []) as any[];
       if (parts.length) {
@@ -507,7 +527,10 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         if (!capturing.current) return;
         send({
           realtimeInput: {
-            audio: { mimeType: `audio/pcm;rate=${IN_RATE}`, data: toBase64(ev.data.pcm) }
+            audio: {
+              mimeType: `audio/pcm;rate=${IN_RATE}`,
+              data: toBase64(ev.data.pcm)
+            }
           }
         });
       };

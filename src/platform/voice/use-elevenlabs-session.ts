@@ -129,6 +129,8 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       if (name === 'confirm_pending_action') setPending(null);
       if (name === 'end_call' || result?.hangup === true) {
         endRequested.current = true;
+        // The AI leg is closing (handoff / ended): the caller can no longer start a new model turn.
+        conv.current?.setMicMuted(true);
         // Let the goodbye play out, then hang up (the phone UI watches the end_call tool event).
         setTimeout(() => {
           if (optsRef.current.channel === 'web') stop();

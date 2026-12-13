@@ -89,7 +89,7 @@ export const navGroups: NavGroup[] = [
         shortcut: ['c', 'c'],
         items: []
       },
-      { title: 'Branch kiosk', url: '/kiosk', icon: 'headset', items: [] },
+      { title: 'Branch kiosk', url: '/kiosk', icon: 'laptop', items: [] },
       {
         title: 'Voice lab',
         url: '/dashboard/voice-lab',

@@ -183,10 +183,20 @@ export async function ensureAgent(bank: BankConfig, tools: ToolSpec[]): Promise<
   const hit = agentCache().get(name);
   if (hit) return hit;
 
-  const list = await el<{ agents: { agent_id: string; name: string }[] }>(
-    `/v1/convai/agents?search=${encodeURIComponent(name)}&page_size=10`
-  );
-  const found = list.agents?.find((a) => a.name === name);
+  // `search` does not match these names reliably (it returned nothing and every restart created a
+  // new agent), so page through the newest agents and match the exact name.
+  let found: { agent_id: string; name: string } | undefined;
+  let cursor: string | undefined;
+  for (let page = 0; page < 5 && !found; page++) {
+    const list = await el<{
+      agents: { agent_id: string; name: string }[];
+      has_more?: boolean;
+      next_cursor?: string;
+    }>(`/v1/convai/agents?page_size=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    found = list.agents?.find((a) => a.name === name);
+    if (!list.has_more || !list.next_cursor) break;
+    cursor = list.next_cursor;
+  }
   if (found) {
     agentCache().set(name, found.agent_id);
     return found.agent_id;

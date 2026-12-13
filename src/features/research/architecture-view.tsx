@@ -1,0 +1,317 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { LAYERS } from '@/features/platform/layers';
+import type { CodebaseFacts, LiveFacts } from './api/types';
+import {
+  Figure,
+  Hero,
+  Prose,
+  ResearchShell,
+  Section,
+  Skeleton,
+  ago,
+  ms,
+  pct
+} from './components/editorial';
+import { LatencyBudget } from './components/latency-budget';
+import { PolicyFlow } from './components/policy-flow';
+import { BankMatrix, CodeComposition } from './components/portability';
+import { RouterDiagram, ScalingChart } from './components/scaling';
+import { SystemDiagram } from './components/system-diagram';
+import { Topology } from './components/topology';
+import { researchQueries } from './queries';
+
+const TOC = [
+  { id: 'system', label: 'System' },
+  { id: 'policy', label: 'Model proposes, code decides' },
+  { id: 'latency', label: 'Latency budget' },
+  { id: 'portability', label: 'Multi-bank portability' },
+  { id: 'scale', label: 'Scaling to 1000 intents' },
+  { id: 'onprem', label: 'On-prem topology' },
+  { id: 'limits', label: 'Limitations' }
+];
+
+function layerFacts(id: string, live?: LiveFacts, code?: CodebaseFacts): string[] {
+  if (!live) return [];
+  const b = live.banks;
+  switch (id) {
+    case 'caller':
+      return [
+        'Verified upstream by the bank’s IVR (auth is out of scope here).',
+        'Phone (DTMF 1/2 confirms) or web (on-screen confirmation card).'
+      ];
+    case 'channel':
+      return [
+        'Browser: WebRTC straight to the model, audio never transits our server.',
+        'Phone: SIP gateway in the bank, same session contract.'
+      ];
+    case 'voice':
+      return b.map(
+        (x) =>
+          `${x.name}: ${x.voice.provider} · ${x.voice.model} · voice ${x.voice.voice} · ${x.turn.type} (${x.turn.eagerness}), reasoning ${x.turn.reasoningEffort}`
+      );
+    case 'agent':
+      return b.map(
+        (x) =>
+          `${x.name}: persona ${x.persona}, ${x.context.tools} tools (${x.context.toolSchemaChars.toLocaleString('en-US')} chars of schema), ${x.context.instructionChars.toLocaleString('en-US')} chars of instructions, generated from the pack`
+      );
+    case 'policy': {
+      const rules = new Set(
+        live.suite.runs.flatMap((r) => r.steps.flatMap((s) => s.rules.map((x) => x.id)))
+      );
+      return [
+        `${rules.size} distinct rules fired across the eval suite, ${[...rules].filter((r) => r.startsWith('global.')).length} of them global.`,
+        'Decisions: allow · confirm (read-back + yes) · deny · escalate to a human.'
+      ];
+    }
+    case 'actions':
+      return live.actions.map((a) => `${a.tool}: ${a.description}`);
+    case 'adapter': {
+      const per = code?.areas.find((a) => a.id === 'per-bank');
+      return [
+        ...b.map(
+          (x) =>
+            `${x.name}: ${x.adapter}${x.source === 'studio' ? ' (generated declarative mapping)' : ''}`
+        ),
+        ...(per
+          ? [`${per.lines} lines of hand-written adapter code across ${per.files} banks.`]
+          : [])
+      ];
+    }
+    case 'core':
+      return [
+        'Simulated here with realistic shapes: Turkish legacy fields in kuruş, US nested JSON in cents with MCCs.'
+      ];
+    default:
+      return [];
+  }
+}
+
+export function ArchitectureView() {
+  const { data: live } = useQuery(researchQueries.live());
+  const { data: code } = useQuery(researchQueries.codebase());
+  const [sel, setSel] = useState('policy');
+  const layer = LAYERS.find((l) => l.id === sel);
+
+  const suitePass = live
+    ? live.suite.runs.filter((r) => r.passed).length / live.suite.runs.length
+    : null;
+  const perBank = code
+    ? (() => {
+        const shared = code.areas
+          .filter((a) => a.kind === 'shared')
+          .reduce((s, a) => s + a.lines, 0);
+        const pb =
+          (code.areas.find((a) => a.id === 'per-bank')?.lines ?? 0) +
+          (code.areas.find((a) => a.id === 'config')?.lines ?? 0);
+        const n = Math.max(1, code.bankFiles.length);
+        return pb / n / (shared + pb);
+      })()
+    : null;
+
+  return (
+    <ResearchShell toc={TOC}>
+      <Hero
+        eyebrow='System card · Architecture'
+        title='A voice agent a bank can actually deploy'
+        abstract={
+          <>
+            One speech-to-speech model talks to the caller. Everything that touches money or a card
+            goes through deterministic code the model cannot bypass, and everything that differs
+            between banks lives in a reviewed bank pack. This page is generated from the running
+            system: the diagrams light up with live traffic and every number is computed, not typed.
+          </>
+        }
+        stats={[
+          { value: live ? live.banks.length : '…', label: 'banks running on the same code path' },
+          {
+            value: suitePass !== null ? pct(suitePass) : '…',
+            label: 'deterministic eval scenarios passing',
+            hint: live ? `${live.suite.runs.length} runs, ${ago(live.suite.ranAt)}` : undefined
+          },
+          {
+            value: live ? ms(live.toolPath.read.p95) : '…',
+            label: 'p95 server tool path (policy + actions)',
+            hint: 'in-process, simulated core'
+          },
+          {
+            value: perBank !== null ? pct(perBank, 1) : '…',
+            label: 'of a bank’s code is bank-specific',
+            hint: 'adapter + pack vs shared platform'
+          }
+        ]}
+        meta={
+          <>
+            Live facts {live ? `computed ${ago(live.generatedAt)}` : 'loading'} · code facts from
+            build {code?.commit ? <code>{code.commit}</code> : ''}{' '}
+            {code ? `(${ago(code.builtAt)})` : ''}
+          </>
+        }
+      />
+
+      <Section
+        id='system'
+        n={1}
+        title='System'
+        lede='Seven layers between the caller and the bank’s core. Two kinds of things change per bank: configuration (the bank pack) and the core adapter. Click a layer.'
+      >
+        <Figure
+          n={1}
+          title='Request path'
+          caption='Audio goes from the caller straight to the voice model. Every tool call the model makes crosses into our server, where policy decides. Line counts are measured from the source tree at build time.'
+          source='/api/research/live, /api/research/codebase, live event stream'
+        >
+          {code || live ? (
+            <SystemDiagram live={live} code={code} selected={sel} onSelect={setSel} />
+          ) : (
+            <Skeleton h={260} />
+          )}
+          <div className='mt-6 grid gap-6 border-t pt-5 md:grid-cols-[220px_1fr]'>
+            <div>
+              <div className='text-sm font-semibold capitalize'>{layer?.name ?? sel}</div>
+              <div className='text-muted-foreground text-xs'>{layer?.what}</div>
+              {layer && (
+                <div className='text-muted-foreground mt-2 text-xs'>Per bank: {layer.perBank}</div>
+              )}
+            </div>
+            <ul className='text-muted-foreground space-y-1 text-xs'>
+              {layerFacts(sel, live, code).map((f) => (
+                <li key={f} className='border-b pb-1 last:border-0'>
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Figure>
+      </Section>
+
+      <Section
+        id='policy'
+        n={2}
+        title='The model proposes, code decides'
+        lede='The model only ever proposes a tool call. Schema validation, fact gathering and the bank’s rules run in code; the model receives the decision and has to work with it.'
+      >
+        <Figure
+          n={2}
+          title='Policy trace, replayed from the eval suite'
+          caption='Each scenario of the deterministic suite runs in a throw-away runtime; the trace below is what the policy engine recorded. The bar is the distribution of outcomes over every proposal the suite made.'
+          source='/api/research/live → suite.runs[].steps'
+        >
+          {live ? <PolicyFlow live={live} /> : <Skeleton h={420} />}
+        </Figure>
+      </Section>
+
+      <Section
+        id='latency'
+        n={3}
+        title='Latency budget per turn'
+        lede='What a caller waits for between finishing a sentence and hearing the agent. Measured segments replace design budgets as measurements come in.'
+      >
+        <Figure
+          n={3}
+          title='Where the milliseconds go'
+          caption={
+            <>
+              End-of-turn settings come from the bank pack. The server path is timed live; model
+              first-audio uses the voice-to-voice eval median once a run is committed. With
+              preambles on, the caller hears “let me check” while the tool runs, so perceived
+              latency stops at the first audio. Hover a segment for its source.
+            </>
+          }
+          source='bank pack voice.tuning, /api/research/live → toolPath + traffic, evals/results/voice.json'
+        >
+          {live ? (
+            <LatencyBudget live={live} snapshots={code?.snapshots ?? []} />
+          ) : (
+            <Skeleton h={220} />
+          )}
+        </Figure>
+      </Section>
+
+      <Section
+        id='portability'
+        n={4}
+        title='Multi-bank portability'
+        lede='A new bank is a bank pack and, at most, an adapter. Different countries, currencies, languages, cores and limits; the same agent, policy engine and actions.'
+      >
+        <Figure
+          n={4}
+          title='Every bank, side by side'
+          caption='Read from the configs the runtime has loaded right now, including any bank deployed from the Studio in this session.'
+          source='/api/research/live → banks'
+        >
+          {live ? <BankMatrix live={live} /> : <Skeleton h={380} />}
+        </Figure>
+        <Figure
+          n={5}
+          title='Who owns which line of code'
+          caption='Non-blank lines in the source tree. Simulated cores and the UI are excluded from the ratio; they are not what a bank deployment ships.'
+          source='/api/research/codebase (computed at build)'
+        >
+          {code ? <CodeComposition code={code} live={live} /> : <Skeleton h={200} />}
+        </Figure>
+      </Section>
+
+      <Section
+        id='scale'
+        n={5}
+        title='Scaling to 1000 intents'
+        lede='Six intents fit comfortably in one prompt. A thousand do not: context grows linearly and tool choice gets harder. The fix keeps the voice model’s context constant.'
+      >
+        <Figure
+          n={6}
+          title='Context per turn vs. catalog size'
+          caption='Projection from measured numbers: today’s tool schema and instruction sizes, at ~4 characters per token. Drag K to change how many tools the router hands to the voice model.'
+          source='/api/research/live → banks[].context'
+        >
+          {live ? <ScalingChart live={live} /> : <Skeleton h={300} />}
+        </Figure>
+        <Figure
+          n={7}
+          title='Routed design'
+          caption='The policy engine, actions and adapters do not change; only which tool schemas the voice model sees in a given session.'
+        >
+          <RouterDiagram />
+        </Figure>
+      </Section>
+
+      <Section
+        id='onprem'
+        n={6}
+        title='On-prem topology'
+        lede='Banks are regulated, so the platform runs inside the bank. One container, a mounted bank pack, secrets from the environment.'
+      >
+        <Figure
+          n={8}
+          title='Deployment inside the bank'
+          caption='Bank pack files and runtime variables are read from the repository at build time.'
+          source='/api/research/codebase → bankFiles, env'
+        >
+          {code ? <Topology code={code} live={live} /> : <Skeleton h={360} />}
+        </Figure>
+      </Section>
+
+      <Section id='limits' n={7} title='Limitations'>
+        <Prose>
+          <p>
+            <strong>Simulated:</strong> the bank cores (realistic shapes, in memory), telephony
+            (browser and a simulated phone; SIP is the production path) and persistence (in memory;
+            Postgres and a queue in production). Authentication is out of scope: the caller is
+            assumed verified by the bank’s IVR.
+          </p>
+          <p>
+            <strong>Not yet measured:</strong> segments drawn hatched in Figure 3 are design
+            budgets. They are replaced automatically when the voice-to-voice evals commit a run, and
+            by live timings once real calls flow through this server.
+          </p>
+          <p>
+            <strong>Projection:</strong> Figure 6 extrapolates from measured sizes; the router
+            itself is a design, not shipped code.
+          </p>
+        </Prose>
+      </Section>
+    </ResearchShell>
+  );
+}

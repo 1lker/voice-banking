@@ -76,6 +76,13 @@ export const navGroups: NavGroup[] = [
         icon: 'layers',
         shortcut: ['a', 'a'],
         items: []
+      },
+      {
+        title: 'Methodology',
+        url: '/dashboard/methodology',
+        icon: 'checks',
+        shortcut: ['m', 'm'],
+        items: []
       }
     ]
   }

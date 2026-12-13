@@ -289,9 +289,13 @@ function examplesFor(m: Materials, key: string) {
   };
 }
 
-export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPack> {
+export async function compileBankPack(
+  m: Materials,
+  emit: Emit,
+  opts: { llm?: boolean } = {}
+): Promise<BankPack> {
   const t0 = performance.now();
-  const useLlm = llmAvailable();
+  const useLlm = opts.llm ?? llmAvailable();
   const engines: string[] = [];
 
   emit({

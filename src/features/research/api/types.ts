@@ -1,0 +1,160 @@
+/**
+ * Facts behind the Architecture and Methodology pages. Nothing on those pages is
+ * typed by hand: live facts are computed from the running platform on request,
+ * codebase facts are computed from the source tree at build time (every deploy).
+ */
+
+export type Decision = 'allow' | 'confirm' | 'deny' | 'escalate';
+
+export interface Dist {
+  n: number;
+  p50: number;
+  p95: number;
+  max: number;
+}
+
+export interface BankFact {
+  id: string;
+  name: string;
+  country: string;
+  currency: string;
+  languages: string[];
+  adapter: string;
+  persona: string;
+  voice: { provider: string; model: string; voice: string };
+  actions: string[];
+  source: 'yaml' | 'studio';
+  policy: {
+    disputeAutoApproveMax: number;
+    disputeMaxAgeDays: number;
+    feeWaiversPerYear: number;
+    flagsRequiringHuman: string[];
+    triggerPhrases: number;
+  };
+  /** Measured from the exact tool schemas and instructions the voice model receives. */
+  context: { tools: number; toolSchemaChars: number; instructionChars: number };
+  turn: {
+    type: string;
+    eagerness: string;
+    silenceMs: number;
+    prefixPaddingMs: number;
+    reasoningEffort: string;
+    preambles: boolean;
+    interrupt: boolean;
+  };
+}
+
+export interface TraceStep {
+  tool: string;
+  decision: Decision | 'invalid';
+  rules: { id: string; passed: boolean; detail: string }[];
+  latencyMs: number | null;
+}
+
+export interface ScenarioRun {
+  bankId: string;
+  scenario: string;
+  area: string;
+  title: string;
+  passed: boolean;
+  ms: number;
+  error?: string;
+  steps: TraceStep[];
+}
+
+export interface ShadowIntent {
+  key: string;
+  label: string;
+  calls: number;
+  intentAccuracy: number;
+  agreement: number;
+  policyAgreement: number;
+  suite: { passed: number; total: number };
+  recommendation: 'live' | 'shadow';
+  reason: string;
+}
+
+export interface ShadowFact {
+  source: 'studio' | 'reviewed-pack';
+  bankId: string;
+  bankName: string;
+  ranAt: string;
+  calls: number;
+  agree: number;
+  deviations: number;
+  mismatches: number;
+  suite: { passed: number; total: number };
+  intents: ShadowIntent[];
+  cases: {
+    callId: string;
+    language: string;
+    humanIntent: string;
+    agentIntent: string;
+    humanDecision: string;
+    agentDecision: string;
+    agree: boolean;
+    humanDeviation: boolean;
+    explanation: string;
+  }[];
+  gaps: number;
+  materials: { transcripts: number; procedures: number; files: number };
+}
+
+export interface LiveFacts {
+  generatedAt: string;
+  activeBankId: string;
+  banks: BankFact[];
+  actions: { key: string; tool: string; intent: string; description: string }[];
+  suite: { ranAt: string; ms: number; scenarios: number; runs: ScenarioRun[] };
+  /** In-process micro-benchmark of the server tool path (validate → prepare → policy → execute) on the simulated core. */
+  toolPath: { read: Dist };
+  shadow: ShadowFact | null;
+  gate: { minCalls: number; minPolicyAgreement: number; minIntentAccuracy: number };
+  pipeline: {
+    compiled: boolean;
+    engine: string | null;
+    deployed: boolean;
+    rollout: Record<string, string>;
+  };
+  /** Real calls in this server's memory (seeded demo history excluded). */
+  traffic: {
+    calls: number;
+    seededCalls: number;
+    toolCalls: number;
+    decisions: Record<Decision, number>;
+    toolLatency: Dist | null;
+  };
+}
+
+export interface EvalSnapshot {
+  tier: string;
+  ranAt: string;
+  model?: string;
+  passed: number;
+  total: number;
+  scenarios: {
+    id: string;
+    bank: string;
+    passed: boolean;
+    reason?: string;
+    latencyMs?: { endOfSpeechToFirstAudio?: number; toolRoundTrip?: number; total?: number };
+  }[];
+}
+
+export interface CodeArea {
+  id: string;
+  label: string;
+  kind: 'shared' | 'per-bank' | 'config' | 'ui' | 'test';
+  files: number;
+  lines: number;
+}
+
+export interface CodebaseFacts {
+  builtAt: string;
+  commit: string | null;
+  areas: CodeArea[];
+  bankFiles: { file: string; lines: number }[];
+  tests: { files: number; cases: number };
+  snapshots: EvalSnapshot[];
+  env: string[];
+}

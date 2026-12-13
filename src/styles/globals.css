@@ -650,3 +650,37 @@
     -webkit-text-fill-color: currentColor;
   }
 }
+
+/* Phone call screen (/call): native-telephony colours, fixed in light and dark */
+@theme {
+  --color-call-end: #ff3b30;
+  --color-call-end-pressed: #d92c22;
+  --color-call-accept: #34c759;
+  --color-call-accept-pressed: #2aa548;
+  --color-call-error: #ff6b61;
+  --color-call-ink: #18181b;
+  --color-call-sheet: #18181b;
+  --color-call-avatar-from: #a1a1aa;
+  --color-call-avatar-to: #52525b;
+  --color-call-star: #fde047;
+}
+
+@utility call-root {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, Roboto, 'Helvetica Neue',
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+@keyframes call-sheet-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

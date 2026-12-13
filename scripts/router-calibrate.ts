@@ -51,7 +51,8 @@ const cal: Calibration = structuredClone(CALIBRATION);
   }
   cal.lexical.weights = fitLogistic(xs, ys);
   const conf = fs_.map((f) => lexConfidence(f, cal));
-  cal.lexical.accept = thresholdFor(conf, ys.map(Boolean), TARGET_PRECISION);
+  // The dev half is small, so the fitted threshold is noisy: never accept below 0.9 at the stage nobody double-checks.
+  cal.lexical.accept = Math.max(0.9, thresholdFor(conf, ys.map(Boolean), TARGET_PRECISION));
   console.log(`lexical: n=${xs.length} weights=${cal.lexical.weights} accept>=${cal.lexical.accept}`);
 }
 

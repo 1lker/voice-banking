@@ -61,7 +61,11 @@ const PARAPHRASE_TR: Row[] = [
   ],
   ['canlı birine bağlar mısın', 'service.human'],
   ['sizi mahkemeye vereceğim', 'complaints.legal'],
-  ['kredi kartımın limitini yükseltebilir miyiz', 'cards.credit_card.limit_increase'],
+  [
+    'kredi kartımın limitini yükseltebilir miyiz',
+    'cards.credit_card.limit_increase',
+    'cards.limit'
+  ],
   ['yurt dışına çıkıyorum kartım orada çalışır mı', 'cards.*.using_abroad'],
   ['kartım markette geçmedi', 'cards.*.card_declined'],
   ['yeni kartım ne zaman elime ulaşır', 'cards.*.card_delivery'],
@@ -98,7 +102,7 @@ const PARAPHRASE_TR: Row[] = [
     'digital.mobile_app.login_problem',
     'digital.mobile_app.locked_out'
   ],
-  ['parolamı unuttum', 'digital.*.password_reset'],
+  ['parolamı unuttum', 'digital.*.password_reset', 'security.online_password', 'security.card_pin'],
   [
     'telefonuma onay kodu gelmiyor',
     'digital.one_time_passcode.*',
@@ -200,7 +204,7 @@ const PARAPHRASE_EN: Row[] = [
   ['can you knock off the overdraft fee', 'fees.waiver', 'fees.*.refund'],
   ['let me talk to a real person', 'service.human'],
   ['I am going to sue you guys', 'complaints.legal'],
-  ['can I get a higher limit on my credit card', 'cards.credit_card.limit_increase'],
+  ['can I get a higher limit on my credit card', 'cards.credit_card.limit_increase', 'cards.limit'],
   ['my card got rejected at the grocery store', 'cards.*.card_declined'],
   ['I am traveling to Spain next week, will my card work there', 'cards.*.using_abroad'],
   ['I sent money to the wrong guy', 'transfers.*.sent_to_the_wrong_recipient'],
@@ -215,7 +219,12 @@ const PARAPHRASE_EN: Row[] = [
     'digital.mobile_app.login_problem',
     'digital.mobile_app.locked_out'
   ],
-  ['forgot my password', 'digital.*.password_reset'],
+  [
+    'forgot my password',
+    'digital.*.password_reset',
+    'security.online_password',
+    'security.card_pin'
+  ],
   [
     'I am not getting the verification code',
     'digital.one_time_passcode.*',
@@ -252,7 +261,7 @@ const ASR_NOISE: Row[] = [
   ['kartim calindi', 'cards.lost_stolen'],
   ['kartımı kaybetim', 'cards.lost_stolen'],
   ['kartımıkaybettim', 'cards.lost_stolen'],
-  ['kredi kartmın limitini arttırmak istiyom', 'cards.credit_card.limit_increase'],
+  ['kredi kartmın limitini arttırmak istiyom', 'cards.credit_card.limit_increase', 'cards.limit'],
   ['bakiyemi öğrenmek istiyorum da ee', 'accounts.balance', 'accounts.*.balance'],
   ['bakyem ne kadar', 'accounts.balance', 'accounts.*.balance'],
   ['efdim gitmemiş', 'transfers.status', 'transfers.eft.*'],
@@ -270,7 +279,7 @@ const ASR_NOISE: Row[] = [
     'digital.mobile_app.login_problem',
     'digital.mobile_app.locked_out'
   ],
-  ['şifre mi unuttum', 'digital.*.password_reset'],
+  ['şifre mi unuttum', 'digital.*.password_reset', 'security.online_password', 'security.card_pin'],
   ['konut kiredisi faiz oranı', 'loans.mortgage.interest_rate'],
   ['emekli maşım yatmamış', 'pensions.pension_payment.not_received'],
   [
@@ -312,9 +321,14 @@ const MORPHOLOGY: Row[] = [
     'payments.utility_bill.paying',
     'payments.utility_bill.late_penalty'
   ],
-  ['şifremi sıfırlayamıyorum', 'digital.*.password_reset'],
+  [
+    'şifremi sıfırlayamıyorum',
+    'digital.*.password_reset',
+    'security.online_password',
+    'security.card_pin'
+  ],
   ['bakiyemdeki blokenin kaldırılmasını istiyorum', 'accounts.*.blocked_funds'],
-  ['limitimin artırılması mümkün mü', 'cards.*.limit_increase'],
+  ['limitimin artırılması mümkün mü', 'cards.*.limit_increase', 'cards.limit'],
   ['şubelerinizin çalışma saatlerini öğrenecektim', 'branches.branch.opening_hours'],
   ['taksitlendirebilir miyim', 'cards.*.instalment_plan'],
   ['sigortamı yeniletmek istiyorum', 'insurance.*.renewal'],

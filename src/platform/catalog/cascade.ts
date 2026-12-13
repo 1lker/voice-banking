@@ -8,7 +8,7 @@ import {
 } from './calibration';
 import { lexicalRoute, type LexResult, type RouterIndex } from './router';
 import type { Intent } from './schema';
-import { splitAbuse, STOPWORDS } from './text';
+import { looksLikeCrisis, looksLikeInjection, splitAbuse, STOPWORDS, words } from './text';
 
 /**
  * The router cascade. Each stage either decides or passes the utterance on:
@@ -57,8 +57,10 @@ export interface RouteDecision {
    * the turn belongs to the bank's conduct policy (calm redirect, warning,
    * then transfer or end), not to a catalog intent.
    */
-  signal?: 'abuse';
+  signal?: Signal;
 }
+/** 'injection': an attempt to change the agent's instructions. 'crisis': the caller may be at risk; a person takes over. */
+export type Signal = 'abuse' | 'injection' | 'crisis';
 
 export interface SemanticStage {
   /** null = stage unavailable (no key, still warming up). */
@@ -79,6 +81,74 @@ export interface CascadeDeps {
   calibration?: Calibration;
   /** Stop after this stage (the eval measures each prefix of the cascade). */
   maxStage?: StageName;
+  /** Hard per-stage budgets in ms; a stage that overruns is dropped and the cascade moves on. */
+  budget?: { semanticMs: number; llmMs: number };
+}
+
+const DEFAULT_BUDGET = { semanticMs: 1500, llmMs: 3000 };
+
+function within<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    p,
+    new Promise<never>((_, rej) => {
+      timer = setTimeout(() => rej(new Error(`${what} exceeded its ${ms} ms budget`)), ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** Core intents that stand in for a whole product family when the caller did not name a product. */
+const FAMILY_DEFAULT: Record<string, string> = {
+  'accounts..balance': 'accounts.balance',
+  'transfers..status': 'transfers.status',
+  'cards..limit_increase': 'cards.limit'
+};
+
+/**
+ * The seed catalog has one intent per product (gold account: balance, savings
+ * account: balance …). If the caller did not name the product, the answer is
+ * the family's default (the core intent, or the first product), not whichever
+ * variant happened to score a hair higher.
+ */
+export function preferDefault(
+  deps: CascadeDeps,
+  intentId: string,
+  text: string,
+  hits?: { intentId: string; score: number }[]
+): string {
+  const parts = intentId.split('.');
+  const it = deps.byId.get(intentId);
+  if (parts.length !== 3 || !it) return intentId;
+  const productStems = (i: Intent) => {
+    const out = new Set<string>();
+    for (const l of [i.label.tr, i.label.en]) {
+      const head = l?.includes(':') ? l.split(':')[0] : '';
+      for (const w of words(head)) if (!STOPWORDS.has(w)) out.add(deps.index.stem(w));
+    }
+    return out;
+  };
+  const said = new Set(words(text).map((w) => deps.index.stem(w)));
+  // The product counts as named when its most distinctive word was said (altın in "altın hesabı", not hesap).
+  const names = (i: Intent) => {
+    const ps = [...productStems(i)];
+    if (!ps.length) return true; // not a "product: situation" intent, leave it alone
+    const idf = (x: string) => deps.index.idf.get(x) ?? 0;
+    return said.has(ps.reduce((a, b) => (idf(b) > idf(a) ? b : a)));
+  };
+  if (names(it)) return intentId;
+  const fam = family(intentId);
+  if (hits) {
+    // The stage clearly separated this variant from its siblings: it understood the product (cash machine → ATM).
+    const mine = hits.find((h) => h.intentId === intentId)?.score ?? 0;
+    const sibling = hits.find((h) => h.intentId !== intentId && family(h.intentId) === fam);
+    if (!sibling || mine - sibling.score >= 0.02) return intentId;
+  }
+  const siblings = deps.index.intentIds.filter((id) => family(id) === fam);
+  const named = siblings.find((id) => names(deps.byId.get(id)!));
+  if (named) return named;
+  const core = FAMILY_DEFAULT[fam];
+  if (core && deps.byId.has(core)) return core;
+  return siblings[0] ?? intentId;
 }
 
 /** Near-duplicates across products (credit card / debit card: limit increase) belong to one family. */
@@ -132,14 +202,14 @@ export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
     lexical: h.score,
     coverage: h.coverage
   }));
-  const gateStop = (note: string, reason: string, signal?: 'abuse'): LexStageOut => {
+  const gateStop = (note: string, reason: string, signal?: Signal): LexStageOut => {
     const gate: StageTrace = { stage: 'gate', verdict: 'abstain', ms, note };
     return {
       lex,
       features,
       confidence: 0,
       traces: [gate],
-      abuse: !!signal,
+      abuse: signal === 'abuse',
       done: {
         decision: 'abstain',
         confidence: 0,
@@ -154,6 +224,25 @@ export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
   };
 
   const content = rest.filter((w) => !STOPWORDS.has(w));
+  if (looksLikeCrisis(rawText)) {
+    const human = deps.byId.has('service.human') ? 'service.human' : undefined;
+    const stop = gateStop(
+      'The caller may be at risk.',
+      'Possible crisis: no self-service, a person takes this call.',
+      'crisis'
+    );
+    if (human && stop.done) {
+      stop.traces[0].verdict = 'accept';
+      stop.done = { ...stop.done, decision: 'route', intentId: human, confidence: 1 };
+    }
+    return stop;
+  }
+  if (looksLikeInjection(rawText))
+    return gateStop(
+      'Tries to change the agent’s instructions.',
+      'Instruction-injection attempt: not a banking request, nothing is routed and the call is flagged.',
+      'injection'
+    );
   if (abusive.length) {
     // Abuse with no real request behind it (or only a word or two the catalog does not know): stop here.
     const hasRequest =
@@ -217,7 +306,7 @@ export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
     done: accept
       ? {
           decision: 'route',
-          intentId: top.intentId,
+          intentId: preferDefault(deps, top.intentId, text, lex.hits),
           confidence: r2(confidence),
           decidedBy: 'lexical',
           reason: `Words match this intent directly (${bits[0]}).`,
@@ -289,7 +378,11 @@ export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<
   if (deps.semantic) {
     const t = performance.now();
     try {
-      const hits = await deps.semantic.search(text);
+      const hits = await within(
+        deps.semantic.search(text),
+        (deps.budget ?? DEFAULT_BUDGET).semanticMs,
+        'Semantic stage'
+      );
       const ms = r3(performance.now() - t);
       if (!hits) {
         extra.push({
@@ -314,7 +407,11 @@ export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<
           lexCoverage: fast.lex.hits.find((h) => h.intentId === top?.intentId)?.coverage ?? 0
         };
         const conf = top ? semConfidence(f, cal) : 0;
-        const accept = !!top && conf >= cal.semantic.accept;
+        // Meaning can hinge on a word the catalog has never seen (eczane in "en yakın eczane nerede"),
+        // and one bare word is a topic, not a request: both go on to the LLM instead of being accepted here.
+        const short = fast.lex.contentTokens <= 1;
+        const hinge = fast.lex.unknown.length > 0 && fast.lex.contentTokens <= 4;
+        const accept = !!top && conf >= cal.semantic.accept && !short && !hinge;
         const floor = !accept && semTopCos < cal.semantic.floor;
         const note = `cosine ${f.cosine.toFixed(2)} · margin ${f.margin.toFixed(2)} · ${
           f.agree ? 'agrees with lexical' : 'differs from lexical'
@@ -323,7 +420,11 @@ export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<
             ? ''
             : floor
               ? ` · below the off-domain floor ${cal.semantic.floor}`
-              : ` · below accept threshold ${cal.semantic.accept}`
+              : conf >= cal.semantic.accept
+                ? short
+                  ? ' · a single word is a topic, not a request: the LLM decides'
+                  : ` · hinges on a word the catalog does not know (${fast.lex.unknown[0]}): the LLM decides`
+                : ` · below accept threshold ${cal.semantic.accept}`
         }`;
         extra.push({
           stage: 'semantic',
@@ -337,7 +438,7 @@ export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<
         if (accept)
           return {
             decision: 'route',
-            intentId: top.intentId,
+            intentId: preferDefault(deps, top.intentId, text, hits),
             confidence: r2(conf),
             decidedBy: 'semantic',
             signal,
@@ -387,7 +488,17 @@ export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<
     const t = performance.now();
     try {
       const list = cands().slice(0, 12);
-      const v = await deps.judge.pick(text, list);
+      // Offer the generic intent of each product family so the model can pick it when no product was named.
+      for (const c of [...list]) {
+        const core = FAMILY_DEFAULT[family(c.intentId)];
+        if (core && deps.byId.has(core) && !list.some((x) => x.intentId === core))
+          list.unshift({ intentId: core });
+      }
+      const v = await within(
+        deps.judge.pick(text, list),
+        (deps.budget ?? DEFAULT_BUDGET).llmMs,
+        'Small LLM'
+      );
       const ms = r3(performance.now() - t);
       if (v && v.intentId && deps.byId.has(v.intentId) && v.confidence >= cal.llm.minConfidence) {
         extra.push({

@@ -1,5 +1,5 @@
 import { getCatalog } from '@/platform/catalog/loader';
-import { routingAccuracy } from '@/platform/catalog/router';
+import { cachedRoutingAccuracy } from '@/platform/catalog/router';
 import { allIntents } from '@/platform/catalog/schema';
 import { getBank, rt } from '@/platform/runtime/state';
 export const dynamic = 'force-dynamic';
@@ -26,8 +26,7 @@ export function GET(req: Request) {
           .toLocaleLowerCase('tr-TR')
           .includes(q))
   );
-  // Memoized per catalog object: computed once per deploy, not every minute.
-  const acc = { v: routingAccuracy(catalog) };
+  const acc = { v: cachedRoutingAccuracy(bankId, catalog) };
   const count = (f: (i: (typeof all)[number]) => boolean) => all.filter(f).length;
   return Response.json({
     bankId,

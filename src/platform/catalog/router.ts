@@ -140,3 +140,17 @@ function computeRoutingAccuracy(catalog: IntentCatalog) {
     perIntent
   };
 }
+
+const accCache = new Map<
+  string,
+  { at: number; catalog: IntentCatalog; v: ReturnType<typeof routingAccuracy> }
+>();
+
+/** Per bank and catalog; routingAccuracy itself is memoized per catalog object, so expiry is cheap. */
+export function cachedRoutingAccuracy(bankId: string, catalog: IntentCatalog) {
+  const hit = accCache.get(bankId);
+  if (hit && hit.catalog === catalog && Date.now() - hit.at < 60_000) return hit.v;
+  const v = routingAccuracy(catalog);
+  accCache.set(bankId, { at: Date.now(), catalog, v });
+  return v;
+}

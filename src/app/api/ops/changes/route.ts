@@ -1,5 +1,6 @@
 import { interpret } from '@/platform/ops/interpret';
 import { detectLang, refusalFor } from '@/platform/ops/reading';
+import { recordRequest } from '@/platform/ops/requests';
 import {
   OpsError,
   currentPackYaml,
@@ -53,16 +54,25 @@ export async function POST(req: Request) {
     if (refusal)
       return Response.json({ error: refusal[lang], code: refusal.code }, { status: 422 });
     const it = await interpret(bank, b.utterance);
-    if (!it.edits.length)
+    if (!it.edits.length) {
+      // Not a knob: say why, and keep the request for the platform team instead of dropping it.
+      const req = recordRequest({
+        bankId: bank.id,
+        utterance: b.utterance,
+        speaker: b.speaker?.trim() || 'Operasyon sorumlusu',
+        channel: 'text'
+      });
       return Response.json(
         {
           error:
             lang === 'tr'
-              ? `Söylediğinizde değiştirebileceğim bir kural bulamadım${it.note ? ` (${it.note})` : ''}.`
-              : (it.note ?? 'No policy change found in that sentence')
+              ? 'Bu bir politika ayarı değil; platform backlog’una ekledim.'
+              : 'Not a policy knob; added to the platform backlog.',
+          unmapped: { ...req, note: it.note }
         },
         { status: 422 }
       );
+    }
     const change = proposeChange({
       bankId: bank.id,
       edits: it.edits,

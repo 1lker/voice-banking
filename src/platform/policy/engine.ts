@@ -1,5 +1,6 @@
 import type { ActionContext, ActionDef, PolicyVerdict } from '../actions/types';
 import type { PolicyRuleResult } from '../runtime/types';
+import { CAPABILITY_LABEL, CHANNEL_LABEL, redirectFor } from './channel-redirect';
 
 /**
  * Policy engine: "the model proposes, code decides".
@@ -61,6 +62,27 @@ export function evaluatePolicy(
   // Handoff and logging a call outcome never change money, so a guardrail never blocks them.
   if (!NEVER_BLOCKED.has(action.name) && global.some((r) => !r.passed)) {
     return { decision: 'escalate', rules: global, reason: 'Global guardrail requires a human' };
+  }
+  // The bank serves this change on another channel only: decline with the approved line (no human needed).
+  const redirect = mutating ? redirectFor(ctx.bank, action.intent) : undefined;
+  if (redirect) {
+    const L = ctx.lang === 'tr' ? 'tr' : 'en';
+    return {
+      decision: 'deny',
+      reason: `${action.intent} is served on ${redirect.channel} only`,
+      rules: [
+        ...global,
+        {
+          id: 'channel.redirect',
+          passed: false,
+          detail: `${action.intent} only via ${redirect.channel}`,
+          vars: {
+            what: (CAPABILITY_LABEL[action.intent] ?? { tr: action.intent, en: action.intent })[L],
+            channel: CHANNEL_LABEL[redirect.channel][L]
+          }
+        }
+      ]
+    };
   }
   const v = action.policy(ctx, params, facts);
   return { ...v, rules: [...global, ...v.rules] };

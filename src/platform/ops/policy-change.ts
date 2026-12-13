@@ -6,6 +6,15 @@ import { BankConfigSchema, type BankConfig } from '../config/schema';
 import { SCENARIOS, runScenario, type EvalResult } from '../evals/suite';
 import { startCall } from '../runtime/calls';
 import { handleToolCall } from '../runtime/orchestrator';
+import { applyTeach, verifyTeach } from './teach';
+import { ACTIONS } from '../actions/registry';
+import {
+  CAPABILITY_LABEL,
+  CHANNELS,
+  CHANNEL_LABEL,
+  readRedirect,
+  type Channel
+} from '../policy/channel-redirect';
 import { detectLang, jumpProblem, refusalFor, valueSaid } from './reading';
 import { approvedLinesOf, generateScenarios, type GeneratedScenario } from './scenario-gen';
 import {
@@ -29,7 +38,7 @@ import {
  * platform guardrails (confirmation, read-back) are locked.
  */
 
-export type KnobType = 'int' | 'money' | 'bool' | 'phrase';
+export type KnobType = 'int' | 'money' | 'bool' | 'phrase' | 'redirect';
 
 export interface Knob {
   path: string;
@@ -123,6 +132,14 @@ export const KNOBS: Knob[] = [
     }
   },
   {
+    path: 'policy.channelRedirects',
+    type: 'redirect',
+    label: {
+      tr: 'Yalnızca başka kanaldan yapılan işlemler',
+      en: 'Requests served on another channel only'
+    }
+  },
+  {
     path: 'policy.card.requireConfirmation',
     type: 'bool',
     locked: 'Customer confirmation before any card change is a platform guardrail.',
@@ -169,6 +186,8 @@ export interface EvalGate {
   regressions: { scenario: string; title: string; error?: string }[];
   /** Every suite scenario passes on the candidate (not just "no regressions"). */
   allGreen?: boolean;
+  /** Suite scenarios the rule intentionally replaces (e.g. on-call changes now redirected to the app). */
+  superseded?: { scenario: string; title: string; error?: string }[];
   /** Scenarios already failing on today's pack (not caused by this change). */
   preexisting?: { scenario: string; title: string; error?: string }[];
   fixed: string[];
@@ -191,6 +210,9 @@ export type ChangeStatus =
   | 'rolled_back';
 
 export interface PolicyChange {
+  /** 'policy' = knob edits (default); 'intent' = taught from a handoff gap (catalog + action). */
+  kind?: 'policy' | 'intent';
+  teach?: import('./teach').TeachSpec;
   id: string;
   bankId: string;
   status: ChangeStatus;
@@ -235,7 +257,7 @@ interface Store {
   versions?: Map<string, number>;
 }
 const g = globalThis as unknown as { __vbOpsChanges?: Store };
-const store = (): Store => (g.__vbOpsChanges ??= { changes: [], yaml: new Map() });
+export const store = (): Store => (g.__vbOpsChanges ??= { changes: [], yaml: new Map() });
 
 /* ---------- Persistence (Postgres when DATABASE_URL is set; memory otherwise) ---------- */
 
@@ -265,7 +287,7 @@ async function opsTable(): Promise<any | null> {
 }
 
 /** Fire-and-forget: a database problem never blocks a change. */
-function persistChange(c: PolicyChange) {
+export function persistChange(c: PolicyChange) {
   void (async () => {
     try {
       const sql = await opsTable();
@@ -315,6 +337,10 @@ export function replayLive() {
   for (const c of live) {
     const bank = rt().banks.find((b) => b.id === c.bankId);
     if (!bank) continue;
+    if (c.kind === 'intent') {
+      applyTeach(c, 'after');
+      continue;
+    }
     const atFrom = c.edits.every(
       (e) => JSON.stringify(getPath(bank, e.path)) === JSON.stringify(e.from)
     );
@@ -400,6 +426,40 @@ function coerce(k: Knob, current: unknown, raw: unknown): unknown {
     if (['false', 'off', 'no', 'hayır', 'kapalı', '0'].includes(s)) return false;
     throw new OpsError(`${k.label.en}: expected yes/no, got "${raw}"`);
   }
+  if (k.type === 'redirect') {
+    // Value: {capability, channel} or "capability:channel" (voice tool / LLM).
+    const r =
+      raw && typeof raw === 'object'
+        ? (raw as { capability?: string; channel?: string })
+        : (() => {
+            const [capability, channel] = String(raw ?? '')
+              .split(/[:=→>]+/)
+              .map((x) => x.trim());
+            return { capability, channel };
+          })();
+    const cap = String(r.capability ?? '');
+    const ch = String(r.channel ?? '') as Channel;
+    if (!ACTIONS[cap])
+      throw new OpsError(
+        `"${cap}" is not a capability the agent has`,
+        400,
+        `"${cap}" asistanın yaptığı işlemlerden biri değil.`
+      );
+    if (!CHANNELS.includes(ch))
+      throw new OpsError(
+        `Channel must be one of ${CHANNELS.join(', ')}`,
+        400,
+        `Kanal şunlardan biri olmalı: mobil uygulama, internet şubesi, şube, ATM.`
+      );
+    if (cap === 'human_handoff')
+      throw new OpsError(
+        'Reaching a person can never be redirected away',
+        400,
+        'İnsana aktarım hiçbir zaman başka kanala yönlendirilemez.'
+      );
+    const cur = (current && typeof current === 'object' ? current : {}) as Record<string, unknown>;
+    return { ...structuredClone(cur), [cap]: { channel: ch } };
+  }
   if (k.type === 'phrase') {
     const phrase = String(raw ?? '')
       .replace(/^["'“”]+|["'“”]+$/g, '')
@@ -473,7 +533,8 @@ function applyYaml(src: string, edits: Edit[], p: Provenance): string {
   const doc = YAML.parseDocument(src);
   for (const e of edits) {
     const path = segs(e.path);
-    doc.setIn(path, e.to);
+    // Objects/arrays go in as YAML nodes, so the provenance comment never lands on our own value.
+    doc.setIn(path, e.to && typeof e.to === 'object' ? doc.createNode(e.to) : e.to);
     const node = doc.getIn(path, true) as { comment?: string | null } | undefined;
     if (node && typeof node === 'object') node.comment = provenanceComment(p);
   }
@@ -483,9 +544,23 @@ function applyYaml(src: string, edits: Edit[], p: Provenance): string {
 function summarize(edits: Edit[], bank: BankConfig) {
   const fmt = (v: unknown) =>
     Array.isArray(v) ? `"${v[v.length - 1]}"` : typeof v === 'boolean' ? (v ? 'on' : 'off') : v;
+  const redirectText = (e: Edit, L: 'tr' | 'en') => {
+    const added = Object.entries((e.to ?? {}) as Record<string, { channel: Channel }>).filter(
+      ([cap, v]) =>
+        JSON.stringify((e.from as Record<string, unknown> | undefined)?.[cap]) !== JSON.stringify(v)
+    );
+    return added
+      .map(([cap, v]) =>
+        L === 'tr'
+          ? `${CAPABILITY_LABEL[cap]?.tr ?? cap} artık yalnızca ${CHANNEL_LABEL[v.channel].tr} üzerinden (asistan SMS ile bağlantı gönderir)`
+          : `${CAPABILITY_LABEL[cap]?.en ?? cap} now only in ${CHANNEL_LABEL[v.channel].en} (agent texts a link)`
+      )
+      .join('; ');
+  };
   const tr = edits
     .map((e) => {
       const k = KNOBS.find((x) => x.path === e.path)!;
+      if (k.type === 'redirect') return redirectText(e, 'tr');
       return k.type === 'phrase'
         ? `${k.label.tr}: ${fmt(e.to)} eklendi`
         : `${k.label.tr}: ${fmt(e.from)} → ${fmt(e.to)}`;
@@ -494,6 +569,7 @@ function summarize(edits: Edit[], bank: BankConfig) {
   const en = edits
     .map((e) => {
       const k = KNOBS.find((x) => x.path === e.path)!;
+      if (k.type === 'redirect') return redirectText(e, 'en');
       return k.type === 'phrase'
         ? `${k.label.en}: added ${fmt(e.to)}`
         : `${k.label.en}: ${fmt(e.from)} → ${fmt(e.to)}`;
@@ -539,7 +615,19 @@ export function proposeChange(input: {
       );
     // The reading must be something the sentence says (no invented numbers or phrases).
     const shown = k.type === 'phrase' && Array.isArray(to) ? to[to.length - 1] : to;
-    if (k.type !== 'bool' && !valueSaid(said, shown))
+    if (k.type === 'redirect') {
+      const read = readRedirect(said);
+      const added = Object.entries(to as Record<string, { channel: string }>).find(
+        ([cap, v]) =>
+          JSON.stringify((from as Record<string, unknown> | undefined)?.[cap]) !== JSON.stringify(v)
+      );
+      if (!read || !added || read.capability !== added[0] || read.channel !== added[1].channel)
+        throw new OpsError(
+          'The sentence must say which request and which channel ("card limit changes only in the mobile app").',
+          422,
+          'Hangi işlemin hangi kanaldan yapılacağını cümlede açıkça söyleyin (ör. "kart limit değişikliği sadece mobil uygulamadan").'
+        );
+    } else if (k.type !== 'bool' && !valueSaid(said, shown))
       throw new OpsError(
         `I read ${k.label.en} = ${JSON.stringify(shown)}, but the sentence doesn't say that. Please state the value explicitly.`,
         422,
@@ -581,7 +669,7 @@ export function proposeChange(input: {
  * pack as evaluated (all actions on), not the live object whose intents may
  * still be in shadow; for YAML banks, the live config. Policy is always live.
  */
-function gateBase(bankId: string): BankConfig {
+export function gateBase(bankId: string): BankConfig {
   const live = getBank(bankId);
   const reg = registeredBanks().get(bankId);
   return structuredClone(reg ? { ...reg.config, policy: live.policy } : live);
@@ -594,7 +682,7 @@ function candidateOf(c: PolicyChange): BankConfig {
 }
 
 /** Swap a bank config into the current (isolated) runtime. */
-function useConfig(cfg: BankConfig) {
+export function useConfig(cfg: BankConfig) {
   const r = rt();
   r.banks = r.banks.map((b) => (b.id === cfg.id ? structuredClone(cfg) : b));
 }
@@ -661,6 +749,19 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
   if (!['proposed', 'gated', 'blocked'].includes(c.status))
     throw new OpsError(`Change is ${c.status}`);
   c.status = 'evaluating';
+  if (c.kind === 'intent') {
+    try {
+      const { evaluateTeach } = await import('./teach');
+      c.gate = await evaluateTeach(c);
+      c.lines = [];
+      c.status = c.gate.passed ? 'gated' : 'blocked';
+    } catch (e) {
+      c.status = 'proposed';
+      throw e;
+    }
+    persistChange(c);
+    return c;
+  }
   const t0 = performance.now();
   try {
     const live = gateBase(c.bankId);
@@ -671,8 +772,26 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
       base.push(await runScenario(s, c.bankId, () => useConfig(live)));
       next.push(await runScenario(s, c.bankId, () => useConfig(cand)));
     }
-    const regressions = next
-      .filter((r, i) => !r.passed && base[i].passed)
+    // A channel redirect intentionally stops on-call changes for that capability: the suite's
+    // scenarios that perform such a change are superseded (listed for the test team), and the
+    // generated redirect scenarios gate the new behaviour instead.
+    const redirected = c.edits
+      .filter((e) => e.path === 'policy.channelRedirects')
+      .flatMap((e) =>
+        Object.keys((e.to ?? {}) as object).filter(
+          (cap) =>
+            JSON.stringify((e.from as Record<string, unknown> | undefined)?.[cap]) !==
+            JSON.stringify((e.to as Record<string, unknown>)[cap])
+        )
+      );
+    const isSuperseded = (r: EvalResult) =>
+      redirected.some((cap) => r.scenario.startsWith(`${cap}.`)) && /denied/.test(r.error ?? '');
+    const broke = next.filter((r, i) => !r.passed && base[i].passed);
+    const regressions = broke
+      .filter((r) => !isSuperseded(r))
+      .map((r) => ({ scenario: r.scenario, title: r.title, error: r.error }));
+    const superseded = broke
+      .filter(isSuperseded)
       .map((r) => ({ scenario: r.scenario, title: r.title, error: r.error }));
     const generated = generateScenarios(c.edits, live, cand);
     const fixed = next.filter((r, i) => r.passed && !base[i].passed).map((r) => r.scenario);
@@ -709,7 +828,8 @@ export async function evaluateChange(id: string): Promise<PolicyChange> {
       fixed,
       generated,
       passed: regressions.length === 0 && generated.every((x) => x.passed),
-      allGreen: regressions.length === 0 && next.every((r) => r.passed),
+      allGreen: regressions.length === 0 && next.every((r) => r.passed || isSuperseded(r)),
+      superseded,
       preexisting: next
         .filter((r, i) => !r.passed && !base[i].passed)
         .map((r) => ({ scenario: r.scenario, title: r.title, error: r.error })),
@@ -773,6 +893,11 @@ export function approveChange(id: string, by: string, note?: string): PolicyChan
 export function packVersion(bankId: string): number {
   return (store().versions ??= new Map()).get(bankId) ?? 1;
 }
+export function bumpPackVersion(bankId: string): number {
+  const v = packVersion(bankId) + 1;
+  (store().versions ??= new Map()).set(bankId, v);
+  return v;
+}
 
 /**
  * The channels a customer can reach this bank on. They hold no copy of the
@@ -780,7 +905,7 @@ export function packVersion(bankId: string): number {
  * changes all of them at the same instant (no rolling window where the phone
  * line and the web agent disagree). We still re-check each one after the swap.
  */
-function channelsOf(bank: BankConfig) {
+export function channelsOf(bank: BankConfig) {
   const out = [
     { id: 'web', label: 'Web voice agent', entry: '/api/calls/:id/tool (channel web)' },
     { id: 'phone', label: 'Phone line (/call)', entry: '/api/calls/:id/tool (channel phone)' },
@@ -870,6 +995,20 @@ export function shipChange(id: string): PolicyChange {
         : 'Bu değişiklik bu durumda yayına alınamaz.'
     );
   const bank = getBank(c.bankId);
+  if (c.kind === 'intent') {
+    applyTeach(c, 'after');
+    c.status = 'live';
+    c.shippedAt = new Date().toISOString();
+    c.propagation = verifyTeach(c, packVersion(bank.id));
+    emit({
+      bankId: c.bankId,
+      type: 'bank.updated',
+      layer: 'policy',
+      data: { change: c.id, status: c.status, taught: c.teach!.intentId }
+    });
+    persistChange(c);
+    return c;
+  }
   for (const e of c.edits)
     if (JSON.stringify(getPath(bank, e.path)) !== JSON.stringify(e.from))
       throw new OpsError(`${e.label} changed since this was proposed; propose again`, 409);
@@ -908,6 +1047,14 @@ export function shipChange(id: string): PolicyChange {
 export function rollbackChange(id: string): PolicyChange {
   const c = getChange(id);
   if (c.status !== 'live') throw new OpsError(`Change is ${c.status}`);
+  if (c.kind === 'intent') {
+    applyTeach(c, 'before');
+    c.status = 'rolled_back';
+    c.rolledBackAt = new Date().toISOString();
+    c.propagation = verifyTeach(c, packVersion(c.bankId));
+    persistChange(c);
+    return c;
+  }
   const bank = getBank(c.bankId);
   swapPolicy(bank, c.edits, 'from');
   const doc = YAML.parseDocument(packYaml(bank));

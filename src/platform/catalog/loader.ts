@@ -102,6 +102,13 @@ export function registerCatalog(bankId: string, catalog: IntentCatalog) {
   cache.delete(bankId);
 }
 
+/** Add/replace intents on top of whatever overlay the bank already has (ops teaching from handoff gaps). */
+export function overlayCatalog(bankId: string, over: IntentCatalog) {
+  const prev = registered.get(bankId);
+  registered.set(bankId, IntentCatalogSchema.parse(prev ? mergeCatalogs(prev, over) : over));
+  cache.delete(bankId);
+}
+
 export function setIntentStatus(bankId: string, intentId: string, status: Intent['status']) {
   const e = getCatalogEntry(bankId);
   const it = e.byId.get(intentId);

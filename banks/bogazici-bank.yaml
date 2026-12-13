@@ -117,6 +117,9 @@ policy:
 
 # Bank-approved customer wording for policy outcomes (spoken verbatim; {placeholders} filled by code).
 ruleLines:
+  channel.redirect:
+    tr: "{what} işlemini yalnızca {channel} üzerinden yapabiliyorsunuz. Bağlantıyı kayıtlı telefonunuza SMS ile gönderdim; oradan birkaç dakikada tamamlayabilirsiniz. Telefonda hiçbir değişiklik yapılmadı."
+    en: "{what} can only be done in {channel}. I've texted the link to your registered phone, so you can finish it there in a couple of minutes. Nothing has been changed on this call."
   fee.yearly_limit:
     tr: "Politikamız gereği yılda en fazla {limit} ücret iadesi yapabiliyoruz ve bu yılki {used} iade hakkınızı kullandınız. Bu yüzden bu ücreti iade edemiyorum, hesabınızda hiçbir değişiklik yapılmadı. İsterseniz sizi bir uzmanımıza aktarabilirim."
     en: "Our policy allows up to {limit} fee refunds a year, and you have already used {used} this year. So I can't refund this fee, and nothing on your account has changed. If you like, I can connect you to a specialist."

@@ -4,12 +4,16 @@
  * canonical CardServicingPort / CredentialsPort.
  */
 import type {
+  CardControl,
+  CardControls,
   CardPayment,
+  CardShipment,
   CardStatement,
   CredentialProfile,
   CredentialReset,
   LimitRequest,
-  Money
+  Money,
+  RewardsBalance
 } from '../../domain/types';
 import type { CardServicingPort, CredentialsPort } from '../types';
 import {
@@ -52,6 +56,41 @@ export interface SifreKaydi {
   SON_SIM_DEGISIKLIK?: string; // dd.MM.yyyy HH:mm
   KART_SIFRELERI: { KART_ID: string; DURUM: 'A' | 'B' | 'Y'; HATALI: number }[];
   SIFRE_ISLEMLERI: string[]; // dd.MM.yyyy HH:mm
+}
+
+/** Kart kullanım izinleri (internet/3D Secure, yurt dışı, temassız). E = evet, H = hayır. */
+export interface KartIzinKaydi {
+  KART_ID: string;
+  INTERNET: 'E' | 'H';
+  YURTDISI: 'E' | 'H';
+  TEMASSIZ: 'E' | 'H';
+}
+
+/** Kart gönderim kaydı (courier tracking). */
+export interface KartGonderiKaydi {
+  GONDERI_NO: string;
+  MUSTERI_NO: string;
+  KART_ID?: string;
+  KART_SON4: string;
+  URUN: string;
+  NEDEN: 'YENI' | 'YENILEME' | 'KAYIP_YENI';
+  DURUM: 'HAZIRLANIYOR' | 'KURYEDE' | 'DAGITIMDA' | 'TESLIM' | 'IADE';
+  KURYE: string;
+  TAKIP_NO: string;
+  OLUSTURMA: string; // dd.MM.yyyy HH:mm
+  TAHMINI_TESLIM?: string; // dd.MM.yyyy
+  TESLIM_TARIHI?: string; // dd.MM.yyyy HH:mm
+  ILCE_IL: string;
+}
+
+/** Worldpuan bakiyesi. */
+export interface PuanKaydi {
+  MUSTERI_NO: string;
+  PUAN: number;
+  PUAN_DEGERI_KURUS: number; // TL value of PUAN as a statement credit
+  SURESI_DOLACAK: number;
+  SON_KULLANIM?: string; // dd.MM.yyyy
+  ISLEMLER: { TARIH: string; PUAN: number; KART_ID: string; REF: string }[];
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -104,7 +143,40 @@ export function seedTrCards() {
       SIFRE_ISLEMLERI: []
     }
   ];
-  return { kartHesaplari, sifreler };
+  const izinler: KartIzinKaydi[] = [
+    // Ayşe's Worldcard: online purchases open, use abroad closed (she asks to open it before a trip).
+    { KART_ID: 'K-501', INTERNET: 'H', YURTDISI: 'H', TEMASSIZ: 'E' },
+    { KART_ID: 'K-502', INTERNET: 'E', YURTDISI: 'H', TEMASSIZ: 'E' },
+    { KART_ID: 'K-610', INTERNET: 'E', YURTDISI: 'E', TEMASSIZ: 'E' }
+  ];
+  const gonderiler: KartGonderiKaydi[] = [
+    {
+      // Renewal of Ayşe's Worldcard (expiry), with the courier since yesterday.
+      GONDERI_NO: 'GND-2026-118842',
+      MUSTERI_NO: '10458821',
+      KART_ID: 'K-502',
+      KART_SON4: '9031',
+      URUN: 'Worldcard',
+      NEDEN: 'YENILEME',
+      DURUM: 'KURYEDE',
+      KURYE: 'Yapı Kredi Kurye',
+      TAKIP_NO: 'YKK7712004581',
+      OLUSTURMA: day(-3, true),
+      TAHMINI_TESLIM: day(1),
+      ILCE_IL: 'Kadıköy / İstanbul'
+    }
+  ];
+  const puanlar: PuanKaydi[] = [
+    {
+      MUSTERI_NO: '10458821',
+      PUAN: 2316,
+      PUAN_DEGERI_KURUS: 231600,
+      SURESI_DOLACAK: 420,
+      SON_KULLANIM: day(18),
+      ISLEMLER: []
+    }
+  ];
+  return { kartHesaplari, sifreler, izinler, gonderiler, puanlar };
 }
 
 const kurus = (k: number): Money => ({ amount: k / 100, currency: 'TRY' });
@@ -112,6 +184,9 @@ const isoDay = (s: string) => parseTrDate(s).slice(0, 10);
 const maskPhone = (gsm: string) => `•••• ${gsm.slice(-4)}`;
 
 interface TrDb {
+  izinler: KartIzinKaydi[];
+  gonderiler: KartGonderiKaydi[];
+  puanlar: PuanKaydi[];
   musteriler: MusteriKaydi[];
   hesaplar: HesapKaydi[];
   kartlar: KartKaydi[];
@@ -239,6 +314,128 @@ export class TrCardServicing implements CardServicingPort {
       callId
     };
     return r;
+  }
+
+  /** Cards without a permissions record get the bank's defaults (all on, abroad off). */
+  private izin(kartId: string): KartIzinKaydi | null {
+    if (!this.db.kartlar.some((k) => k.KART_ID === kartId)) return null;
+    let x = this.db.izinler.find((i) => i.KART_ID === kartId);
+    if (!x) {
+      x = { KART_ID: kartId, INTERNET: 'E', YURTDISI: 'H', TEMASSIZ: 'E' };
+      this.db.izinler.push(x);
+    }
+    return x;
+  }
+  private controls(x: KartIzinKaydi): CardControls {
+    return {
+      cardId: x.KART_ID,
+      online: x.INTERNET === 'E',
+      abroad: x.YURTDISI === 'E',
+      contactless: x.TEMASSIZ === 'E'
+    };
+  }
+  async getControls(cardId: string) {
+    const x = this.izin(cardId);
+    return x ? this.controls(x) : null;
+  }
+  async setControl(cardId: string, control: CardControl, on: boolean) {
+    const x = this.izin(cardId);
+    if (!x) throw new Error(`Kart bulunamadı: ${cardId}`);
+    const v = on ? 'E' : 'H';
+    if (control === 'online') x.INTERNET = v;
+    else if (control === 'abroad') x.YURTDISI = v;
+    else x.TEMASSIZ = v;
+    return this.controls(x);
+  }
+
+  async listShipments(customerId: string): Promise<CardShipment[]> {
+    const st = {
+      HAZIRLANIYOR: 'preparing',
+      KURYEDE: 'shipped',
+      DAGITIMDA: 'out_for_delivery',
+      TESLIM: 'delivered',
+      IADE: 'returned'
+    } as const;
+    const why = {
+      YENI: 'new',
+      YENILEME: 'renewal',
+      KAYIP_YENI: 'replacement'
+    } as const;
+    return this.db.gonderiler
+      .filter((g) => g.MUSTERI_NO === customerId)
+      .map((g) => ({
+        id: g.GONDERI_NO,
+        cardId: g.KART_ID,
+        last4: g.KART_SON4,
+        product: g.URUN,
+        reason: why[g.NEDEN],
+        status: st[g.DURUM],
+        carrier: g.KURYE,
+        trackingNo: g.TAKIP_NO,
+        createdAt: parseTrDate(g.OLUSTURMA),
+        etaDate: g.TAHMINI_TESLIM ? isoDay(g.TAHMINI_TESLIM) : undefined,
+        deliveredAt: g.TESLIM_TARIHI ? parseTrDate(g.TESLIM_TARIHI) : undefined,
+        area: g.ILCE_IL
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  private balance(p: PuanKaydi): RewardsBalance {
+    return {
+      program: 'Worldpuan',
+      points: p.PUAN,
+      value: kurus(p.PUAN_DEGERI_KURUS),
+      expiringPoints: p.SURESI_DOLACAK || undefined,
+      expiringOn: p.SURESI_DOLACAK && p.SON_KULLANIM ? isoDay(p.SON_KULLANIM) : undefined,
+      minRedeemPoints: 100
+    };
+  }
+  async getRewards(customerId: string) {
+    const p = this.db.puanlar.find((x) => x.MUSTERI_NO === customerId);
+    return p ? this.balance(p) : null;
+  }
+  async redeemRewards(customerId: string, cardId: string, points: number) {
+    const p = this.db.puanlar.find((x) => x.MUSTERI_NO === customerId);
+    const kart = this.db.kartlar.find((k) => k.KART_ID === cardId);
+    if (!p || !kart) throw new Error('Puan ya da kart bulunamadı');
+    if (points <= 0 || points > p.PUAN) throw new Error('Yetersiz puan');
+    const perPoint = p.PUAN_DEGERI_KURUS / p.PUAN;
+    const k = Math.round(points * perPoint);
+    p.PUAN -= points;
+    p.PUAN_DEGERI_KURUS -= k;
+    p.SURESI_DOLACAK = Math.max(0, p.SURESI_DOLACAK - points);
+    const ref = `WPN${Date.now().toString().slice(-7)}${this.seq++}`;
+    p.ISLEMLER.push({
+      TARIH: trDate(new Date(), true),
+      PUAN: -points,
+      KART_ID: cardId,
+      REF: ref
+    });
+    const kredi = this.db.hesaplar.find((h) => h.HESAP_NO === kart.HESAP_NO);
+    if (kredi) {
+      kredi.BAKIYE_KURUS += k;
+      kredi.KULLANILABILIR_KURUS += k;
+      this.db.hareketler.push({
+        HAREKET_ID: `H-${9800 + this.seq++}`,
+        HESAP_NO: kredi.HESAP_NO,
+        ISLEM_TARIHI: trDate(new Date(), true),
+        ACIKLAMA: 'WORLDPUAN KULLANIMI',
+        KATEGORI: 'Puan',
+        TUTAR_KURUS: k,
+        DURUM: 'K'
+      });
+    }
+    const hesap = this.db.kartHesaplari.find((x) => x.KART_ID === cardId);
+    if (hesap) {
+      hesap.ASGARI_KURUS = Math.max(0, hesap.ASGARI_KURUS - k);
+      hesap.DONEM_BORCU_KURUS = Math.max(0, hesap.DONEM_BORCU_KURUS - k);
+    }
+    return {
+      reference: ref,
+      points,
+      credit: kurus(k),
+      balance: this.balance(p)
+    };
   }
 }
 

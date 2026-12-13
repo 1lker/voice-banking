@@ -3,12 +3,16 @@
  * nested JSON, cents, ISO timestamps. Wrapped into the canonical ports below.
  */
 import type {
+  CardControl,
+  CardControls,
   CardPayment,
+  CardShipment,
   CardStatement,
   CredentialProfile,
   CredentialReset,
   LimitRequest,
-  Money
+  Money,
+  RewardsBalance
 } from '../../domain/types';
 import type { CardServicingPort, CredentialsPort } from '../types';
 import type { DepositAccount, LedgerEntry, Party, PaymentCard } from './fiserv-like-core';
@@ -49,6 +53,38 @@ export interface IdentityProfile {
   }[];
   carrier: { lastSimChange?: string };
   resetLog: string[]; // ISO
+}
+
+export interface CardSettings {
+  cardRef: string;
+  ecommerce: 'ENABLED' | 'DISABLED';
+  international: 'ENABLED' | 'DISABLED';
+  contactless: 'ENABLED' | 'DISABLED';
+}
+
+export interface Shipment {
+  shipmentId: string;
+  partyId: string;
+  cardRef?: string;
+  panLast4: string;
+  product: string;
+  reason: 'NEW_ACCOUNT' | 'REISSUE' | 'RENEWAL';
+  state: 'PROCESSING' | 'IN_TRANSIT' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'RETURNED';
+  carrier: string;
+  tracking: string;
+  createdAt: string; // ISO
+  estimatedDelivery?: string; // ISO date
+  deliveredAt?: string;
+  destination: { city: string; state: string };
+}
+
+export interface RewardsAccount {
+  partyId: string;
+  program: string;
+  points: number;
+  cashValueCents: number;
+  expiring?: { points: number; on: string };
+  redemptions: { at: string; points: number; cardRef: string; ref: string }[];
 }
 
 const isoDay = (offset: number) =>
@@ -95,13 +131,62 @@ export function seedUsCards() {
       resetLog: []
     }
   ];
-  return { creditLines, identities };
+  const cardSettings: CardSettings[] = [
+    {
+      cardRef: 'C-9001',
+      ecommerce: 'ENABLED',
+      international: 'DISABLED',
+      contactless: 'ENABLED'
+    },
+    {
+      cardRef: 'C-9002',
+      ecommerce: 'ENABLED',
+      international: 'DISABLED',
+      contactless: 'DISABLED'
+    },
+    {
+      cardRef: 'C-9101',
+      ecommerce: 'ENABLED',
+      international: 'ENABLED',
+      contactless: 'ENABLED'
+    }
+  ];
+  const shipments: Shipment[] = [
+    {
+      // Renewal of Emily's Cash Rewards Visa, in transit with USPS.
+      shipmentId: 'SHP-88120457',
+      partyId: 'P-000318842',
+      cardRef: 'C-9002',
+      panLast4: '8830',
+      product: 'Cash Rewards Visa',
+      reason: 'RENEWAL',
+      state: 'IN_TRANSIT',
+      carrier: 'USPS',
+      tracking: '9400111899223344556677',
+      createdAt: isoAt(-4),
+      estimatedDelivery: isoDay(2),
+      destination: { city: 'San Francisco', state: 'CA' }
+    }
+  ];
+  const rewards: RewardsAccount[] = [
+    {
+      partyId: 'P-000318842',
+      program: 'Cash Rewards',
+      points: 4827,
+      cashValueCents: 4827,
+      redemptions: []
+    }
+  ];
+  return { creditLines, identities, cardSettings, shipments, rewards };
 }
 
 const cents = (c: number): Money => ({ amount: c / 100, currency: 'USD' });
 const mask = (mobile: string) => `•••• ${mobile.slice(-4)}`;
 
 interface UsDb {
+  cardSettings: CardSettings[];
+  shipments: Shipment[];
+  rewards: RewardsAccount[];
   parties: Party[];
   accounts: DepositAccount[];
   cards: PaymentCard[];
@@ -229,6 +314,132 @@ export class UsCardServicing implements CardServicingPort {
       callId
     };
     return r;
+  }
+
+  private settings(cardRef: string): CardSettings | null {
+    if (!this.db.cards.some((c) => c.cardRef === cardRef)) return null;
+    let x = this.db.cardSettings.find((s) => s.cardRef === cardRef);
+    if (!x) {
+      x = {
+        cardRef,
+        ecommerce: 'ENABLED',
+        international: 'DISABLED',
+        contactless: 'ENABLED'
+      };
+      this.db.cardSettings.push(x);
+    }
+    return x;
+  }
+  private controls(x: CardSettings): CardControls {
+    return {
+      cardId: x.cardRef,
+      online: x.ecommerce === 'ENABLED',
+      abroad: x.international === 'ENABLED',
+      contactless: x.contactless === 'ENABLED'
+    };
+  }
+  async getControls(cardId: string) {
+    const x = this.settings(cardId);
+    return x ? this.controls(x) : null;
+  }
+  async setControl(cardId: string, control: CardControl, on: boolean) {
+    const x = this.settings(cardId);
+    if (!x) throw new Error(`Card not found: ${cardId}`);
+    const v = on ? 'ENABLED' : 'DISABLED';
+    if (control === 'online') x.ecommerce = v;
+    else if (control === 'abroad') x.international = v;
+    else x.contactless = v;
+    return this.controls(x);
+  }
+
+  async listShipments(customerId: string): Promise<CardShipment[]> {
+    const st = {
+      PROCESSING: 'preparing',
+      IN_TRANSIT: 'shipped',
+      OUT_FOR_DELIVERY: 'out_for_delivery',
+      DELIVERED: 'delivered',
+      RETURNED: 'returned'
+    } as const;
+    const why = {
+      NEW_ACCOUNT: 'new',
+      REISSUE: 'replacement',
+      RENEWAL: 'renewal'
+    } as const;
+    return this.db.shipments
+      .filter((x) => x.partyId === customerId)
+      .map((x) => ({
+        id: x.shipmentId,
+        cardId: x.cardRef,
+        last4: x.panLast4,
+        product: x.product,
+        reason: why[x.reason],
+        status: st[x.state],
+        carrier: x.carrier,
+        trackingNo: x.tracking,
+        createdAt: x.createdAt,
+        etaDate: x.estimatedDelivery,
+        deliveredAt: x.deliveredAt,
+        area: x.destination.state
+          ? `${x.destination.city}, ${x.destination.state}`
+          : x.destination.city
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  private balance(r: RewardsAccount): RewardsBalance {
+    return {
+      program: r.program,
+      points: r.points,
+      value: cents(r.cashValueCents),
+      expiringPoints: r.expiring?.points,
+      expiringOn: r.expiring?.on,
+      minRedeemPoints: 2500
+    };
+  }
+  async getRewards(customerId: string) {
+    const r = this.db.rewards.find((x) => x.partyId === customerId);
+    return r ? this.balance(r) : null;
+  }
+  async redeemRewards(customerId: string, cardId: string, points: number) {
+    const r = this.db.rewards.find((x) => x.partyId === customerId);
+    const card = this.db.cards.find((c) => c.cardRef === cardId);
+    if (!r || !card) throw new Error('Rewards or card not found');
+    if (points <= 0 || points > r.points) throw new Error('Not enough points');
+    const c = Math.round((points * r.cashValueCents) / r.points);
+    r.points -= points;
+    r.cashValueCents -= c;
+    const ref = `RWD${Date.now().toString().slice(-7)}${this.seq++}`;
+    r.redemptions.push({
+      at: new Date().toISOString(),
+      points,
+      cardRef: cardId,
+      ref
+    });
+    const cc = this.db.accounts.find((a) => a.accountRef === card.accountRef);
+    if (cc) {
+      cc.ledgerBalanceCents += c;
+      cc.availableBalanceCents += c;
+      this.db.ledger.push({
+        entryId: `L-${800 + this.seq++}`,
+        accountRef: cc.accountRef,
+        timestamp: new Date().toISOString(),
+        descriptor: 'CASH REWARDS STATEMENT CREDIT',
+        mcc: '0000',
+        amountCents: c,
+        state: 'POSTED'
+      });
+    }
+    const line = this.db.creditLines.find((x) => x.cardRef === cardId);
+    if (line) {
+      line.statement.remainingMinimumCents = Math.max(0, line.statement.remainingMinimumCents - c);
+      line.statement.remainingBalanceCents = Math.max(0, line.statement.remainingBalanceCents - c);
+    }
+    return {
+      reference: ref,
+      points,
+      credit: cents(c),
+      balance: this.balance(r)
+    };
   }
 }
 

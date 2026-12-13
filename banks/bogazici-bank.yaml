@@ -62,6 +62,11 @@ actions:
   password_reset:   { enabled: true }
   card_debt:        { enabled: true }
   card_limit:       { enabled: true }
+  card_controls:    { enabled: true }
+  card_delivery:    { enabled: true }
+  account_details:  { enabled: true }
+  dispute_status:   { enabled: true }
+  rewards_points:   { enabled: true }
   human_handoff:    { enabled: true }
 
 # Optional guard chain (src/platform/guards). Everything is off by default; flip on
@@ -145,6 +150,18 @@ ruleLines:
   card_limit.below_balance:
     tr: "Yeni limit, kartınızdaki şu anki {owed} borcun altında olamaz. Bu yüzden limitinizi değiştirmedim. Borcunuza eşit ya da daha yüksek bir limit seçebilirsiniz."
     en: "The new limit can't be below the {owed} you currently owe. So I haven't changed it. You can pick a limit at or above your balance."
+  rewards.minimum:
+    tr: "Puan kullanımı en az {min} puandan başlıyor. Bu yüzden şimdi aktaramıyorum, puanlarınız ve borcunuz değişmedi."
+    en: "Points can be redeemed from {min} points. So I can't redeem them right now, and your points and balance haven't changed."
+  rewards.enough_points:
+    tr: "Bakiyenizde {points} puan var, bu kadar puan kullanamıyorum. Hiçbir değişiklik yapılmadı. İsterseniz puanlarınızın tamamını aktarabilirim."
+    en: "You have {points} points, so I can't redeem that many. Nothing has changed. I can redeem all of your points instead if you like."
+  card_controls.change_needed:
+    tr: "Bu ayar kartınızda zaten istediğiniz gibi, bir değişiklik yapmama gerek yok."
+    en: "That setting is already the way you want it on your card, so there's nothing to change."
+  card_controls.card_active:
+    tr: "Kartınız şu anda kapalı ya da bloke olduğu için bu özelliği açamıyorum, hiçbir değişiklik yapılmadı. Önce kartın açılması gerekiyor."
+    en: "Your card is frozen or blocked right now, so I can't turn this on, and nothing has changed. The card needs to be active first."
 
 fees:
   - code: KART_AIDAT

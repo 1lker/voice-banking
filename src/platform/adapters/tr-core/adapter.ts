@@ -152,11 +152,32 @@ export class TrCoreAdapter implements CoreBankingAdapter {
     const k = this.db.kartlar.find((x) => x.KART_ID === cardId);
     if (!k) throw new Error(`Kart bulunamadı: ${cardId}`);
     const last4 = String(Math.floor(1000 + Math.random() * 9000));
+    const kartId = `K-${700 + this.seq++}`;
     this.db.kartlar.push({
       ...k,
-      KART_ID: `K-${700 + this.seq++}`,
+      KART_ID: kartId,
       KART_NO_SON4: last4,
       DURUM: 'A'
+    });
+    // The card system ships it: the customer can track it (card_delivery).
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const fmt = (x: Date, time: boolean) =>
+      `${p2(x.getDate())}.${p2(x.getMonth() + 1)}.${x.getFullYear()}` +
+      (time ? ` ${p2(x.getHours())}:${p2(x.getMinutes())}` : '');
+    const eta = new Date(Date.now() + 3 * 86400000);
+    this.db.gonderiler.push({
+      GONDERI_NO: `GND-${Date.now().toString().slice(-8)}`,
+      MUSTERI_NO: k.MUSTERI_NO,
+      KART_ID: kartId,
+      KART_SON4: last4,
+      URUN: k.TIP === 'KREDI' ? 'Worldcard' : 'TLcard',
+      NEDEN: 'KAYIP_YENI',
+      DURUM: 'HAZIRLANIYOR',
+      KURYE: 'Yapı Kredi Kurye',
+      TAKIP_NO: `YKK${Date.now().toString().slice(-10)}`,
+      OLUSTURMA: fmt(new Date(), true),
+      TAHMINI_TESLIM: fmt(eta, false),
+      ILCE_IL: 'Kayıtlı adres'
     });
     return { newCardLast4: last4, etaBusinessDays: 3 };
   }
@@ -225,7 +246,9 @@ export class TrCoreAdapter implements CoreBankingAdapter {
       kartHesaplari: this.db.kartHesaplari.filter((h) =>
         this.db.kartlar.some((k) => k.KART_ID === h.KART_ID && k.MUSTERI_NO === customerId)
       ),
-      sifre: this.db.sifreler.find((x) => x.MUSTERI_NO === customerId)
+      sifre: this.db.sifreler.find((x) => x.MUSTERI_NO === customerId),
+      gonderiler: this.db.gonderiler.filter((g) => g.MUSTERI_NO === customerId),
+      puan: this.db.puanlar.find((x) => x.MUSTERI_NO === customerId)
     };
   }
 }

@@ -1,13 +1,18 @@
 import type { BankConfig } from '../config/schema';
 import { balanceSpending } from './balance-spending';
+import { accountDetails } from './account-details';
+import { cardControls } from './card-controls';
 import { cardDebt } from './card-debt';
+import { cardDelivery } from './card-delivery';
 import { cardFreeze } from './card-freeze';
 import { cardLimit } from './card-limit';
 import { arrangePayment, getOverdueBalance, logDisposition, verifyRightParty } from './collections';
 import { disputeCharge } from './dispute-charge';
+import { disputeStatus } from './dispute-status';
 import { feeExplain } from './fee-explain';
 import { humanHandoff } from './human-handoff';
 import { passwordReset } from './password-reset';
+import { rewardsPoints } from './rewards-points';
 import { transferStatus } from './transfer-status';
 import type { ActionDef } from './types';
 
@@ -21,6 +26,11 @@ export const ACTIONS: Record<string, ActionDef> = {
   password_reset: passwordReset,
   card_debt: cardDebt,
   card_limit: cardLimit,
+  card_controls: cardControls,
+  card_delivery: cardDelivery,
+  account_details: accountDetails,
+  dispute_status: disputeStatus,
+  rewards_points: rewardsPoints,
   human_handoff: humanHandoff
 };
 

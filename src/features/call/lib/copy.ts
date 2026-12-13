@@ -2,6 +2,7 @@ import type { CallLang } from './types';
 
 export const COPY = {
   tr: {
+    voice: 'Ses',
     back: 'Platform',
     startCall: 'Aramayı başlat',
     tapToCall: 'Müşteri hizmetlerini aramak için dokunun',
@@ -52,6 +53,7 @@ export const COPY = {
       'Bu bir giden aramadır: müşteriyi sen arıyorsun. Müşteriye adıyla hitap ederek kendini ve bankayı tanıt, kartında şüpheli bir işlem gördüğünüz için aradığını söyle ve konuşmaya uygun olup olmadığını sor. Hoş geldiniz deme.'
   },
   en: {
+    voice: 'Voice',
     back: 'Platform',
     startCall: 'Start call',
     tapToCall: 'Tap to call customer service',

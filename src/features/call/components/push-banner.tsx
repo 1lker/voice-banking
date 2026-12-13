@@ -15,12 +15,14 @@ export function PushBanner({
   item,
   bankName,
   colors,
+  logo,
   t,
   onAnswer
 }: {
   item: ConfirmationCard;
   bankName: string;
   colors: [string, string];
+  logo?: string;
   t: CallCopy;
   onAnswer: (approved: boolean) => void;
 }) {
@@ -47,9 +49,18 @@ export function PushBanner({
         <div className='flex items-start gap-3'>
           <span
             className='grid size-[38px] shrink-0 place-items-center rounded-[10px] text-[14px] font-semibold'
-            style={{ backgroundImage: `linear-gradient(160deg, ${colors[1]}, ${colors[0]})` }}
+            style={
+              logo
+                ? { background: '#fff' }
+                : { backgroundImage: `linear-gradient(160deg, ${colors[1]}, ${colors[0]})` }
+            }
           >
-            {initials(bankName)}
+            {logo ? (
+              // oxlint-disable-next-line nextjs/no-img-element -- local SVG app icon
+              <img src={logo} alt='' className='w-[80%] object-contain' draggable={false} />
+            ) : (
+              initials(bankName)
+            )}
           </span>
           <div className='min-w-0 flex-1'>
             <div className='flex items-baseline justify-between gap-2'>

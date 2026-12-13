@@ -23,4 +23,5 @@ export interface CallBank {
   customerId?: string;
   /** Voice provider from the bank pack (voice.provider). */
   voiceProvider?: string;
+  logo?: string;
 }

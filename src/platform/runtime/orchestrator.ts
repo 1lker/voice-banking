@@ -187,16 +187,12 @@ export async function handleToolCall(
       });
     if (a.approved) {
       // Model proposes "the customer said yes"; code checks the customer's own turn.
-      let heard = await confirmEvent(call, p);
-      // The read-back was spoken but the transcriber gave us nothing for the customer's reply (bad line).
-      // One retry is asked for; a second proposal after a spoken read-back is accepted on the
-      // model's hearing, so a silent STT can never trap the customer in a loop.
-      const sttSilent = heard === 'none' && (p.silentRetries ?? 0) >= 1;
-      if (heard === 'none') p.silentRetries = (p.silentRetries ?? 0) + 1;
-      if (sttSilent) heard = 'unclear';
+      // Only the customer's own yes releases a change. Anything else they say (a card number, a question,
+      // "the one ending 9031") identifies or asks; it is not consent, whatever the model concluded.
+      const heard = await confirmEvent(call, p);
       const rule = {
         id: 'confirm.explicit_customer_yes',
-        passed: heard === 'yes' || heard === 'unclear',
+        passed: heard === 'yes',
         detail:
           heard === 'unspoken'
             ? 'the read-back has not been spoken yet'
@@ -208,9 +204,7 @@ export async function handleToolCall(
                   ? 'customer declined after the read-back'
                   : heard === 'yes'
                     ? 'customer said yes after the read-back'
-                    : sttSilent
-                      ? 'read-back spoken twice, transcriber silent (model heard a yes)'
-                      : 'customer answered after the read-back (model judged it a yes)'
+                    : 'customer spoke after the read-back but did not say yes'
       };
       rec.rules = [rule];
       rec.decision = rule.passed ? 'allow' : 'confirm';

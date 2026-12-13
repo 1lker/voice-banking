@@ -48,6 +48,17 @@ export function db(): Promise<Sql | null> {
     )`;
     await sql`create index if not exists call_events_call_id_idx on call_events (call_id, id)`;
     await sql`create index if not exists calls_bank_started_idx on calls (bank_id, started_at desc)`;
+    // One-off hygiene, idempotent: older builds persisted eval/benchmark calls and never closed
+    // calls cut off by a restart. Nothing is deleted; rows are flagged and closed.
+    await sql`update calls set record = record || '{"synthetic": true}'::jsonb
+      where record->>'synthetic' is null and not exists (
+        select 1 from jsonb_array_elements(coalesce(record->'transcript', '[]'::jsonb)) t
+        where t->>'role' = 'agent')`;
+    await sql`update calls set ended_at = updated_at,
+        outcome = case when outcome = 'in_progress' then 'abandoned' else outcome end,
+        record = record || jsonb_build_object('endedAt', to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+          'outcome', case when outcome = 'in_progress' then 'abandoned' else outcome end)
+      where ended_at is null and updated_at < now() - interval '15 minutes'`;
     return sql;
   })().catch((e) => {
     warn('Postgres unavailable, staying in memory', e);
@@ -73,7 +84,7 @@ function enqueue(label: string, write: (sql: Sql) => Promise<unknown>) {
 const plain = (x: unknown) => JSON.parse(JSON.stringify(x ?? null));
 
 export function persistCall(call: CallRecord) {
-  if (!dbEnabled() || call.seeded) return;
+  if (!dbEnabled() || call.seeded || call.synthetic) return;
   const snapshot = plain(call);
   enqueue(
     `call ${call.id} not persisted`,
@@ -130,6 +141,7 @@ export async function loadRecentCalls(bankId: string, limit = 200): Promise<Call
     const sql = await db();
     if (!sql) return [];
     const rows = await sql`select record from calls where bank_id = ${bankId}
+      and coalesce((record->>'synthetic')::boolean, false) = false
       order by started_at desc limit ${limit}`;
     return rows.map((r: any) => r.record as CallRecord);
   } catch (e) {

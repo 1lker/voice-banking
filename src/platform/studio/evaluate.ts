@@ -261,7 +261,7 @@ export async function evaluatePack(
   const shadowCases = await replayShadow(pack, m, makeAdapter());
 
   await hydrateVoiceResults();
-  const voiceByIntent = voiceSummary(pack.config.id);
+  const voiceByIntent = voiceSummary(pack.config.id, pack.config.voice.provider);
   const intents: IntentReport[] = pack.studio.intents.map((i) => {
     const sc = suite.filter(
       (r) => scenarioIntent(r.s.id) === i.key || scenarioIntent(r.s.id) === 'platform'

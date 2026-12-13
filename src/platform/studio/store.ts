@@ -15,6 +15,7 @@ import { allIntents } from '../catalog/schema';
 import { llmAvailable } from './compile';
 import { evaluatePack } from './evaluate';
 import { DEFAULT_MATERIALS, loadMaterials } from './materials';
+import { buildReceipt } from './receipt';
 import type {
   BankPack,
   EvalReport,
@@ -22,6 +23,7 @@ import type {
   Materials,
   RolloutMode,
   Signoff,
+  StudioEvent,
   StudioState
 } from './types';
 
@@ -34,6 +36,8 @@ interface Store {
   shadow: Set<string>;
   /** Bank test team reviews per intent. */
   signoffs: Record<string, Signoff>;
+  /** Timestamped steps of this deployment, for the deployment receipt. */
+  log: StudioEvent[];
 }
 
 /** Bundles the Studio ships: the main demo bank plus banks to "bring" live. */
@@ -86,8 +90,14 @@ export function studio(): Store {
     engine: null,
     report: null,
     shadow: new Set(),
-    signoffs: {}
+    signoffs: {},
+    log: []
   });
+}
+
+/** Records one step of the deployment (who triggered it and when). */
+export function logEvent(type: StudioEvent['type'], data?: StudioEvent['data']) {
+  studio().log.push({ type, at: Date.now(), data });
 }
 
 export function adapterFactory(pack: BankPack) {
@@ -116,7 +126,11 @@ export function studioState(): StudioState {
   const { transcripts, procedures, apiSpec: _a, sandbox: _s, ...rest } = s.materials;
   const deployed = !!liveBank();
   return {
-    materials: { ...rest, transcripts: transcripts.length, procedures: procedures.length },
+    materials: {
+      ...rest,
+      transcripts: transcripts.length,
+      procedures: procedures.length
+    },
     llmAvailable: llmAvailable(),
     pack: s.pack,
     compileEngine: s.engine,
@@ -133,7 +147,8 @@ export function studioState(): StudioState {
     callLink:
       deployed && s.pack
         ? `/call?bank=${s.pack.config.id}&lang=${s.pack.config.defaultLanguage}`
-        : null
+        : null,
+    receipt: deployed && s.pack ? buildReceipt(s.pack, s.report, s.log, rolloutOf()) : null
   };
 }
 
@@ -146,6 +161,7 @@ export function setMaterials(m: Materials) {
   s.report = null;
   s.shadow = new Set();
   s.signoffs = {};
+  s.log = [];
 }
 
 export function setPack(pack: BankPack, engine: string) {
@@ -154,6 +170,7 @@ export function setPack(pack: BankPack, engine: string) {
   s.engine = engine;
   s.report = null;
   s.signoffs = {};
+  logEvent('compiled', { engine });
 }
 
 /** Bank test team review of one intent (lightweight: reviewer, comment, approve / request changes). */
@@ -172,7 +189,9 @@ export function signoff(input: Omit<Signoff, 'at'>) {
 export async function runEvaluation() {
   const s = studio();
   if (!s.pack) throw new Error('Compile a bank pack first');
+  logEvent('evaluate_started');
   s.report = await evaluatePack(s.pack, s.materials, adapterFactory(s.pack));
+  logEvent('evaluated');
   return s.report;
 }
 
@@ -191,11 +210,16 @@ export function deploy() {
     if (!on) s.shadow.add(i.key);
   }
   registerBank(
-    { config: s.pack.config, makeAdapter: adapterFactory(s.pack), yaml: s.pack.yaml },
+    {
+      config: s.pack.config,
+      makeAdapter: adapterFactory(s.pack),
+      yaml: s.pack.yaml
+    },
     live
   );
   if (s.pack.studio.catalog) registerCatalog(live.id, s.pack.studio.catalog);
   setActiveBank(live.id);
+  logEvent('deployed');
   return { ok: true, bankId: live.id, callLink: studioState().callLink };
 }
 
@@ -206,6 +230,7 @@ export function setRollout(intent: IntentKey, mode: RolloutMode) {
   if (intent === 'human_handoff') return rolloutOf();
   if (mode === 'live' && s.signoffs[intent]?.status !== 'approved')
     throw new Error(`${intent}: the bank's test team has not signed off this intent yet`);
+  logEvent('rollout', { intent, mode });
   bank.actions[intent] = { enabled: mode === 'live' };
   if (mode === 'shadow') s.shadow.add(intent);
   else s.shadow.delete(intent);

@@ -57,9 +57,9 @@ export function CompilerPipeline({ live }: { live: LiveFacts }) {
       id: 'shadow',
       n: '5',
       title: 'Shadow',
-      metric: s ? pct((s.agree + s.deviations) / s.calls) : '…',
+      metric: s ? `${s.agree}/${s.calls}` : '…',
       detail: s
-        ? `Replays ${s.calls} historical calls; agent decisions vs. what the human agent did`
+        ? `Replays ${s.calls} historical calls; ${s.agree} decided as the human did${s.deviations > 0 ? `, ${s.deviations} where the human broke procedure` : ''}`
         : '',
       href: '/dashboard/studio#shadow'
     },

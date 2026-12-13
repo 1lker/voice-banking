@@ -1,0 +1,270 @@
+import 'server-only';
+import { cardFreeze } from '../actions/card-freeze';
+import { disputeCharge } from '../actions/dispute-charge';
+import { feeExplain } from '../actions/fee-explain';
+import type { ActionContext, ActionDef } from '../actions/types';
+import type { BankConfig } from '../config/schema';
+import type { Customer, Transaction } from '../domain/types';
+import { evaluatePolicy } from '../policy/engine';
+
+/**
+ * Test scenarios written FROM the rule the ops lead stated. Freya: "scenarios
+ * and test sign-off" is what delays a bank's go-live most, so every spoken
+ * rule arrives with its own boundary tests (just inside / just outside the new
+ * limit), run against the policy engine on the candidate pack AND on the live
+ * pack, so the test team sees exactly which customer outcomes change.
+ */
+
+export type Decision = 'allow' | 'confirm' | 'deny' | 'escalate';
+
+export interface GeneratedScenario {
+  id: string;
+  title: { tr: string; en: string };
+  expect: Decision;
+  before: Decision;
+  after: Decision;
+  passed: boolean;
+  /** Outcome differs from today's live pack (the change in behaviour the team signs off). */
+  changed: boolean;
+}
+
+interface Case {
+  id: string;
+  title: { tr: string; en: string };
+  expect: Decision;
+  action: ActionDef<any, any>;
+  params: unknown;
+  facts: (bank: BankConfig) => unknown;
+  utterances?: string[];
+}
+
+const CUSTOMER: Customer = {
+  id: 'scenario',
+  fullName: 'Test Müşteri',
+  phone: '+900000000000',
+  preferredLanguage: 'tr',
+  segment: 'retail',
+  tenureYears: 3,
+  flags: []
+};
+
+function tx(bank: BankConfig, amount: number, opts: Partial<Transaction> = {}): Transaction {
+  return {
+    id: 'TX-SCN',
+    accountId: 'ACC-SCN',
+    postedAt: new Date().toISOString(),
+    merchant: 'SCENARIO',
+    category: 'test',
+    amount: { amount, currency: bank.currency },
+    status: 'posted',
+    ...opts
+  };
+}
+
+const waivableFee = (bank: BankConfig) => bank.fees.find((f) => f.waivable)?.code;
+const money = (n: number, bank: BankConfig) =>
+  `${n.toLocaleString(bank.country === 'TR' ? 'tr-TR' : 'en-US')} ${bank.currency}`;
+
+/** Boundary cases for one edited knob, written against the NEW value. */
+function casesFor(path: string, to: unknown, bank: BankConfig): Case[] {
+  const fee = waivableFee(bank);
+  if (path === 'policy.fees.waiveMaxPerYear' && fee) {
+    const n = Number(to);
+    const small = Math.min(10, bank.policy.fees.waiveAmountMax);
+    const ask = (prior: number) => ({
+      action: feeExplain,
+      params: { request_waiver: true },
+      facts: () => ({
+        fee: tx(bank, -small, { feeCode: fee }),
+        waivedThisYear: prior
+      })
+    });
+    const out: Case[] = [];
+    if (n > 0)
+      out.push({
+        id: `fees.refund_${n}_of_${n}`,
+        title: {
+          tr: `Bu yıl ${n - 1} iade almış müşteri ücret iadesi istiyor → iade teklif edilir`,
+          en: `Customer with ${n - 1} refund(s) this year asks for one → refund offered`
+        },
+        expect: 'confirm',
+        ...ask(n - 1)
+      });
+    out.push({
+      id: `fees.refund_${n + 1}_of_${n}`,
+      title: {
+        tr: `Bu yıl ${n} iade almış müşteri tekrar istiyor → kibarca reddedilir`,
+        en: `Customer with ${n} refund(s) this year asks again → politely refused`
+      },
+      expect: 'deny',
+      ...ask(n)
+    });
+    if (n > 1)
+      out.push({
+        id: 'fees.refund_first',
+        title: {
+          tr: 'Bu yıl hiç iade almamış müşteri → iade teklif edilir',
+          en: 'Customer with no refunds this year → refund offered'
+        },
+        expect: 'confirm',
+        ...ask(0)
+      });
+    return out;
+  }
+  if (path === 'policy.fees.waiveAmountMax' && fee) {
+    const max = Number(to);
+    const ask = (amount: number) => ({
+      action: feeExplain,
+      params: { request_waiver: true },
+      facts: () => ({
+        fee: tx(bank, -amount, { feeCode: fee }),
+        waivedThisYear: 0
+      })
+    });
+    return [
+      {
+        id: 'fees.amount_at_limit',
+        title: {
+          tr: `${money(max, bank)} tutarındaki ücret için iade → teklif edilir`,
+          en: `Refund of a ${money(max, bank)} fee → offered`
+        },
+        expect: 'confirm',
+        ...ask(max)
+      },
+      {
+        id: 'fees.amount_over_limit',
+        title: {
+          tr: `${money(max + 1, bank)} tutarındaki ücret için iade → reddedilir`,
+          en: `Refund of a ${money(max + 1, bank)} fee → refused`
+        },
+        expect: 'deny',
+        ...ask(max + 1)
+      }
+    ];
+  }
+  if (path === 'policy.dispute.maxAgeDays') {
+    const d = Number(to);
+    const ask = (ageDays: number) => ({
+      action: disputeCharge,
+      params: { transaction_id: 'TX-SCN', reason: 'unrecognized' },
+      facts: () => ({ tx: tx(bank, -500), ageDays, openDisputes: 0 })
+    });
+    return [
+      {
+        id: 'dispute.on_last_day',
+        title: {
+          tr: `${d} gün önceki harcamaya itiraz → itiraz açılır`,
+          en: `Dispute on a ${d}-day-old charge → opened`
+        },
+        expect: 'confirm',
+        ...ask(d)
+      },
+      {
+        id: 'dispute.day_after',
+        title: {
+          tr: `${d + 1} gün önceki harcamaya itiraz → süre dolmuş, reddedilir`,
+          en: `Dispute on a ${d + 1}-day-old charge → outside window, refused`
+        },
+        expect: 'deny',
+        ...ask(d + 1)
+      }
+    ];
+  }
+  if (path === 'policy.dispute.maxOpenDisputesPerCustomer') {
+    const m = Number(to);
+    const ask = (open: number) => ({
+      action: disputeCharge,
+      params: { transaction_id: 'TX-SCN', reason: 'unrecognized' },
+      facts: () => ({ tx: tx(bank, -500), ageDays: 3, openDisputes: open })
+    });
+    const out: Case[] = [];
+    if (m > 0)
+      out.push({
+        id: 'dispute.open_under_max',
+        title: {
+          tr: `${m - 1} açık itirazı olan müşteri yeni itiraz açar → açılır`,
+          en: `Customer with ${m - 1} open disputes files another → opened`
+        },
+        expect: 'confirm',
+        ...ask(m - 1)
+      });
+    out.push({
+      id: 'dispute.open_at_max',
+      title: {
+        tr: `${m} açık itirazı olan müşteri → insana yönlendirilir`,
+        en: `Customer with ${m} open disputes → routed to a human`
+      },
+      expect: 'escalate',
+      ...ask(m)
+    });
+    return out;
+  }
+  if (path === 'policy.escalation.triggerPhrases' && Array.isArray(to)) {
+    const phrase = String(to[to.length - 1]);
+    return [
+      {
+        id: 'escalation.new_phrase',
+        title: {
+          tr: `Müşteri "${phrase}" diyor ve kart dondurmak istiyor → insana yönlendirilir`,
+          en: `Customer says "${phrase}" and asks to freeze a card → routed to a human`
+        },
+        expect: 'escalate',
+        action: cardFreeze,
+        params: { card_last4: '0000', reason: 'temporary_freeze' },
+        facts: () => ({}),
+        utterances: [`Bakın ${phrase}, kartımı hemen dondurun`]
+      },
+      {
+        id: 'escalation.ordinary_caller',
+        title: {
+          tr: 'Sıradan bir müşteri kart dondurmak istiyor → onay sorulur (değişmedi)',
+          en: 'Ordinary caller asks to freeze a card → confirmation asked (unchanged)'
+        },
+        expect: 'confirm',
+        action: cardFreeze,
+        params: { card_last4: '0000', reason: 'temporary_freeze' },
+        facts: () => ({}),
+        utterances: ['Kartımı dondurmak istiyorum']
+      }
+    ];
+  }
+  return [];
+}
+
+function decide(c: Case, bank: BankConfig): Decision {
+  const ctx = {
+    bank,
+    adapter: null as never,
+    customer: CUSTOMER,
+    lang: 'tr',
+    callId: 'scenario',
+    utterances: c.utterances ?? []
+  } as ActionContext;
+  try {
+    return evaluatePolicy(c.action, ctx, c.params, c.facts(bank), true).decision as Decision;
+  } catch {
+    return 'deny';
+  }
+}
+
+export function generateScenarios(
+  edits: { path: string; to: unknown }[],
+  live: BankConfig,
+  candidate: BankConfig
+): GeneratedScenario[] {
+  return edits.flatMap((e) =>
+    casesFor(e.path, e.to, candidate).map((c) => {
+      const before = decide(c, live);
+      const after = decide(c, candidate);
+      return {
+        id: c.id,
+        title: c.title,
+        expect: c.expect,
+        before,
+        after,
+        passed: after === c.expect,
+        changed: before !== after
+      };
+    })
+  );
+}

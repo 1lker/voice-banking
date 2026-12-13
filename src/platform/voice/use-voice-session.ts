@@ -39,6 +39,16 @@ export interface UseVoiceSessionOptions {
   customerId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
+  /** Gemini only: other agents (e.g. the ops agent) on the same transport. */
+  sessionUrl?: string;
+  /** Gemini only: base for /:id/{tool,transcript,end}; default /api/calls. */
+  apiBase?: string;
+  /** Gemini only: extra fields for the session request (bankId, speaker, ...). */
+  sessionBody?: Record<string, unknown>;
+  /** Gemini only: false skips the call recording upload. */
+  record?: boolean;
+  /** Gemini only: the hint sent to make the agent speak first. */
+  greetText?: string;
 }
 
 interface FnCall {
@@ -151,8 +161,16 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
     setUserSpeaking(false);
     setPending(null);
     setState((s) => (s === 'idle' ? s : 'ended'));
-    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST' });
+    // keepalive: the request survives the tab closing (see the pagehide effect below).
+    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST', keepalive: true });
   }, []);
+
+  // Closing or reloading the tab mid-call must still end the call, or it stays "live" forever.
+  useEffect(() => {
+    const onHide = () => stop();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [stop]);
 
   const runFunctionCalls = useCallback(
     async (calls: FnCall[]) => {

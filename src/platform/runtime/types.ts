@@ -36,9 +36,13 @@ export interface RoutedIntent {
   label: string;
   capability: string;
   status: 'live' | 'shadow' | 'off';
+  /** Calibrated confidence of the deciding stage (0..1). */
   score: number;
   ms: number;
   text: string;
+  /** Which stage of the router cascade decided. */
+  stage?: 'gate' | 'lexical' | 'semantic' | 'llm';
+  reason?: string;
 }
 
 export interface CallRecord {
@@ -63,6 +67,8 @@ export interface CallRecord {
   flags?: string[];
   costUsd: number;
   seeded?: boolean;
+  /** Eval / benchmark call: never persisted, hidden from Call recordings. */
+  synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
   providerCallId?: string;
   /** Recording of the whole call (stereo: left = customer, right = agent). */
@@ -75,6 +81,45 @@ export interface CallRecord {
   /** Real cost from token usage; costUsd stays the per-minute estimate. */
   realCostUsd?: number;
   sideband?: 'connecting' | 'connected' | 'failed' | 'closed';
+  /** 'collections' = outbound collections mode; absent = inbound customer service. */
+  purpose?: 'service' | 'collections';
+  direction?: 'inbound' | 'outbound';
+  outboundId?: string;
+  collections?: CollectionsCallState;
+}
+
+export interface CollectionsCallState {
+  caseId: string;
+  verified: boolean;
+  failedVerifications: number;
+  /** Set once the overdue amount was disclosed (after verification only). */
+  disclosed: boolean;
+  dispositions: string[];
+  arrangementId?: string;
+}
+
+export interface PreDialCheck {
+  id: string;
+  passed: boolean;
+  detail: string;
+  basis?: string;
+}
+
+/** One outbound call the console placed; the phone screen picks it up and rings. */
+export interface OutboundJob {
+  id: string;
+  bankId: string;
+  customerId: string;
+  customerName: string;
+  caseId: string;
+  lang: Lang;
+  purpose: 'collections';
+  status: 'ringing' | 'answered' | 'declined' | 'no_answer' | 'completed' | 'blocked';
+  checks: PreDialCheck[];
+  createdAt: string;
+  updatedAt: string;
+  callId?: string;
+  disposition?: string;
 }
 
 export interface UsageTotals {
@@ -154,7 +199,10 @@ export interface PlatformEvent {
     | 'dispute.step'
     | 'dispute.updated'
     | 'intent.routed'
-    | 'guard.hit';
+    | 'intent.abstained'
+    | 'guard.hit'
+    | 'outbound.updated'
+    | 'collections.disposition';
   layer?: Layer;
   data: Record<string, unknown>;
 }

@@ -11,6 +11,8 @@ import type { PolicyRuleResult } from '../runtime/types';
 /** Below this router score the routed intent is too uncertain to gate on. */
 export const INTENT_GATE_MIN_SCORE = 0.35;
 
+const NEVER_BLOCKED = new Set(['human_handoff', 'log_disposition']);
+
 export function evaluatePolicy(
   action: ActionDef,
   ctx: ActionContext,
@@ -56,7 +58,8 @@ export function evaluatePolicy(
     detail: ctx.intent ? `intent ${ctx.intent.id} is ${ctx.intent.status}` : 'no routed intent'
   });
 
-  if (action.name !== 'human_handoff' && global.some((r) => !r.passed)) {
+  // Handoff and logging a call outcome never change money, so a guardrail never blocks them.
+  if (!NEVER_BLOCKED.has(action.name) && global.some((r) => !r.passed)) {
     return { decision: 'escalate', rules: global, reason: 'Global guardrail requires a human' };
   }
   const v = action.policy(ctx, params, facts);

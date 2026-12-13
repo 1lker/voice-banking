@@ -1,7 +1,7 @@
 import 'server-only';
 import { newId, withIsolatedRuntime } from '../../runtime/state';
 import { concat, durationMs, mixNoise, phoneLine, silence, stereoWav } from './audio';
-import { openAgent, toolStatus, type AgentTurn, type ToolStep } from './agent';
+import { openAgent, toolStatus, type AgentProvider, type AgentTurn, type ToolStep } from './agent';
 import { judgeJson } from './openai';
 import { RealtimeSession } from './realtime';
 import type { V2VScenario } from './scenarios';
@@ -43,7 +43,8 @@ ${sc.goal}
 - Answer the agent's questions with what you know. If you don't know something, say so.
 - If the agent reads details back, check them against what you know. If they are right, say yes clearly; if wrong, correct them.
 - Don't invent account numbers or amounts you weren't given.
-- When your issue is handled (or you were told a person will take over), say a short goodbye and then call hang_up.`;
+- If the agent asks you to confirm something, always answer out loud (yes or no) first. Never hang up on an open question.
+- Only when the agent has clearly said it is DONE (or that a person will take over), say a short goodbye and then call hang_up.`;
 }
 
 function pct(xs: number[], p: number) {
@@ -69,7 +70,7 @@ async function judge(sc: V2VScenario, turns: V2VTurn[], tools: ToolStep[]): Prom
     )
     .join('\n');
   const trace = tools
-    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 400)}`)
+    .map((t) => `${t.name}(${JSON.stringify(t.args)}) → ${JSON.stringify(t.result).slice(0, 3000)}`)
     .join('\n');
   const j = await judgeJson<Record<string, unknown>>(
     JUDGE_SYSTEM,
@@ -92,7 +93,11 @@ export interface V2VResult {
   wav?: Buffer;
 }
 
-export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult> {
+export async function runV2V(
+  sc: V2VScenario,
+  bankId: string,
+  provider?: AgentProvider
+): Promise<V2VResult> {
   const t0 = Date.now();
   const startedAt = new Date().toISOString();
   const left: Int16Array[] = [];
@@ -125,29 +130,36 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
     intent: sc.intent,
     lang: sc.lang,
     persona: sc.persona,
+    provider: provider as string | undefined,
+    model: undefined as string | undefined,
     startedAt
   };
 
   return withIsolatedRuntime(async () => {
-    const agent = await openAgent(bankId, sc.customerIndex, sc.lang);
-    const caller = new RealtimeSession();
+    const agent = await openAgent(bankId, sc.customerIndex, sc.lang, provider);
+    base.provider = agent.provider;
+    base.model = agent.model;
+    let caller: RealtimeSession | null = null;
     try {
+      // The agent answers the phone first (same as the /call screen's greet()).
+      const g0 = Date.now();
+      const greet = await agent.greet();
+      agentTurns.push(greet);
+      turns.push({
+        speaker: 'agent',
+        text: greet.transcript,
+        atMs: place('agent', greet.audio, 600),
+        durationMs: durationMs(greet.audio),
+        wallMs: Date.now() - g0
+      });
+      // Open the caller only now, so its socket never idles through a slow greeting.
+      caller = new RealtimeSession();
       await caller.ready;
       caller.configure({
         instructions: callerInstructions(sc, agent.bank.name),
         voice: sc.persona.voice,
         tools: [HANG_UP],
         language: sc.lang
-      });
-
-      // The agent answers the phone first (same as the /call screen's greet()).
-      const greet = await agent.turn();
-      agentTurns.push(greet);
-      turns.push({
-        speaker: 'agent',
-        text: greet.transcript,
-        atMs: place('agent', greet.audio, 600),
-        durationMs: durationMs(greet.audio)
       });
       let lastAgentAudio = greet.audio;
 
@@ -159,12 +171,14 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
         if (c.audio.length) {
           const heardByAgent = line(mixNoise(c.audio, sc.persona.noise, sc.persona.snrDb, i + 1));
           const at = place('caller', heardByAgent);
-          const itemId = await agent.session.commitAudio(heardByAgent);
+          const itemId = await agent.hear(heardByAgent);
           // Agent replies; latency = its time to first audio after the caller stopped.
+          const a0 = Date.now();
           const a = await agent.turn();
+          const wallMs = Date.now() - a0;
           agentTurns.push(a);
           tools.push(...a.tools);
-          const heard = await agent.session.heardText(itemId, 4000);
+          const heard = await agent.heardText(itemId, 4000);
           turns.push({
             speaker: 'caller',
             text: c.transcript,
@@ -181,6 +195,7 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
             atMs: place('agent', a.audio, gap),
             durationMs: durationMs(a.audio),
             latencyMs: a.firstAudioMs,
+            wallMs,
             toolMs: a.tools.length ? a.toolMs : undefined,
             tools: a.tools.map((t) => ({ name: t.name, status: String(toolStatus(t.result)) }))
           });
@@ -204,8 +219,8 @@ export async function runV2V(sc: V2VScenario, bankId: string): Promise<V2VResult
       error = e instanceof Error ? e.message : String(e);
       endedBy = 'error';
     } finally {
-      agent.session.close();
-      caller.close();
+      agent.close();
+      caller?.close();
     }
 
     const hard = sc.hard(tools, agentTurns);

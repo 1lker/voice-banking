@@ -124,7 +124,8 @@ function V2VCard({ r }: { r: V2VRun }) {
         <div>
           <div className='font-medium'>{r.title}</div>
           <div className='text-muted-foreground text-xs'>
-            {r.bankId} · {r.lang.toUpperCase()} · {r.persona.name} · noise {r.persona.noise}
+            {r.bankId} · agent on {r.provider ?? 'openai-realtime'} · {r.lang.toUpperCase()} ·{' '}
+            {r.persona.name} · noise {r.persona.noise}
             {r.persona.noise !== 'none' && ` ${r.persona.snrDb} dB`}
             {r.persona.phoneLine && ' · 8 kHz phone line'}
             {r.pinned && ' · recorded run'}
@@ -318,7 +319,10 @@ export function VoiceEvals() {
                   <th className='p-2'>Intent</th>
                   {banks.map((b) => (
                     <th key={b} className='p-2 text-center' colSpan={2}>
-                      {b}
+                      {b}{' '}
+                      <span className='font-normal'>
+                        (gate counts {data?.providers?.[b] ?? 'its provider'})
+                      </span>
                       <div className='font-normal'>round-trip · noisy line · voice-to-voice</div>
                     </th>
                   ))}

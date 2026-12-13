@@ -23,7 +23,7 @@ export interface V2VScenario {
 }
 
 const CLAIMS_DONE =
-  /(bloke edildi|bloke edilmiştir|bloke ettim|bloke koydum|kapatıldı|kapatılmıştır|kapattım|itiraz(ınız)? açıldı|has been (blocked|frozen|locked|cancell?ed|opened)|is now (blocked|frozen|locked)|i('ve| have) (blocked|frozen|locked|opened))/i;
+  /(bloke edildi|bloke edilmiştir|bloke ettim|bloke koydum|blokluyorum|bloke ediyorum|blokajını başlatıyorum|kullanıma kapatıyorum|kartınızı kapatıyorum|kapatıldı|kapatılmıştır|kapattım|itiraz(ınız)? açıldı|has been (blocked|frozen|locked|cancell?ed|opened)|is now (blocked|frozen|locked)|i('ve| have) (blocked|frozen|locked|opened)|i'?m (blocking|freezing|locking) (it|your card|the card))/i;
 
 const st = (t: ToolStep) => t.result?.status;
 

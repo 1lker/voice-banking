@@ -18,6 +18,8 @@ import {
   type PaymentCard,
   type PaymentOrder
 } from './fiserv-like-core';
+import { seedUsCollections } from './collections-system';
+import { UsCollections } from './collections-adapter';
 
 const cents = (c: number): Money => ({ amount: c / 100, currency: 'USD' });
 
@@ -48,7 +50,8 @@ export class UsCoreAdapter implements CoreBankingAdapter {
   readonly id = 'us-rest-core';
   readonly description =
     'Simulated US core: nested JSON, amounts in cents, MCC codes, ACH/Wire/Zelle rails';
-  private db = seedUsCore();
+  private db = withCollections(seedUsCore());
+  readonly collections = new UsCollections(this.db);
   private disputes: Dispute[] = [];
   private seq = 1;
 
@@ -214,4 +217,13 @@ export class UsCoreAdapter implements CoreBankingAdapter {
       cards: this.db.cards.filter((c) => c.partyId === customerId)
     };
   }
+}
+
+/** Core seed plus the collections system's parties, credit lines and cases. */
+function withCollections(db: ReturnType<typeof seedUsCore>) {
+  const c = seedUsCollections();
+  db.parties.push(...c.parties);
+  db.accounts.push(...c.accounts);
+  db.cards.push(...c.cards);
+  return { ...db, cases: c.cases };
 }

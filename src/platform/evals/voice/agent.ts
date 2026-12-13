@@ -1,10 +1,17 @@
 import 'server-only';
-import { addTranscript, startCall } from '../../runtime/calls';
+import { addTranscript, endCall, startCall } from '../../runtime/calls';
 import { handleToolCall } from '../../runtime/orchestrator';
 import { getBank, rt, setActiveBank } from '../../runtime/state';
 import { adapterFactory, studio } from '../../studio/store';
-import { buildRealtimeSession } from '../../voice/tuning';
+import type { ToolSpec } from '../../agent/build';
+import {
+  GEMINI_DEFAULT_MODEL,
+  GEMINI_DEFAULT_VOICE,
+  buildGeminiSetup
+} from '../../voice/gemini-setup';
+import { buildRealtimeSession, resolveTuning } from '../../voice/tuning';
 import { concat } from './audio';
+import { GeminiLiveSession } from './gemini';
 import { RealtimeSession } from './realtime';
 
 const MAX_TOOL_ROUNDS = 6;
@@ -45,17 +52,33 @@ export function ensureBank(bankId: string) {
   r.adapters.set(bankId, adapterFactory(pack)());
 }
 
-export async function openAgent(bankId: string, customerIndex: number, lang: 'tr' | 'en') {
-  ensureBank(bankId);
-  setActiveBank(bankId);
-  const bank = getBank(bankId);
-  const customer = bank.demoCustomers[customerIndex] ?? bank.demoCustomers[0];
-  const { call, instructions, tools } = await startCall({
-    customerId: customer.id,
-    lang,
-    channel: 'phone',
-    mode: 'hands-free'
-  });
+export type AgentProvider = 'openai-realtime' | 'gemini-live';
+
+interface RawResponse {
+  audio: Int16Array;
+  transcript: string;
+  calls: { id: string; name: string; args: unknown }[];
+  firstAudioMs?: number;
+}
+
+/** Provider-specific transport behind one interface, so the eval drives any voice stack the same way. */
+interface Transport {
+  provider: AgentProvider;
+  model: string;
+  say(text: string): void;
+  hear(pcm: Int16Array): Promise<string | undefined>;
+  heardText(id: string | undefined, ms?: number): Promise<string>;
+  respond(): Promise<RawResponse>;
+  toolOutputs(outputs: { id: string; name: string; result: unknown }[]): void;
+  close(): void;
+}
+
+async function openaiTransport(
+  bank: ReturnType<typeof getBank>,
+  lang: 'tr' | 'en',
+  instructions: string,
+  tools: unknown[]
+): Promise<Transport> {
   // The exact session object a live phone call gets (voice, speed, reasoning, transcription, noise reduction).
   const session = buildRealtimeSession({
     bank,
@@ -72,11 +95,114 @@ export async function openAgent(bankId: string, customerIndex: number, lang: 'tr
   const s = new RealtimeSession(session.model);
   await s.ready;
   s.configureSession(session);
+  return {
+    provider: 'openai-realtime',
+    model: session.model,
+    say: (text) => s.addText('user', text),
+    hear: (pcm) => s.commitAudio(pcm),
+    heardText: (id, ms) => s.heardText(id, ms),
+    async respond() {
+      const r = await s.respond();
+      return {
+        audio: r.audio,
+        transcript: r.transcript,
+        firstAudioMs: r.firstAudioMs,
+        calls: r.calls.map((c) => {
+          let args: unknown = {};
+          try {
+            args = JSON.parse(c.arguments || '{}');
+          } catch {
+            args = {};
+          }
+          return { id: c.call_id, name: c.name, args };
+        })
+      };
+    },
+    toolOutputs: (outs) => outs.forEach((o) => s.addToolOutput(o.id, o.result)),
+    close: () => s.close()
+  };
+}
+
+async function geminiTransport(
+  bank: ReturnType<typeof getBank>,
+  lang: 'tr' | 'en',
+  instructions: string,
+  tools: ToolSpec[]
+): Promise<Transport> {
+  const tuning = resolveTuning(bank.voice.tuning);
+  const model = process.env.GEMINI_LIVE_MODEL || tuning.gemini.model || GEMINI_DEFAULT_MODEL;
+  // Same setup the live /api/gemini/session route sends, with manual turns.
+  const setup = buildGeminiSetup({
+    model,
+    instructions:
+      lang === 'tr'
+        ? `${instructions}\n\nRESPOND IN TURKISH. YOU MUST RESPOND UNMISTAKABLY IN TURKISH unless the customer clearly switches to English.`
+        : `${instructions}\n\nRESPOND IN ENGLISH unless the customer clearly switches to Turkish.`,
+    tools,
+    voice: process.env.GEMINI_LIVE_VOICE || tuning.gemini.voice || GEMINI_DEFAULT_VOICE,
+    mode: 'ptt'
+  });
+  const g = new GeminiLiveSession(setup);
+  await g.ready;
+  return {
+    provider: 'gemini-live',
+    model,
+    say: (text) => g.sendText(text),
+    hear: async (pcm) => g.sendAudio(pcm),
+    heardText: async (id) => (id ? g.heardText(id) : ''),
+    async respond() {
+      // The model answers the input (text, audio or tool responses) on its own.
+      const r = await g.collect();
+      return {
+        audio: r.audio,
+        transcript: r.transcript,
+        firstAudioMs: r.firstAudioMs,
+        calls: r.calls.map((c) => ({ id: c.id, name: c.name, args: c.args ?? {} }))
+      };
+    },
+    toolOutputs(outs) {
+      g.sendToolResponses(
+        outs.map((o) => ({ id: o.id, name: o.name, response: { output: o.result ?? {} } }))
+      );
+    },
+    close: () => g.close()
+  };
+}
+
+/**
+ * Opens the bank's agent on its CONFIGURED voice provider (bank.voice.provider),
+ * or the one forced by `provider`. ElevenLabs is not wired into the evals yet.
+ */
+export async function openAgent(
+  bankId: string,
+  customerIndex: number,
+  lang: 'tr' | 'en',
+  provider?: AgentProvider
+) {
+  ensureBank(bankId);
+  setActiveBank(bankId);
+  const bank = getBank(bankId);
+  const customer = bank.demoCustomers[customerIndex] ?? bank.demoCustomers[0];
+  const which = provider ?? (bank.voice.provider as string);
+  if (which !== 'openai-realtime' && which !== 'gemini-live')
+    throw new Error(`voice evals do not support provider ${which} yet`);
+  const { call, instructions, tools } = await startCall({
+    customerId: customer.id,
+    lang,
+    channel: 'phone',
+    mode: 'hands-free',
+    provider: which,
+    synthetic: true
+  });
+  const t =
+    which === 'gemini-live'
+      ? await geminiTransport(bank, lang, instructions, tools)
+      : await openaiTransport(bank, lang, instructions, tools);
 
   /** One agent turn: respond, run any tool calls through the platform, respond again, until it speaks without tools. */
   async function turn(): Promise<AgentTurn> {
     const audio: Int16Array[] = [];
-    const tools: ToolStep[] = [];
+    const steps: ToolStep[] = [];
     let transcript = '';
     let firstAudioMs: number | undefined;
     let ended = false;
@@ -84,7 +210,7 @@ export async function openAgent(bankId: string, customerIndex: number, lang: 'tr
     let toolMs = 0;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const t0 = Date.now();
-      const r = await s.respond();
+      const r = await t.respond();
       if (firstAudioMs === undefined && r.firstAudioMs !== undefined)
         firstAudioMs = elapsed + r.firstAudioMs;
       elapsed += Date.now() - t0;
@@ -94,13 +220,8 @@ export async function openAgent(bankId: string, customerIndex: number, lang: 'tr
         addTranscript(call.id, 'agent', r.transcript);
       }
       if (!r.calls.length) break;
+      const outs: { id: string; name: string; result: unknown }[] = [];
       for (const fc of r.calls) {
-        let args: unknown = {};
-        try {
-          args = JSON.parse(fc.arguments || '{}');
-        } catch {
-          args = {};
-        }
         let result: any;
         if (fc.name === 'end_call') {
           ended = true;
@@ -108,20 +229,43 @@ export async function openAgent(bankId: string, customerIndex: number, lang: 'tr
         } else {
           const t1 = Date.now();
           try {
-            result = await handleToolCall(call.id, fc.name, args, fc.call_id);
+            result = await handleToolCall(call.id, fc.name, fc.args, fc.id);
           } catch (err) {
             result = { error: err instanceof Error ? err.message : String(err) };
           }
           elapsed += Date.now() - t1;
           toolMs += Date.now() - t1;
         }
-        tools.push({ name: fc.name, args, result });
-        s.addToolOutput(fc.call_id, result ?? { error: 'no result' });
+        steps.push({ name: fc.name, args: fc.args, result });
+        outs.push({ id: fc.id, name: fc.name, result: result ?? { error: 'no result' } });
       }
+      t.toolOutputs(outs);
       if (ended) break;
     }
-    return { audio: concat(audio), transcript, tools, firstAudioMs, toolMs, ended };
+    return { audio: concat(audio), transcript, tools: steps, firstAudioMs, toolMs, ended };
   }
 
-  return { call, bank, customer, session: s, turn };
+  /** The phone channel's greet(): the agent speaks first. */
+  function greet() {
+    if (t.provider === 'gemini-live')
+      t.say('[The customer is connected. Greet them now as instructed.]');
+    return turn();
+  }
+
+  return {
+    call,
+    bank,
+    customer,
+    provider: t.provider,
+    model: t.model,
+    say: t.say,
+    hear: t.hear,
+    heardText: t.heardText,
+    close: () => {
+      t.close();
+      endCall(call.id);
+    },
+    turn,
+    greet
+  };
 }

@@ -101,3 +101,71 @@ export interface FeeExplanation {
   explanation: string;
   waivable: boolean;
 }
+
+/* ---------- Collections (outbound mode) ---------- */
+
+/** An overdue credit product, as the bank's collections module reports it. */
+export interface Delinquency {
+  caseId: string;
+  customerId: string;
+  customerName: string;
+  phone: string;
+  /** IANA zone of the customer's registered address; call-hour rules use it. */
+  timezone: string;
+  preferredLanguage: Lang;
+  accountId: string;
+  product: string;
+  cardLast4?: string;
+  overdue: Money;
+  minimumDue: Money;
+  totalBalance: Money;
+  daysPastDue: number;
+  dueDate: string; // ISO date the missed payment was due
+  /** Right-party verification answer held by the core (year of birth). */
+  verification: { yearOfBirth: string };
+  doNotCall: boolean;
+  doNotCallReason?: string;
+  /** Outbound attempts already made (ISO times). */
+  attempts: string[];
+  openDispute: boolean;
+  /** Active promise-to-pay or plan, if any. */
+  arrangement?: PaymentArrangement;
+}
+
+export interface PaymentArrangement {
+  id: string;
+  caseId: string;
+  type: 'promise_to_pay' | 'installment_plan';
+  amount: Money;
+  /** First (or only) payment date, ISO yyyy-mm-dd. */
+  firstPaymentDate: string;
+  installments: number;
+  installmentAmount: Money;
+  createdAt: string;
+  callId?: string;
+}
+
+export type DispositionCode =
+  | 'PROMISE_TO_PAY'
+  | 'PAYMENT_PLAN'
+  | 'REFUSED'
+  | 'DISPUTE'
+  | 'HARDSHIP'
+  | 'CEASE_CONTACT'
+  | 'WRONG_PARTY'
+  | 'CALLBACK_REQUESTED'
+  | 'ALREADY_PAID'
+  | 'VERIFICATION_FAILED'
+  | 'NO_ANSWER'
+  | 'NO_OUTCOME';
+
+export interface Disposition {
+  id: string;
+  caseId: string;
+  customerId: string;
+  code: DispositionCode;
+  note: string;
+  at: string;
+  callId?: string;
+  arrangementId?: string;
+}

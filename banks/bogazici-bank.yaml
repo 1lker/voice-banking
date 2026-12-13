@@ -120,6 +120,42 @@ fees:
       en: Monthly account maintenance; waived for salary customers.
     waivable: true
 
+# Outbound collections mode (src/platform/collections). Same voice stack, policy
+# engine and adapter; its own opening, tools, limits and contact rules.
+# Turkey has no single statutory call-hour rule for bank collections calls, so the
+# window and frequency below are this bank's own policy; KVKK drives the
+# "verify before you disclose" rule.
+collections:
+  enabled: true
+  regime: tr-bank-policy
+  callWindow:
+    start: '09:00'
+    end: '21:00'
+    days: [1, 2, 3, 4, 5, 6, 7]
+    basis:
+      tr: Banka politikası, müşterinin yerel saatiyle 09:00-21:00
+      en: Bank policy, 09:00-21:00 in the customer's local time
+  maxAttemptsPer7Days: 3
+  attemptsBasis:
+    tr: Banka politikası, 7 günde en fazla 3 arama
+    en: Bank policy, at most 3 calls in 7 days
+  opening:
+    tr: Merhaba, ben Boğaziçi Bank'tan Deniz, bankanın yapay zekâ asistanıyım. Görüşmemiz kaydediliyor.
+    en: Hello, this is Deniz from Boğaziçi Bank, the bank's AI assistant. This call is recorded.
+  disclosure:
+    tr: Sizi kredi kartınızdaki gecikmiş ödeme hakkında arıyorum.
+    en: I'm calling about a late payment on your credit card.
+  maxVerificationAttempts: 2
+  policy:
+    promiseToPayMaxDays: 7
+    promiseMinimum: minimum_due
+    installments:
+      enabled: true
+      options: [3, 6]
+      firstPaymentMaxDays: 10
+      maxOverdue: 50000            # TRY; above goes to a human
+    allowWaivers: false
+
 benchmarks:
   humanCostPerCallUsd: 2.4
   humanAvgHandleMinutes: 6.5

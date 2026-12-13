@@ -5,7 +5,7 @@ import { t } from '../actions/format';
 import { evaluatePolicy } from '../policy/engine';
 import { tighter } from '../guards';
 import { runGuards } from '../guards/run';
-import { routeCallUtterance } from './calls';
+import { routeCallUtterance, routingSettled } from './calls';
 import { emit, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord, ExceptionItem, ToolCallRecord } from './types';
 
@@ -14,6 +14,8 @@ export async function contextFor(call: CallRecord): Promise<ActionContext> {
   const adapter = getAdapter(call.bankId);
   const customer = await adapter.getCustomer(call.customerId);
   if (!customer) throw new Error('customer not found');
+  // The go-live gate reads the routed intent: let a slow-stage decision for the last utterance land first.
+  await routingSettled(call);
   return {
     bank,
     adapter,
@@ -81,7 +83,7 @@ export async function handleToolCall(
   }
   if (name === 'lookup_intent') {
     const u = String((args as { utterance?: string })?.utterance ?? '');
-    const r = routeCallUtterance(call, u);
+    const r = await routeCallUtterance(call, u);
     if (!r)
       return finish(rec, started, {
         found: false,
@@ -91,7 +93,7 @@ export async function handleToolCall(
           'No match; offer a specialist.'
         )
       });
-    const it = r.hits[0].intent;
+    const it = r.intent;
     const tool = ACTIONS[it.capability]?.name;
     const live = it.status === 'live';
     return finish(rec, started, {
@@ -124,7 +126,7 @@ export async function handleToolCall(
   }
 
   const bank = getBank(call.bankId);
-  const action = actionByToolName(bank, name);
+  const action = actionByToolName(bank, name, call.purpose);
   if (!action)
     return finish(rec, started, { error: `Action ${name} is not enabled for ${bank.name}` });
 
@@ -222,8 +224,8 @@ export async function handleToolCall(
         reason: verdict.reason,
         instruction: t(
           call.lang,
-          'Bu talebi bir uzmana aktardığını söyle ve human_handoff çağır.',
-          'Tell the customer a specialist will handle this and call human_handoff.'
+          'İşlem YAPILMADI. Müşteriye bunu buradan yapamadığını ve bir uzmana aktardığını tek cümleyle söyle (yaptığını ya da yapmakta olduğunu söyleme), sonra human_handoff çağır.',
+          'Nothing was changed. Tell the customer in one sentence that you cannot do this here and are passing them to a specialist (never say you are doing it or did it), then call human_handoff.'
         )
       }
     );
@@ -306,7 +308,7 @@ export async function resolveConfirmation(
       )
     };
   const ctx = await contextFor(call);
-  const action = actionByToolName(ctx.bank, p.action)!;
+  const action = actionByToolName(ctx.bank, p.action, call.purpose)!;
   emit({
     bankId: call.bankId,
     callId: call.id,

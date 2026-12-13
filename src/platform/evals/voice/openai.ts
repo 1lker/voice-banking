@@ -99,7 +99,7 @@ async function judgeOnce<T>(model: string, system: string, user: string): Promis
       headers: { Authorization: `Bearer ${key()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
-        ...(/^gpt-5/.test(model) ? { reasoning: { effort: 'low' } } : {}),
+        ...(model.startsWith('gpt-5') ? { reasoning: { effort: 'low' } } : {}),
         text: { format: { type: 'json_object' } },
         input: [
           { role: 'system', content: system },

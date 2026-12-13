@@ -6,7 +6,8 @@ import type { CoreBankingAdapter } from '../adapters/types';
 import { loadBankConfigs } from '../config/loader';
 import type { BankConfig } from '../config/schema';
 import { seedHistory } from '../ops/seed-history';
-import type { CallRecord, ExceptionItem, PendingAction, PlatformEvent } from './types';
+import { persistEvent } from '../audit/persist';
+import type { AuditEvent, CallRecord, ExceptionItem, PendingAction, PlatformEvent } from './types';
 
 /**
  * In-memory runtime. One process = one demo. Replace with Postgres + a queue
@@ -20,6 +21,9 @@ interface Runtime {
   pending: Map<string, PendingAction>;
   exceptions: ExceptionItem[];
   events: PlatformEvent[];
+  /** Per-call server-side audit log (platform events + sideband model events + storage). */
+  audit: Map<string, AuditEvent[]>;
+  auditSeq: number;
   bus: EventEmitter;
   seq: number;
   /** Delay between back-office agent steps (0 in evals). */
@@ -64,6 +68,8 @@ function init(): Runtime {
     pending: new Map(),
     exceptions: [],
     events: [],
+    audit: new Map(),
+    auditSeq: 0,
     bus,
     seq: 0,
     stepDelayMs: Number(process.env.DISPUTE_STEP_MS ?? 900)
@@ -111,7 +117,44 @@ export function emit(e: Omit<PlatformEvent, 'id' | 'at'>): PlatformEvent {
   r.events.push(ev);
   if (r.events.length > 2000) r.events.splice(0, r.events.length - 2000);
   r.bus.emit('event', ev);
+  if (ev.callId)
+    appendAudit({
+      callId: ev.callId,
+      bankId: ev.bankId,
+      source: 'platform',
+      type: ev.type,
+      data: ev.layer ? { layer: ev.layer, ...ev.data } : ev.data
+    });
   return ev;
+}
+
+const AUDIT_MAX_CALLS = 500;
+const AUDIT_MAX_EVENTS_PER_CALL = 5000;
+
+/** Append to a call's audit log (memory, plus Postgres when DATABASE_URL is set). Never throws. */
+export function appendAudit(e: Omit<AuditEvent, 'id' | 'at'> & { at?: string }): AuditEvent | null {
+  try {
+    const r = rt();
+    const ev: AuditEvent = { ...e, id: ++r.auditSeq, at: e.at ?? new Date().toISOString() };
+    let list = r.audit.get(e.callId);
+    if (!list) {
+      list = [];
+      r.audit.set(e.callId, list);
+      if (r.audit.size > AUDIT_MAX_CALLS) r.audit.delete(r.audit.keys().next().value!);
+    }
+    list.push(ev);
+    if (list.length > AUDIT_MAX_EVENTS_PER_CALL)
+      list.splice(0, list.length - AUDIT_MAX_EVENTS_PER_CALL);
+    persistEvent(ev);
+    return ev;
+  } catch (err) {
+    console.warn('[audit] append failed', err);
+    return null;
+  }
+}
+
+export function auditFor(callId: string): AuditEvent[] {
+  return rt().audit.get(callId) ?? [];
 }
 
 export function newId(prefix: string) {

@@ -23,12 +23,18 @@ publisher: Türkiye İş Bankası
 Not: Bu ortamdan isbank.com.tr / gorsel.isbank.com.tr'ye doğrudan indirme ağ politikası nedeniyle
 yapılamadı; dosyalar indirilmedi, yalnızca URL'leri kaydedildi.
 
+## Studio'da kullanılan logo
+- Dosya: **`public/banks/isbank/logo.svg`**
+- Kaynak: GitHub'daki açık kaynak bir proje (czaydev/better-payment, `apps/web/public/brand/banks/is-bankasi.svg`);
+  bankanın resmi alan adından indirilmemiştir. Üretimden önce bankanın resmi dosyasıyla değiştirilmelidir.
+
 ## Renkler
 - isbank.com.tr ana sayfasında `theme-color` veya satır içi hex renk kodu **bulunmadı**; resmi bir
   kurumsal kimlik / renk kılavuzu kamuya açık olarak bulunamadı.
 - Üçüncü taraf türetimi (resmi değil): Brandfetch'in **isbank.de** (İşbank AG, Almanya iştiraki)
   profili: Denim **#1677C4**, Danube **#79A4D8**, Tangaroa **#031329**. Demo için birincil mavi
-  olarak #1677C4, koyu lacivert olarak #031329 kullanılabilir; resmi değer değildir.
+  olarak #1677C4, koyu lacivert olarak #031329 kullanılabilir; **resmi değer değildir** (resmi olmayan
+  renkler, yalnızca demo için).
 
 ## Dijital asistan: Maxi
 - isbank.com.tr/maxi: "Üretken Yapay Zeka Destekli Kişisel Finans Asistanınız".

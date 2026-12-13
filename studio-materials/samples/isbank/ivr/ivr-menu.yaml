@@ -1,0 +1,318 @@
+# Türkiye İş Bankası Çözüm Merkezi / Telefon Şubesi (0850 724 0 724; yurt dışından +90 850 724 0 724) IVR ağacı — banka tarafından sağlanan menü dökümü (demo için hazırlandı).
+#
+# Kamuya açık sayfalarla doğrulanan kısayollar:
+#   1     Kayıp/çalıntı kart veya şüpheli işlem: müşteri temsilcisi   (Telefon Şubesi sayfası; SSS parentId=16 ve 18: "1" tuşu)
+#   4-1   Müşteri Şifresi / Ticari Şifre belirleme                    (Telefon Şubesi sayfası)
+# Not: SSS parentId=18 şifre belirleme için 5.1.1 tuşlamasını, ek kart için "2 → giriş → 0 (temsilci)" yolunu veriyor;
+#      bu ağaçta şifre 4-1'de, kart işlemleri 2'dedir. Eski "444 0 202" numarası kamuya açık güncel sayfalarda geçmiyor.
+# Diğer dallar ve istem metinleri bu demo için hazırlanmıştır (constructed).
+# Her yaprak düğümün reason_codes değeri crm/call-reasons.csv içindeki bir koda bağlıdır; her kod tek bir yaprakta bulunur.
+name: "İş Bankası Çözüm Merkezi IVR (0850 724 0 724)"
+greeting: "Türkiye İş Bankası Çözüm Merkezi'ne hoş geldiniz. Bu görüşme hizmet kalitesi için kayıt altına alınmaktadır. For English, press star. Kartınızı kaybettiyseniz, çaldırdıysanız veya şüpheli bir işlem fark ettiyseniz 1'i, kredi kartı ve Bankamatik Kartı işlemleri için 2'yi, hesap, transfer, ücret ve ödemeler için 3'ü, şifre, dijital bankacılık ve Bankamatik işlemleri için 4'ü, krediler için 5'i, yatırım, sigorta ve emeklilik için 6'yı, işletmeniz için 7'yi, şikayet, müşteri temsilcisi ve diğer talepler için 9'u tuşlayınız."
+menu:
+- key: "1"
+  prompt: "Kayıp veya çalıntı kart ya da şüpheli işlem bildirimi: kartınızı güvence altına almak için müşteri temsilcisine bağlanıyorsunuz."
+  reason_codes: [KRT-KAYIP, KRT-CALINTI]
+- key: "2"
+  prompt: "Kredi kartı ve Bankamatik Kartı işlemleri"
+  children:
+  - key: "1"
+    prompt: "Kartınızı geçici olarak kullanıma kapatmak veya yeniden açmak için 1'i tuşlayınız."
+    reason_codes: [KRT-GECICI]
+  - key: "2"
+    prompt: "Harcama itirazı"
+    children:
+    - key: "1"
+      prompt: "Tanımadığınız bir harcama için 1'i tuşlayınız."
+      reason_codes: [ITZ-TANINMAYAN]
+    - key: "2"
+      prompt: "Birden fazla yansıyan bir harcama için 2'yi tuşlayınız."
+      reason_codes: [ITZ-MUKERRER]
+    - key: "3"
+      prompt: "Teslim almadığınız ürün veya hizmet için 3'ü tuşlayınız."
+      reason_codes: [ITZ-TESLIMAT]
+    - key: "4"
+      prompt: "İptal ettiğiniz abonelik veya yansımayan iade için 4'ü tuşlayınız."
+      reason_codes: [ITZ-ABONELIK]
+    - key: "5"
+      prompt: "Mevcut itirazınızın durumunu öğrenmek için 5'i tuşlayınız."
+      reason_codes: [ITZ-DURUM]
+  - key: "3"
+    prompt: "Limit, borç ve hesap özeti"
+    children:
+    - key: "1"
+      prompt: "Kart limitinizi öğrenmek veya limit artışı için 1'i tuşlayınız."
+      reason_codes: [KRT-LIMIT]
+    - key: "2"
+      prompt: "Hesap özeti ve son ödeme tarihi için 2'yi tuşlayınız."
+      reason_codes: [KRT-EKSTRE]
+    - key: "3"
+      prompt: "Kart borcu sorgulama ve borç ödeme için 3'ü tuşlayınız."
+      reason_codes: [KRT-BORC]
+    - key: "4"
+      prompt: "Nakit avans ve taksitli nakit avans için 4'ü tuşlayınız."
+      reason_codes: [KRT-NAKITAVANS]
+    - key: "5"
+      prompt: "Harcama taksitlendirme ve erteleme için 5'i tuşlayınız."
+      reason_codes: [KRT-TAKSIT]
+    - key: "6"
+      prompt: "Hesap kesim tarihi değişikliği için 6'yı tuşlayınız."
+      reason_codes: [KRT-KESIMTARIHI]
+  - key: "4"
+    prompt: "MaxiPuan ve MaxiMil"
+    children:
+    - key: "1"
+      prompt: "MaxiPuan sorgulama ve kullanımı için 1'i tuşlayınız."
+      reason_codes: [MXP-SORGU]
+    - key: "2"
+      prompt: "MaxiMil ve Maximiles bilet işlemleri için 2'yi tuşlayınız."
+      reason_codes: [MXM-MIL]
+    - key: "3"
+      prompt: "Kampanyalar ve puan kullanım yetkisi için 3'ü tuşlayınız."
+      reason_codes: [MXP-KAMPANYA]
+  - key: "5"
+    prompt: "Kart başvurusu, teslimat ve yenileme"
+    children:
+    - key: "1"
+      prompt: "Kart başvurusu ve teslimat takibi için 1'i tuşlayınız."
+      reason_codes: [KRT-TESLIMAT]
+    - key: "2"
+      prompt: "Kart yenileme ve son kullanma tarihi için 2'yi tuşlayınız."
+      reason_codes: [KRT-YENILEME]
+    - key: "3"
+      prompt: "Ek kart işlemleri için 3'ü tuşlayınız."
+      reason_codes: [KRT-EKKART]
+    - key: "4"
+      prompt: "Kart iptali veya Maximum Aidatsız Karta geçiş için 4'ü tuşlayınız."
+      reason_codes: [KRT-IPTAL]
+  - key: "6"
+    prompt: "Sanal kart, internet ve yurt dışı kullanım"
+    children:
+    - key: "1"
+      prompt: "Sanal kart oluşturma ve limit aktarımı için 1'i tuşlayınız."
+      reason_codes: [KRT-SANAL]
+    - key: "2"
+      prompt: "3D Secure ve internet alışverişi için 2'yi tuşlayınız."
+      reason_codes: [KRT-3DS]
+    - key: "3"
+      prompt: "Temassız ve mobil temassız ödeme için 3'ü tuşlayınız."
+      reason_codes: [KRT-TEMASSIZ]
+    - key: "4"
+      prompt: "Kartınızı yurt dışı kullanıma açmak veya döviz limiti için 4'ü tuşlayınız."
+      reason_codes: [KRT-YURTDISI]
+    - key: "5"
+      prompt: "Sektörel işlem kısıtlamaları için 5'i tuşlayınız."
+      reason_codes: [KRT-SEKTOR]
+  - key: "7"
+    prompt: "Bankamatik Kartı ve Maxipara"
+    children:
+    - key: "1"
+      prompt: "Bankamatik Kartı başvurusu ve yenileme için 1'i tuşlayınız."
+      reason_codes: [BKK-KART]
+    - key: "2"
+      prompt: "Maxipara kart işlemleri için 2'yi tuşlayınız."
+      reason_codes: [KRT-MAXIPARA]
+- key: "3"
+  prompt: "Hesap, transfer, ücret ve ödemeler"
+  children:
+  - key: "1"
+    prompt: "Bakiye ve hesap hareketleri için 1'i tuşlayınız."
+    reason_codes: [BKY-SORGU]
+  - key: "2"
+    prompt: "Kategori bazında harcamalarınız için 2'yi tuşlayınız."
+    reason_codes: [HRC-KATEGORI]
+  - key: "3"
+    prompt: "Para transferleri"
+    children:
+    - key: "1"
+      prompt: "Gönderdiğiniz transferin durumu"
+      children:
+      - key: "1"
+        prompt: "EFT, FAST veya havale durumu için 1'i tuşlayınız."
+        reason_codes: [TRF-EFT]
+      - key: "2"
+        prompt: "Yurt dışı SWIFT transferi durumu için 2'yi tuşlayınız."
+        reason_codes: [TRF-SWIFT]
+    - key: "2"
+      prompt: "Hatalı hesaba gönderilen transfer ve geri çağırma için 2'yi tuşlayınız."
+      reason_codes: [TRF-HATALI]
+    - key: "3"
+      prompt: "Hesabınıza ulaşmayan gelen transfer için 3'ü tuşlayınız."
+      reason_codes: [TRF-GELEN]
+    - key: "4"
+      prompt: "Düzenli havale ve EFT talimatları için 4'ü tuşlayınız."
+      reason_codes: [TRF-TALIMAT]
+    - key: "5"
+      prompt: "Transfer limitleri ve Kolay Adres için 5'i tuşlayınız."
+      reason_codes: [TRF-LIMIT]
+  - key: "4"
+    prompt: "Ücret ve komisyonlar"
+    children:
+    - key: "1"
+      prompt: "Kredi kartı yıllık ücreti için 1'i tuşlayınız."
+      reason_codes: [UCR-AIDAT]
+    - key: "2"
+      prompt: "Başka banka ATM ücreti için 2'yi tuşlayınız."
+      reason_codes: [UCR-ATM]
+    - key: "3"
+      prompt: "EFT, FAST, havale ve SWIFT ücretleri için 3'ü tuşlayınız."
+      reason_codes: [UCR-TRANSFER]
+    - key: "4"
+      prompt: "Hesap işletim ve diğer hesap ücretleri için 4'ü tuşlayınız."
+      reason_codes: [UCR-HESAP]
+    - key: "5"
+      prompt: "Kart faizi ve gecikme faizi için 5'i tuşlayınız."
+      reason_codes: [UCR-FAIZ]
+  - key: "5"
+    prompt: "Hesap işlemleri"
+    children:
+    - key: "1"
+      prompt: "Hesap açma ve kapama için 1'i tuşlayınız."
+      reason_codes: [HSP-ACMA]
+    - key: "2"
+      prompt: "IBAN ve hesap bilgileri için 2'yi tuşlayınız."
+      reason_codes: [HSP-IBAN]
+    - key: "3"
+      prompt: "Vadeli hesap ve faiz oranları için 3'ü tuşlayınız."
+      reason_codes: [HSP-VADELI]
+    - key: "4"
+      prompt: "Hesap blokesi ve haciz için 4'ü tuşlayınız."
+      reason_codes: [HSP-BLOKE]
+    - key: "5"
+      prompt: "Hesap özeti ve dekont talebi için 5'i tuşlayınız."
+      reason_codes: [HSP-DEKONT]
+  - key: "6"
+    prompt: "Fatura ve diğer ödemeler"
+    children:
+    - key: "1"
+      prompt: "Fatura ödeme talimatları için 1'i tuşlayınız."
+      reason_codes: [ODM-FATURA]
+    - key: "2"
+      prompt: "Hatalı veya mükerrer fatura ödemesi için 2'yi tuşlayınız."
+      reason_codes: [ODM-HATALI]
+    - key: "3"
+      prompt: "Vergi, SGK ve MTV ödemeleri için 3'ü tuşlayınız."
+      reason_codes: [ODM-VERGI]
+- key: "4"
+  prompt: "Şifre, dijital bankacılık ve Bankamatik"
+  children:
+  - key: "1"
+    prompt: "Müşteri Şifresi veya Ticari Şifre belirlemek için 1'i tuşlayınız."
+    reason_codes: [SFR-ISLEM]
+  - key: "2"
+    prompt: "İşCep ve İnternet Şubesi destek için 2'yi tuşlayınız."
+    reason_codes: [DJT-ISCEP]
+  - key: "3"
+    prompt: "Kart şifresi işlemleri için 3'ü tuşlayınız."
+    reason_codes: [SFR-KART]
+  - key: "4"
+    prompt: "Mobil Onay Kodu ve SIM kart değişikliği blokesi için 4'ü tuşlayınız."
+    reason_codes: [DJT-SIM]
+  - key: "5"
+    prompt: "Dijital bankacılık işlem kısıtlamaları için 5'i tuşlayınız."
+    reason_codes: [DJT-KISIT]
+  - key: "6"
+    prompt: "Maxi dijital asistan için 6'yı tuşlayınız."
+    reason_codes: [DJT-MAXI]
+  - key: "7"
+    prompt: "Bankamatik işlemleri"
+    children:
+    - key: "1"
+      prompt: "Bankamatikte alıkonulan kart için 1'i tuşlayınız."
+      reason_codes: [ATM-KART]
+    - key: "2"
+      prompt: "Bankamatikte sıkışan veya eksik verilen para için 2'yi tuşlayınız."
+      reason_codes: [ATM-PARA]
+    - key: "3"
+      prompt: "Kartsız (Karekod) işlemler için 3'ü tuşlayınız."
+      reason_codes: [ATM-QR]
+- key: "5"
+  prompt: "Krediler"
+  children:
+  - key: "1"
+    prompt: "Kredi başvurusu ve bilgi için 1'i tuşlayınız."
+    reason_codes: [KRD-BASVURU]
+  - key: "2"
+    prompt: "Konut kredisi için 2'yi tuşlayınız."
+    reason_codes: [KRD-KONUT]
+  - key: "3"
+    prompt: "Taşıt kredisi için 3'ü tuşlayınız."
+    reason_codes: [KRD-TASIT]
+  - key: "4"
+    prompt: "Ek Hesap (kredili mevduat hesabı) için 4'ü tuşlayınız."
+    reason_codes: [KRD-EKHESAP]
+  - key: "5"
+    prompt: "Ödeme planı ve erken kapama için 5'i tuşlayınız."
+    reason_codes: [KRD-ERKEN]
+  - key: "6"
+    prompt: "Gecikme ve borç yapılandırma için 6'yı tuşlayınız."
+    reason_codes: [KRD-YAPILANDIRMA]
+- key: "6"
+  prompt: "Yatırım, sigorta ve emeklilik"
+  children:
+  - key: "1"
+    prompt: "Yatırım hesabı, hisse senedi ve fonlar için 1'i tuşlayınız."
+    reason_codes: [YTR-HESAP]
+  - key: "2"
+    prompt: "Döviz ve altın işlemleri için 2'yi tuşlayınız."
+    reason_codes: [YTR-DOVIZ]
+  - key: "3"
+    prompt: "Sigorta poliçeleri için 3'ü tuşlayınız."
+    reason_codes: [SGR-POLICE]
+  - key: "4"
+    prompt: "Bireysel emeklilik için 4'ü tuşlayınız."
+    reason_codes: [SGR-BES]
+- key: "7"
+  prompt: "İşletmeniz için"
+  children:
+  - key: "1"
+    prompt: "POS işlemleri için 1'i tuşlayınız."
+    reason_codes: [KOBI-POS]
+  - key: "2"
+    prompt: "Ticari kartlar için 2'yi tuşlayınız."
+    reason_codes: [KOBI-KART]
+  - key: "3"
+    prompt: "Ticari İnternet Şubesi için 3'ü tuşlayınız."
+    reason_codes: [KOBI-DIJITAL]
+  - key: "4"
+    prompt: "Ticari krediler için 4'ü tuşlayınız."
+    reason_codes: [KOBI-KREDI]
+- key: "9"
+  prompt: "Şikayet, müşteri temsilcisi ve diğer talepler"
+  children:
+  - key: "1"
+    prompt: "BDDK veya TBB Hakem Heyeti başvurusu dahil resmi şikayet için 1'i tuşlayınız."
+    reason_codes: [SKY-RESMI]
+  - key: "2"
+    prompt: "Müşteri temsilcisine bağlanmak için 2'yi tuşlayınız."
+    reason_codes: [TMS-TALEP]
+  - key: "3"
+    prompt: "Şikayet kaydı ve şikayet durumu için 3'ü tuşlayınız."
+    reason_codes: [SKY-KAYIT]
+  - key: "4"
+    prompt: "Vefat bildirimi ve mirasçı işlemleri için 4'ü tuşlayınız."
+    reason_codes: [VFT-ISLEM]
+  - key: "5"
+    prompt: "Kişisel verilerin korunması (KVKK) başvuruları için 5'i tuşlayınız."
+    reason_codes: [KVK-BASVURU]
+  - key: "6"
+    prompt: "Adres ve kimlik bilgisi güncelleme için 6'yı tuşlayınız."
+    reason_codes: [MUS-BILGI]
+  - key: "7"
+    prompt: "Telefon veya internet dolandırıcılığına maruz kaldıysanız 7'yi tuşlayınız."
+    reason_codes: [DLD-MAGDUR]
+- key: "*"
+  prompt: "For English, press star."
+  children:
+  - key: "1"
+    prompt: "If your card is lost or stolen, press 1."
+    reason_codes: [EN-KAYIP]
+  - key: "2"
+    prompt: "For card transactions and disputes, press 2."
+    reason_codes: [EN-KART]
+  - key: "3"
+    prompt: "For balances, transfers and fees, press 3."
+    reason_codes: [EN-HESAP]
+  - key: "4"
+    prompt: "To speak to a customer representative, press 4."
+    reason_codes: [EN-TEMSILCI]

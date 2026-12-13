@@ -2,20 +2,83 @@ reason_code,label_tr,label_en,monthly_volume,avg_handle_sec,ivr_path
 KRT-KAYIP,Kayıp kart bildirimi ve kapatma,Lost card report and block,31000,235,1
 KRT-CALINTI,Çalıntı kart / şüpheli işlem bildirimi,Stolen card / suspicious transaction report,11000,330,1
 KRT-GECICI,Kartı geçici kullanıma kapatma / açma,Temporary card freeze / unfreeze,19000,160,2>1
-ITZ-TANINMAYAN,Tanınmayan kart harcamasına itiraz (ters ibraz),Dispute of unrecognised card charge (chargeback),27000,410,2>2
-ITZ-MUKERRER,Mükerrer yansıyan harcamaya itiraz,Dispute of duplicate charge,9500,360,2>2
-KRT-LIMIT,Maximum kart limit artışı / limit bilgisi,Maximum card limit increase / info,36000,285,2>3
-KRT-EKSTRE,Ekstre ve son ödeme tarihi,Statement and due date,30000,150,2>4
-MXP-SORGU,MaxiPuan / MaxiMil sorgulama ve kullanım,MaxiPuan / MaxiMil balance and redemption,34000,200,2>5
+ITZ-TANINMAYAN,Tanınmayan kart harcamasına itiraz (ters ibraz),Dispute of unrecognised card charge (chargeback),27000,410,2>2>1
+ITZ-MUKERRER,Mükerrer yansıyan harcamaya itiraz,Dispute of duplicate charge,9500,360,2>2>2
+KRT-LIMIT,Maximum kart limit artışı / limit bilgisi,Maximum card limit increase / info,36000,285,2>3>1
+KRT-EKSTRE,Ekstre ve son ödeme tarihi,Statement and due date,30000,150,2>3>2
+MXP-SORGU,MaxiPuan / MaxiMil sorgulama ve kullanım,MaxiPuan / MaxiMil balance and redemption,34000,200,2>4>1
 BKY-SORGU,Bakiye ve hesap hareketi sorgulama,Balance and transaction enquiry,104000,90,3>1
 HRC-KATEGORI,Kategori bazında harcama sorgusu,Spending by category enquiry,21000,135,3>2
-TRF-EFT,EFT / FAST / havale durumu,EFT / FAST / transfer status,44000,175,3>3
-TRF-SWIFT,SWIFT (yurt dışı) transfer durumu,SWIFT (international) transfer status,6200,320,3>4
-UCR-AIDAT,Kart yıllık ücreti açıklama / iade,Card annual fee explanation / waiver,41000,250,3>5
-UCR-ATM,Ortak ATM ücreti açıklama / iade,Shared-network ATM fee explanation / waiver,12500,180,3>5
-UCR-TRANSFER,EFT / FAST / SWIFT ücreti açıklama,EFT / FAST / SWIFT fee explanation,10500,150,3>5
+TRF-EFT,EFT / FAST / havale durumu,EFT / FAST / transfer status,44000,175,3>3>1>1
+TRF-SWIFT,SWIFT (yurt dışı) transfer durumu,SWIFT (international) transfer status,6200,320,3>3>1>2
+UCR-AIDAT,Kart yıllık ücreti açıklama / iade,Card annual fee explanation / waiver,41000,250,3>4>1
+UCR-ATM,Ortak ATM ücreti açıklama / iade,Shared-network ATM fee explanation / waiver,12500,180,3>4>2
+UCR-TRANSFER,EFT / FAST / SWIFT ücreti açıklama,EFT / FAST / SWIFT fee explanation,10500,150,3>4>3
 SFR-ISLEM,Şifre belirleme / yenileme,PIN / password set or reset,61000,170,4>1
 DJT-ISCEP,İşCep ve İnternet Şube destek,İşCep and internet banking support,42000,240,4>2
-KRD-BASVURU,Bireysel kredi ve konut kredisi başvuru / bilgi,Personal loan and mortgage application / info,39000,450,5
+KRD-BASVURU,Bireysel kredi ve konut kredisi başvuru / bilgi,Personal loan and mortgage application / info,39000,450,5>1
 SKY-RESMI,Resmi şikayet kaydı (BDDK / TBB hakemliği),Formal complaint (regulator / TBB arbitration),7400,600,9>1
 TMS-TALEP,Doğrudan müşteri temsilcisi talebi,Direct request for a human agent,43000,265,9>2
+ITZ-TESLIMAT,Mal/hizmet teslim alınmadı itirazı,Dispute: goods/service not received,11900,430,2>2>3
+ITZ-ABONELIK,İptal edilen abonelik / yansımayan iade itirazı,Dispute: cancelled subscription / missing refund,10700,390,2>2>4
+ITZ-DURUM,Mevcut itirazın durumu,Existing dispute status,22500,170,2>2>5
+KRT-BORC,Kart borcu sorgulama ve borç ödeme,Card debt enquiry and payment,75400,120,2>3>3
+KRT-NAKITAVANS,Nakit avans ve taksitli nakit avans,Cash advance and instalment cash advance,20300,210,2>3>4
+KRT-TAKSIT,Harcama taksitlendirme / erteleme,Purchase instalments / deferral,25400,190,2>3>5
+KRT-KESIMTARIHI,Hesap kesim tarihi değişikliği,Statement cut-off date change,8800,150,2>3>6
+MXM-MIL,MaxiMil / Maximiles bilet işlemleri,MaxiMil / Maximiles ticket redemption,16700,260,2>4>2
+MXP-KAMPANYA,Kampanya katılımı ve puan kullanım yetkisi,Campaign enrolment and points permission,18800,180,2>4>3
+KRT-TESLIMAT,Kart başvurusu ve teslimat takibi (Maximum / Maximiles),Card application and delivery tracking,42000,220,2>5>1
+KRT-YENILEME,Kart yenileme ve son kullanma tarihi,Card renewal and expiry,18100,190,2>5>2
+KRT-EKKART,Ek kart başvurusu / iptali,Supplementary card request / cancellation,12800,240,2>5>3
+KRT-IPTAL,Kart iptali / Maximum Aidatsız Karta geçiş,Card cancellation / switch to no-fee card,23900,330,2>5>4
+KRT-SANAL,Sanal kart oluşturma ve limit aktarımı,Virtual card creation and limit transfer,13300,200,2>6>1
+KRT-3DS,3D Secure ve internet alışverişi,3D Secure and online shopping,16000,230,2>6>2
+KRT-TEMASSIZ,Temassız / mobil temassız ödeme,Contactless / mobile contactless payment,7500,160,2>6>3
+KRT-YURTDISI,Kartı yurt dışı kullanıma açma / döviz limiti,Enable card abroad / FX limit,15200,180,2>6>4
+KRT-SEKTOR,Sektörel işlem kısıtlamaları,Merchant-sector restrictions,3800,170,2>6>5
+BKK-KART,Bankamatik Kartı başvurusu ve yenileme,Debit (Bankamatik) card application and renewal,17400,200,2>7>1
+KRT-MAXIPARA,Maxipara ön ödemeli kart,Maxipara prepaid card,3300,210,2>7>2
+TRF-HATALI,Hatalı hesaba transfer ve geri çağırma,Transfer to wrong account and recall,12500,420,3>3>2
+TRF-GELEN,Hesaba ulaşmayan gelen transfer,Incoming transfer not received,19600,200,3>3>3
+TRF-TALIMAT,Düzenli havale / EFT talimatları,Standing transfer orders,10400,190,3>3>4
+TRF-LIMIT,Transfer limitleri ve Kolay Adres,Transfer limits and Easy Address (FAST),14200,170,3>3>5
+UCR-HESAP,Hesap işletim ve diğer hesap ücretleri,Account maintenance and other account fees,13600,240,3>4>4
+UCR-FAIZ,Kart faizi ve gecikme faizi açıklama,Card interest and late interest explanation,17100,260,3>4>5
+HSP-ACMA,Hesap açma / kapama,Account opening / closing,20300,300,3>5>1
+HSP-IBAN,IBAN ve hesap bilgileri,IBAN and account details,26800,90,3>5>2
+HSP-VADELI,Vadeli hesap ve faiz oranları,Time deposit and interest rates,30400,210,3>5>3
+HSP-BLOKE,Hesap blokesi / haciz,Account freeze / garnishment,18100,360,3>5>4
+HSP-DEKONT,Hesap özeti ve dekont talebi,Account statement and receipt request,12000,150,3>5>5
+ODM-FATURA,Fatura ödeme talimatları,Bill payment standing orders,34800,170,3>6>1
+ODM-HATALI,Hatalı / mükerrer fatura ödemesi,Wrong / duplicate bill payment,10000,250,3>6>2
+ODM-VERGI,"Vergi, SGK ve MTV ödemeleri","Tax, social security and vehicle tax payments",11200,160,3>6>3
+SFR-KART,Kart şifresi belirleme / değiştirme,Card PIN set / change,52200,140,4>3
+DJT-SIM,Mobil Onay Kodu ve SIM değişikliği blokesi,Mobile approval code and SIM-change block,45000,210,4>4
+DJT-KISIT,Dijital bankacılık işlem kısıtlaması,Digital banking transaction restriction,13900,190,4>5
+DJT-MAXI,Maxi dijital asistan desteği,Maxi digital assistant support,7000,170,4>6
+ATM-KART,Bankamatikte alıkonulan kart,Card retained by ATM,16200,200,4>7>1
+ATM-PARA,Bankamatikte sıkışan / eksik verilen para,Cash jammed / short-dispensed at ATM,13500,330,4>7>2
+ATM-QR,Kartsız (Karekod) Bankamatik işlemleri,Cardless (QR) ATM transactions,8100,150,4>7>3
+KRD-KONUT,Konut kredisi bilgi,Mortgage information,20300,420,5>2
+KRD-TASIT,Taşıt kredisi bilgi,Car loan information,9000,360,5>3
+KRD-EKHESAP,Ek Hesap (KMH) işlemleri,Overdraft (Ek Hesap) operations,22500,220,5>4
+KRD-ERKEN,Kredi ödeme planı ve erken kapama,Loan schedule and early repayment,24600,260,5>5
+KRD-YAPILANDIRMA,Gecikme ve borç yapılandırma,Arrears and debt restructuring,17400,480,5>6
+YTR-HESAP,"Yatırım hesabı, hisse senedi ve fonlar","Investment account, equities and funds",27600,330,6>1
+YTR-DOVIZ,Döviz ve altın işlemleri,FX and gold transactions,23200,180,6>2
+SGR-POLICE,Sigorta poliçeleri,Insurance policies,16700,300,6>3
+SGR-BES,Bireysel emeklilik (BES),Private pension (BES),12800,320,6>4
+KOBI-POS,POS işlemleri (üye işyeri),Merchant POS operations,25400,340,7>1
+KOBI-KART,Ticari kart işlemleri,Business card operations,14200,240,7>2
+KOBI-DIJITAL,Ticari İnternet Şubesi destek,Business internet banking support,18100,300,7>3
+KOBI-KREDI,Ticari kredi bilgi,Business loan information,11900,380,7>4
+SKY-KAYIT,Şikayet kaydı ve şikayet durumu,Complaint registration and status,30400,380,9>3
+VFT-ISLEM,Vefat bildirimi ve mirasçı işlemleri,Bereavement notification and heir operations,5700,520,9>4
+KVK-BASVURU,KVKK başvuruları,Personal data (KVKK) requests,2300,300,9>5
+MUS-BILGI,Adres ve kimlik bilgisi güncelleme,Address and ID details update,24600,230,9>6
+DLD-MAGDUR,Telefon / internet dolandırıcılığı mağduru,Victim of phone / online fraud,9300,560,9>7
+EN-KAYIP,İngilizce menü: kayıp / çalıntı kart,English menu: lost / stolen card,2200,300,*>1
+EN-KART,İngilizce menü: kart işlemleri ve itiraz,English menu: card transactions and disputes,4500,320,*>2
+EN-HESAP,"İngilizce menü: bakiye, transfer ve ücretler","English menu: balances, transfers and fees",5200,260,*>3
+EN-TEMSILCI,İngilizce menü: müşteri temsilcisi,English menu: customer representative,6100,330,*>4

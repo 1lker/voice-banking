@@ -52,6 +52,18 @@
       "segmentKodu": "BIREYSEL",
       "musteriOlmaTarihi": "2022-01-15",
       "riskKodlari": []
+    },
+    {
+      "musteriNo": "IS-10729036",
+      "ad": "Hayriye",
+      "soyad": "Koç",
+      "cepTelefonu": "+905352218640",
+      "dilTercihi": "TR",
+      "segmentKodu": "BIREYSEL",
+      "musteriOlmaTarihi": "1998-04-14",
+      "riskKodlari": [
+        "HASSAS_MUSTERI"
+      ]
     }
   ],
   "hesaplar": [
@@ -164,6 +176,26 @@
       "bakiyeKurus": -1320600,
       "kullanilabilirKurus": 6679400,
       "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "9036001",
+      "musteriNo": "IS-10729036",
+      "urunAdi": "İş Bankası Emekli Vadesiz TL Hesabı",
+      "urunTipi": "CARI",
+      "iban": "TR180006400000000009036001",
+      "bakiyeKurus": 2874560,
+      "kullanilabilirKurus": 2874560,
+      "paraBirimi": "TRY"
+    },
+    {
+      "hesapNo": "9036009",
+      "musteriNo": "IS-10729036",
+      "urunAdi": "Maximum Kart (Kredi Kartı)",
+      "urunTipi": "KREDI_KARTI",
+      "iban": "TR620006400000000009036009",
+      "bakiyeKurus": -418750,
+      "kullanilabilirKurus": 2081250,
+      "paraBirimi": "TRY"
     }
   ],
   "kartlar": [
@@ -244,6 +276,33 @@
       "musteriNo": "IS-10728812",
       "hesapNo": "8812001",
       "maskeliNo": "9792 **** **** 0458",
+      "marka": "TROY",
+      "tip": "BANKA",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-418-03",
+      "musteriNo": "IS-10724418",
+      "hesapNo": "4418009",
+      "maskeliNo": "5400 **** **** 7716",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-036-01",
+      "musteriNo": "IS-10729036",
+      "hesapNo": "9036009",
+      "maskeliNo": "5400 **** **** 4402",
+      "marka": "MASTERCARD",
+      "tip": "KREDI",
+      "durum": "AKTIF"
+    },
+    {
+      "kartId": "KRT-036-02",
+      "musteriNo": "IS-10729036",
+      "hesapNo": "9036001",
+      "maskeliNo": "9792 **** **** 6619",
       "marka": "TROY",
       "tip": "BANKA",
       "durum": "AKTIF"
@@ -591,6 +650,73 @@
       "tutarKurus": -797,
       "durum": "KESIN",
       "ucretKodu": "FAST_UCRETI"
+    },
+    {
+      "islemNo": "IS26000036",
+      "hesapNo": "4418001",
+      "tarih": "2026-12-10T10:42:00+03:00",
+      "aciklama": "SWIFT GIDEN - MERT SEN UNIVERSITEIT VAN AMSTERDAM",
+      "sektor": "Transfer",
+      "tutarKurus": -4150000,
+      "durum": "PROVIZYON"
+    },
+    {
+      "islemNo": "IS26000037",
+      "hesapNo": "4418001",
+      "tarih": "2026-12-10T10:42:00+03:00",
+      "aciklama": "SWIFT UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -74500,
+      "durum": "KESIN",
+      "ucretKodu": "SWIFT_UCRETI"
+    },
+    {
+      "islemNo": "IS26000038",
+      "hesapNo": "9036001",
+      "tarih": "2026-11-25T08:00:00+03:00",
+      "aciklama": "EMEKLI MAAS ODEMESI - SGK",
+      "sektor": "Maaş",
+      "tutarKurus": 2465000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "IS26000039",
+      "hesapNo": "9036001",
+      "kartId": "KRT-036-02",
+      "tarih": "2026-11-27T10:18:00+03:00",
+      "aciklama": "A101 MERKEZ ESKISEHIR",
+      "sektor": "Market",
+      "tutarKurus": -64320,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "IS26000040",
+      "hesapNo": "9036001",
+      "tarih": "2026-12-05T09:15:00+03:00",
+      "aciklama": "HAVALE GIDEN - SELIM KOC",
+      "sektor": "Transfer",
+      "tutarKurus": -500000,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "IS26000041",
+      "hesapNo": "9036009",
+      "kartId": "KRT-036-01",
+      "tarih": "2026-12-03T11:05:00+03:00",
+      "aciklama": "ECZANE SIFA ESKISEHIR",
+      "sektor": "Sağlık",
+      "tutarKurus": -41875,
+      "durum": "KESIN"
+    },
+    {
+      "islemNo": "IS26000042",
+      "hesapNo": "9036009",
+      "tarih": "2026-11-12T00:00:00+03:00",
+      "aciklama": "MAXIMUM KART YILLIK UCRETI",
+      "sektor": "Ücret",
+      "tutarKurus": -147100,
+      "durum": "KESIN",
+      "ucretKodu": "KART_AIDAT"
     }
   ],
   "transferler": [
@@ -674,6 +800,30 @@
       "karsiIban": "TR240001100000066554400991",
       "tutarKurus": 2800000,
       "olusturma": "2026-12-04T15:40:00+03:00",
+      "durum": "TAMAMLANDI"
+    },
+    {
+      "referansNo": "SWF2612100038",
+      "hesapNo": "4418001",
+      "kanal": "SWIFT",
+      "yon": "GIDEN",
+      "karsiTaraf": "Mert Şen (Universiteit van Amsterdam)",
+      "karsiIban": "NL02ABNA0123456789",
+      "tutarKurus": 4150000,
+      "olusturma": "2026-12-10T10:42:00+03:00",
+      "durum": "INCELEMEDE",
+      "durumAciklama": "Uyum birimi incelemesinde: muhabir banka gönderim amacını doğrulayan belge (öğrenim ücreti faturası) talep etti.",
+      "tahminiTarih": "2026-12-16T12:00:00+03:00"
+    },
+    {
+      "referansNo": "HVL2612050915",
+      "hesapNo": "9036001",
+      "kanal": "HAVALE",
+      "yon": "GIDEN",
+      "karsiTaraf": "SELIM KOC",
+      "karsiIban": "TR830006400000000006120055",
+      "tutarKurus": 500000,
+      "olusturma": "2026-12-05T09:15:00+03:00",
       "durum": "TAMAMLANDI"
     }
   ]

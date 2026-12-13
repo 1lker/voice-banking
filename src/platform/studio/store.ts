@@ -51,20 +51,20 @@ interface Store {
 /** Bundles the Studio ships: the main demo bank plus banks to "bring" live. */
 export const SAMPLES = [
   {
-    id: 'yapikredi',
-    dir: 'yapikredi',
-    name: 'Yapı Kredi',
-    logo: '/banks/yapikredi/logo.svg',
-    note: 'Public documents + test-environment data, no transcripts',
-    reviewed: true
-  },
-  {
     id: 'isbank',
     dir: 'samples/isbank',
     name: 'Türkiye İş Bankası',
     logo: '/banks/isbank/logo.svg',
-    note: 'Public documents, compiled live by the model (never seen before)',
-    reviewed: false
+    note: 'New bank: public documents + bank-provided sources, no transcripts',
+    reviewed: true
+  },
+  {
+    id: 'yapikredi',
+    dir: 'yapikredi',
+    name: 'Yapı Kredi',
+    logo: '/banks/yapikredi/logo.svg',
+    note: 'Live bank: how its pack was compiled',
+    reviewed: true
   },
   {
     id: 'kapadokya',

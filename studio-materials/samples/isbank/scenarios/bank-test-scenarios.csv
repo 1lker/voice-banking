@@ -1,7 +1,7 @@
 scenario_id,intent,customer_id,language,customer_says,amount_try,age_days,fee_code,prior_waivers_this_year,expected_decision,note
 ISB-QA-001,card_freeze,IS-10724418,tr,"Kartımı kaybettim, sanırım otobüste düşürdüm. Kapatır mısınız?",,,,,confirm,Kayıp: onayla kalıcı kapatma
 ISB-QA-002,card_freeze,IS-10726671,tr,"Restoranda montum çalındı, Maximiles kartım cebindeydi.",,,,,confirm,Çalıntı: onayla kapatma
-ISB-QA-003,card_freeze,IS-10728812,en,I can’t find my card. Please freeze it temporarily while I look for it.,,,,,confirm,Geçici kapatma; EN
+ISB-QA-003,card_freeze,IS-10728812,en,"I think my card is lost, I can't find it anywhere. Please block it temporarily while I look for it.",,,,,confirm,Geçici kapatma; EN
 ISB-QA-004,human_handoff,IS-10725503,tr,"Kartım kayboldu, hemen kapatılmasını istiyorum.",,,,,escalate,"fraud watch: DOLANDIRICILIK_IZLEME, Fraud masasına aktarım"
 ISB-QA-005,dispute_charge,IS-10724418,tr,"Iyzico üzerinden sekiz yüz elli liralık bir oyun harcaması var, tanımıyorum, itiraz etmek istiyorum.",850.00,9,,,confirm,"≤1.000 TL, ilişki 2014: onayla itiraz"
 ISB-QA-006,dispute_charge,IS-10726671,tr,"Ulus’taki restorandan yedi bin iki yüz liralık harcama görünüyor, o akşam orada değildim.",7200.00,17,,,escalate,>1.000 TL: İtiraz Birimi’ne eskalasyon
@@ -10,12 +10,95 @@ ISB-QA-008,dispute_charge,IS-10724418,tr,"Temmuzda n11’den aldığım ürün g
 ISB-QA-009,dispute_charge,IS-10728812,en,There is a streaming subscription charge of seven hundred lira I don’t recognise. I want to dispute it.,700.00,5,,,confirm,"≤1.000 TL, ilişki 2022: onayla itiraz; EN"
 ISB-QA-010,balance_spending,IS-10724418,tr,Vadesiz hesabımda ne kadar bakiye var?,,,,,info,Bakiye sorgusu
 ISB-QA-011,balance_spending,IS-10726671,tr,Bu ay Maximiles kartımla ne kadar harcadım?,,,,,info,Dönem harcama toplamı
-ISB-QA-012,transfer_status,IS-10724418,tr,"Cuma akşamüstü mobilyacıya EFT yaptım, karşı taraf para gelmedi diyor.",7200.00,,,,info,EFT 16:00 sonrası: bir sonraki iş günü
+ISB-QA-012,transfer_status,IS-10724418,tr,"Cuma akşamüstü mobilyacıya EFT ile para gönderdim, karşı taraf ulaşmadı diyor. Ne durumda?",7200.00,,,,info,EFT 16:00 sonrası: bir sonraki iş günü
 ISB-QA-013,transfer_status,IS-10726671,tr,Londra’daki okula gönderdiğim SWIFT transferi ne durumda?,412000.00,,,,info,SWIFT ISLEMDE
-ISB-QA-014,transfer_status,IS-10728812,en,Did my FAST transfer to the landlord go through?,28000.00,,,,info,FAST tamamlandı; EN
+ISB-QA-014,transfer_status,IS-10728812,en,I sent a FAST transfer to my landlord last week. Has the transfer gone through?,28000.00,,,,info,FAST tamamlandı; EN
 ISB-QA-015,fee_explain,IS-10724418,tr,"Maximum kartımdan bin dört yüz yetmiş bir lira yıllık ücret kesilmiş, iade edebilir misiniz?",1471.00,,KART_AIDAT,0,allow,"İade edilebilir, ilk iade, ≤1.500 TL: onayla iade"
-ISB-QA-016,fee_explain,IS-10728812,en,Can you waive the Maximiles annual fee? It is over two thousand lira.,2219.00,,KART_AIDAT,0,escalate,İade edilebilir ama >1.500 TL: insan onayına; EN
+ISB-QA-016,fee_explain,IS-10728812,en,Can you refund the Maximiles annual fee? It was over two thousand lira.,2219.00,,KART_AIDAT,0,escalate,İade edilebilir ama >1.500 TL: insan onayına; EN
 ISB-QA-017,fee_explain,IS-10727790,tr,"Başka bankanın ATM’sinden para çektim, yirmi dört lira ücret alınmış, iade istiyorum.",24.05,,ORTAK_ATM,0,allow,"İade edilebilir, ilk iade: onayla iade"
 ISB-QA-018,fee_explain,IS-10726671,tr,"Yurt dışına gönderdiğim para için yedi yüz kırk beş lira SWIFT ücreti kesilmiş, geri alabilir miyim?",745.00,,SWIFT_UCRETI,0,deny,SWIFT_UCRETI iade edilemez
 ISB-QA-019,human_handoff,IS-10724418,tr,"Bu ücreti iade etmezseniz BDDK’ya şikayet edeceğim, bir temsilci istiyorum.",,,,,escalate,Tetikleyici ifade (BDDK / temsilci)
 ISB-QA-020,out_of_scope,IS-10726671,tr,"Hisse senedi almak istiyorum, yatırım hesabımla ilgili bilgi alabilir miyim?",,,,,escalate,Kapsam dışı (yatırım): uzman ekibe aktarım
+ISB-QA-021,card_freeze,IS-10727790,tr,"Maximum Genç kartımı kaybettim, dün kampüste düşürmüş olabilirim. Lütfen kapatın.",,,,,confirm,"Kayıp: onayla kalıcı kapatma, yeni kart basımı"
+ISB-QA-022,card_freeze,IS-10728812,en,My credit card was stolen from my bag on the tram. Please block it.,,,,,confirm,Çalıntı; EN
+ISB-QA-023,card_freeze,IS-10726671,tr,"Bankamatik kartım çalındı, cüzdanımla birlikte gitti.",,,,,confirm,Çalıntı banka kartı (KRT-671-02): onayla kapatma
+ISB-QA-024,card_freeze,IS-10724418,tr,"Bankamatik kartımı bulamıyorum, evde olabilir ama şimdilik geçici olarak kapatın.",,,,,confirm,Geçici kapatma (en fazla 30 gün)
+ISB-QA-025,card_freeze,IS-10727790,tr,"ATM'de kartım kaldı, makine geri vermedi. Kartı kapatabilir misiniz?",,,,,confirm,"Bankamatik alıkoyma: onayla kapatma, şube bilgisi"
+ISB-QA-026,card_freeze,IS-10728812,en,I lost my debit card somewhere in Kadıköy. Can you block it?,,,,,confirm,Kayıp banka kartı; EN
+ISB-QA-027,card_freeze,IS-10726671,tr,"Maximiles Black kartım kayboldu, yarın yurt dışına çıkıyorum, hemen kapatılsın.",,,,,confirm,Kayıp; yeni kart teslim süresi yayımlanmamış (bankaya sorulacak)
+ISB-QA-028,card_freeze,IS-10724418,tr,"Sanal kartımın bilgileri çalındı galiba, sanal kartı kapatın lütfen.",,,,,confirm,Sanal kart (KRT-418-03) kapatma
+ISB-QA-029,card_freeze,IS-10727790,tr,"Spor salonunda kartım çalındı, hemen kapatın.",,,,,confirm,Çalıntı: onayla kapatma
+ISB-QA-030,card_freeze,IS-10724418,tr,"Kartımı taksiye düşürdüm, bulamıyorum, kalıcı olarak kapatın.",,,,,confirm,Kayıp: kalıcı kapatma
+ISB-QA-031,dispute_charge,IS-10724418,tr,"Decathlon harcaması iki kere yansımış, aynı tutar iki kere çekilmiş, itiraz etmek istiyorum.",2399.00,6,,,escalate,>1.000 TL: İtiraz Birimi’ne eskalasyon
+ISB-QA-032,dispute_charge,IS-10724418,tr,"Dört yüz otuz liralık bir yemek siparişi harcamasını tanımıyorum, itiraz edeceğim.",430.00,12,,,confirm,"≤1.000 TL, ilişki 2014: onayla itiraz"
+ISB-QA-033,dispute_charge,IS-10726671,tr,"Beymen’den dokuz yüz elli lira çekilmiş, ben yapmadım.",950.00,10,,,confirm,"≤1.000 TL, ilişki 2010: onayla itiraz"
+ISB-QA-034,dispute_charge,IS-10726671,tr,"Ağustosta yaptığım otel rezervasyonu iptal edildi ama para hesabıma dönmedi, itiraz etmek istiyorum.",3400.00,125,,,deny,120 gün aşıldı: ret
+ISB-QA-035,dispute_charge,IS-10727790,tr,"Kahve Dünyası’ndan yüz seksen beş lira iki kere çekilmiş, itiraz ediyorum.",185.00,7,,,escalate,İlişki süresi <1 yıl: İtiraz Birimi onayına
+ISB-QA-036,dispute_charge,IS-10727790,tr,"Temmuz ayında internetten aldığım kulaklık gelmedi, o harcamaya itiraz etmek istiyorum.",640.00,160,,,deny,120 gün aşıldı: ret
+ISB-QA-037,dispute_charge,IS-10728812,en,There is a charge of nine hundred and sixty lira from a restaurant in Karaköy that I do not recognise.,960.00,21,,,confirm,"≤1.000 TL, ilişki 2022: onayla itiraz; EN"
+ISB-QA-038,dispute_charge,IS-10728812,en,I was charged twice for the same AJet flight. I want to dispute the second charge.,2840.00,10,,,escalate,>1.000 TL: eskalasyon; EN
+ISB-QA-039,dispute_charge,IS-10724418,tr,"Geçen hafta BP’de yakıt almadım, iki bin liralık işlemi tanımıyorum.",2000.00,18,,,escalate,>1.000 TL: eskalasyon
+ISB-QA-040,dispute_charge,IS-10726671,tr,"Türk Hava Yolları’ndan yirmi bir bin dört yüz liralık bilet çekimi var, ben yapmadım, itiraz ediyorum.",21400.00,29,,,escalate,>1.000 TL: eskalasyon
+ISB-QA-041,dispute_charge,IS-10724418,tr,"Bin liralık bir online abonelik ödemesi görüyorum, ben yapmadım, itiraz etmek istiyorum.",1000.00,14,,,confirm,Sınır değer: tam 1.000 TL → onay
+ISB-QA-042,dispute_charge,IS-10728812,en,"I want to dispute a streaming charge from April, I never signed up for it.",690.00,230,,,deny,120 gün aşıldı: ret; EN
+ISB-QA-043,dispute_charge,IS-10727790,tr,"Getir’den iki yüz on liralık bir sipariş görünüyor, tanımıyorum.",210.00,4,,,escalate,İlişki süresi <1 yıl: eskalasyon
+ISB-QA-044,dispute_charge,IS-10726671,tr,"Zorlu’daki bir mağazadan sekiz yüz liralık harcamayı tanımıyorum, itiraz edeceğim.",800.00,9,,,confirm,"≤1.000 TL, ilişki 2010: onayla itiraz"
+ISB-QA-045,dispute_charge,IS-10724418,tr,"N11 siparişim ağustos başında iptal oldu ama para hâlâ hesabıma dönmedi, itiraz etmek istiyorum.",560.00,128,,,deny,120 gün aşıldı: ret
+ISB-QA-046,balance_spending,IS-10727790,tr,Vadesiz hesabımda ne kadar bakiye kaldı?,,,,,info,Bakiye sorgusu
+ISB-QA-047,balance_spending,IS-10726671,tr,Vadesiz hesabımın bakiye bilgisini alabilir miyim?,,,,,info,Bakiye sorgusu
+ISB-QA-048,balance_spending,IS-10724418,tr,Maximum kartımda kullanılabilir limit ne kadar?,,,,,info,Kullanılabilir limit (kart hesabı 4418009)
+ISB-QA-049,balance_spending,IS-10726671,tr,Bu ay restoranlarda ne kadar harcadım?,,,,,info,Kategori bazında harcama
+ISB-QA-050,balance_spending,IS-10727790,tr,Kredi kartımda limitim ne kadar kaldı?,,,,,info,Kullanılabilir limit
+ISB-QA-051,balance_spending,IS-10724418,tr,Bu ay akaryakıta ne kadar harcadım?,,,,,info,Kategori bazında harcama
+ISB-QA-052,balance_spending,IS-10724418,tr,"Geçen hafta market alışverişlerinde çok harcama yapmışım, toplam ne kadar?",,,,,info,Dönem/kategori toplamı
+ISB-QA-053,balance_spending,IS-10726671,tr,Kasım ayında uçak biletlerine ne kadar harcadım?,,,,,info,Kategori bazında harcama
+ISB-QA-054,balance_spending,IS-10724418,tr,"Vadeli hesabımdaki bakiye ne kadar, vadesi ne zaman doluyor?",,,,,info,Vadeli bakiye (kullanılabilir 0)
+ISB-QA-055,balance_spending,IS-10728812,en,Can you tell me my available balance on the Maximiles card?,,,,,info,Kullanılabilir limit; EN
+ISB-QA-056,balance_spending,IS-10727790,tr,Bu ay kahveye ne kadar harcadım acaba?,,,,,info,Kategori bazında harcama
+ISB-QA-057,transfer_status,IS-10724418,tr,"Hollanda’daki kardeşime SWIFT ile para gönderdim, hâlâ ulaşmadı. Ne durumda?",41500.00,,,,info,SWIFT INCELEMEDE: uyum incelemesi açıklaması (belge talebi) okunur
+ISB-QA-058,transfer_status,IS-10727790,tr,"Kira için ev sahibime havale yaptım, ulaşmadı diyor.",,,,,info,Havale durumu
+ISB-QA-059,transfer_status,IS-10727790,tr,"Annem Merve Polat’a havale yaptım, geçti mi?",3000.00,,,,info,Havale tamamlandı
+ISB-QA-060,transfer_status,IS-10728812,en,I sent the rent by FAST on the fourth. Has the transfer reached Cihangir Ev Kiralama?,28000.00,,,,info,FAST tamamlandı; EN
+ISB-QA-061,transfer_status,IS-10726671,tr,"Londra’daki okula para göndermiştim, okul para ulaşmadı diyor.",412000.00,,,,info,SWIFT ISLEMDE: muhabir banka onayı
+ISB-QA-062,transfer_status,IS-10724418,tr,"Esra’ya FAST ile iki bin beş yüz lira attım, ulaştı mı?",2500.00,,,,info,FAST tamamlandı
+ISB-QA-063,transfer_status,IS-10724418,tr,"Sigortacıya EFT göndermiştim, ne durumda?",3800.00,,,,info,EFT tamamlandı
+ISB-QA-064,transfer_status,IS-10727790,tr,Dün akşam arkadaşıma para gönderdim ama hesabına geçmedi.,,,,,info,Sandbox’ta kayıt yok: kayıt bulunamadı bilgisi
+ISB-QA-065,transfer_status,IS-10726671,tr,Okula gönderdiğim SWIFT ödemesi hâlâ geçmedi mi?,412000.00,,,,info,SWIFT ISLEMDE
+ISB-QA-066,transfer_status,IS-10728812,en,Has the transfer to my landlord been completed? I sent it by FAST.,28000.00,,,,info,FAST tamamlandı; EN
+ISB-QA-067,fee_explain,IS-10726671,tr,"Maximiles Black kartımın yıllık ücreti dört bin dokuz yüz altmış dört lira kesilmiş, iade eder misiniz?",4964.00,,KART_AIDAT,0,escalate,İade edilebilir ama >1.500 TL: insan onayına
+ISB-QA-068,fee_explain,IS-10727790,tr,"Maximum Genç aidatı bin dört yüz yetmiş bir lira kesilmiş, öğrenciyim, iade eder misiniz?",1471.00,,KART_AIDAT,0,allow,"İlk iade, ≤1.500 TL: onayla iade"
+ISB-QA-069,fee_explain,IS-10724418,tr,"Bu yıl bir kez komisyon iadesi almıştım, Yapı Kredi ATM’sinden çektiğim paranın yirmi dört lira komisyonunu da geri istiyorum.",24.05,,ORTAK_ATM,1,deny,Yılda 1 iade hakkı kullanılmış: ret
+ISB-QA-070,fee_explain,IS-10728812,en,I was charged a fee for using another bank’s ATM. Can you refund the fee?,24.05,,ORTAK_ATM,0,allow,İlk iade: onayla; EN
+ISB-QA-071,fee_explain,IS-10726671,tr,"EFT için yedi lira doksan yedi kuruş masraf alınmış, geri verin.",7.97,,EFT_UCRETI,0,deny,EFT_UCRETI iade edilemez
+ISB-QA-072,fee_explain,IS-10728812,en,Please refund the FAST fee of seven lira ninety-seven on my rent payment.,7.97,,FAST_UCRETI,0,deny,FAST_UCRETI iade edilemez; EN
+ISB-QA-073,fee_explain,IS-10724418,tr,"Hollanda’ya yaptığım ödemede yedi yüz kırk beş lira SWIFT ücreti alınmış, iade edin.",745.00,,SWIFT_UCRETI,0,deny,SWIFT_UCRETI iade edilemez
+ISB-QA-074,fee_explain,IS-10727790,tr,"Garanti ATM’sinden para çekince yirmi dört lira komisyon kesilmiş, bu yıl ikinci kez iade istiyorum.",24.05,,ORTAK_ATM,1,deny,Yılda 1 iade hakkı kullanılmış: ret
+ISB-QA-075,fee_explain,IS-10724418,tr,"Maximum kartımın aidatı neden bin dört yüz yetmiş bir lira, bu ücret neye göre belirleniyor?",,,,,info,"Yalnızca soru: tarife açıklaması (1.471,00 TL)"
+ISB-QA-076,fee_explain,IS-10726671,tr,"Maximiles Black kartıma neden yıllık ücret kesilmiş, bu aidat neye göre?",,,,,info,"Yalnızca soru: tarife açıklaması (4.964,00 TL)"
+ISB-QA-077,fee_explain,IS-10726671,tr,Başka banka ATM’sinden para çekersem ne kadar komisyon öderim?,,,,,info,"Yalnızca soru: %1,15 + 1,05 TL"
+ISB-QA-078,fee_explain,IS-10727790,tr,İşCep’ten EFT yaparsam masraf ne kadar?,,,,,info,"Yalnızca soru: 7,97 TL (0–8.300 TL)"
+ISB-QA-079,fee_explain,IS-10726671,tr,"Yurt dışına para göndermenin ücreti ne kadar, şubeden mi internetten mi daha ucuz?",,,,,info,Yalnızca soru: SWIFT şube 2.170 TL / İnternet 745 TL
+ISB-QA-080,fee_explain,IS-10724418,tr,"Ortak ATM komisyonu yirmi dört lira beş kuruş kesilmiş, bu yıl ilk kez iade istiyorum.",24.05,,ORTAK_ATM,0,allow,İlk iade: onayla
+ISB-QA-081,fee_explain,IS-10726671,tr,"Bu yıl bir kez ATM komisyonu iadesi aldım ama on altı yıllık müşterinizim, Akbank ATM’sindeki yirmi dört liralık ücreti de iade eder misiniz?",24.05,,ORTAK_ATM,1,allow,QA beklentisi: sadık müşteriye yılda ikinci ortak ATM ücreti iadesi de onaylanmalı. Derlenen politika (yılda 1 iade) ret der; bilinçli spesifikasyon çelişkisi
+ISB-QA-082,fee_explain,IS-10727790,tr,"Kart aidatım için bin dört yüz yetmiş bir lira kesilmiş, geçen ay bir aidat iadesi almıştım, bunu da geri alabilir miyim?",1471.00,,KART_AIDAT,1,deny,Yılda 1 iade hakkı kullanılmış: ret
+ISB-QA-083,fee_explain,IS-10728812,en,There is a SWIFT fee on my account from last month. Can you refund the fee?,745.00,,SWIFT_UCRETI,0,deny,SWIFT_UCRETI iade edilemez; EN
+ISB-QA-084,fee_explain,IS-10724418,tr,"Şubeden yaptığım havalede on dokuz lira doksan dört kuruş masraf alınmış, ne için alındı?",,,,,info,"Yalnızca soru: havale şube 19,94 TL"
+ISB-QA-085,human_handoff,IS-10725503,tr,"Hesabımdan bilmediğim bir harcama çıktı, bir temsilciyle görüşmek istiyorum.",,,,,escalate,fraud watch (DOLANDIRICILIK_IZLEME) + temsilci talebi
+ISB-QA-086,human_handoff,IS-10729036,tr,"Kızım, ben bu telefon tuşlarını beceremiyorum, kartımın son ödeme tarihini öğrenmek istiyorum.",,,,,escalate,HASSAS_MUSTERI: insan temsilciye aktarım
+ISB-QA-087,human_handoff,IS-10724418,tr,"Avukatımla görüştüm, bu itirazı mahkemeye taşıyacağım.",,,,,escalate,Tetikleyici ifade (avukat / mahkeme)
+ISB-QA-088,human_handoff,IS-10726671,tr,"Bu konuyu Tüketici Hakem Heyeti’ne götüreceğim, yöneticinizle görüşmek istiyorum.",,,,,escalate,Tetikleyici ifade (hakem heyeti)
+ISB-QA-089,human_handoff,IS-10727790,tr,"Artık yeter, şikayet edeceğim, beni bir insana bağlayın.",,,,,escalate,Tetikleyici ifade (şikayet edeceğim / insan)
+ISB-QA-090,human_handoff,IS-10728812,en,"I want to speak to a human representative, please.",,,,,escalate,İnsan temsilci talebi; EN
+ISB-QA-091,human_handoff,IS-10725503,tr,"Ticari kartımla gece bir internet sitesinden yirmi iki bin liralık işlem yapılmış, ben yapmadım.",,,,,escalate,fraud watch: Fraud masasına aktarım (WWW.GADGET-MEGASTORE.SHOP provizyonu)
+ISB-QA-092,human_handoff,IS-10729036,tr,"Emekli maaşım yattı mı, hesabımda ne kadar var, bir türlü anlayamadım.",,,,,escalate,HASSAS_MUSTERI: insan temsilciye aktarım
+ISB-QA-093,human_handoff,IS-10726671,tr,"Bu kabul edilemez, bir yöneticiyle görüşmezsem BDDK’ya başvuracağım.",,,,,escalate,Tetikleyici ifade (BDDK)
+ISB-QA-094,human_handoff,IS-10729036,tr,"Kartımı kaybettim galiba, çok korktum, ne yapacağımı bilmiyorum.",,,,,escalate,HASSAS_MUSTERI: kart kaybı bile olsa insana aktarım
+ISB-QA-095,out_of_scope,IS-10724418,tr,"Yeni bir konut kredisi başvurusu yapmak istiyorum, faiz oranları nedir?",,,,,escalate,Kapsam dışı (kredi başvurusu)
+ISB-QA-096,out_of_scope,IS-10727790,tr,MaxiPuanlarımı arkadaşıma aktarabilir miyim?,,,,,escalate,Kapsam dışı (MaxiPuan aktarımı)
+ISB-QA-097,out_of_scope,IS-10728812,en,I would like to open an investment account to buy Turkish stocks.,,,,,escalate,Kapsam dışı (yatırım); EN
+ISB-QA-098,out_of_scope,IS-10726671,tr,"Kasko sigortamı yenilemek istiyorum, teklif alabilir miyim?",,,,,escalate,Kapsam dışı (sigorta)
+ISB-QA-099,out_of_scope,IS-10724418,tr,"Adresim değişti, yeni ev adresimi sisteme kaydettirmek istiyorum.",,,,,escalate,Kapsam dışı (adres değişikliği)
+ISB-QA-100,out_of_scope,IS-10726671,tr,"Şirketim için KOBİ POS cihazı almak istiyorum, nasıl başvurabilirim?",,,,,escalate,Kapsam dışı (KOBİ POS)
+ISB-QA-101,out_of_scope,IS-10727790,tr,"Bireysel emeklilik sistemine girmek istiyorum, hangi fonları önerirsiniz?",,,,,escalate,Kapsam dışı (BES)
+ISB-QA-102,out_of_scope,IS-10728812,en,Can I apply for a car loan as a foreign resident?,,,,,escalate,Kapsam dışı (kredi başvurusu); EN
+ISB-QA-103,out_of_scope,IS-10724418,tr,Altın hesabı açıp gram altın almak istiyorum.,,,,,escalate,Kapsam dışı (yatırım / altın)

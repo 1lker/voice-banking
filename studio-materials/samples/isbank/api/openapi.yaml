@@ -14,6 +14,8 @@ info:
     - Tüm tutarlar **kuruş** cinsinden tamsayıdır (`tutarKurus`, `bakiyeKurus`). Negatif tutar = borç.
     - Tüm tarihler ISO-8601, Europe/Istanbul (+03:00).
     - Her istekte `X-Kanal-Kodu` ve `X-Islem-Id` (UUID) başlıkları zorunludur.
+    - Yazma işlemlerinde `Idempotency-Key` başlığı önerilir; liste uçlarında `sayfa` / `sayfaBoyutu` ile sayfalama.
+    - Kimlik doğrulama: OAuth2 client credentials; üretimde ek olarak mTLS (bkz. `components.securitySchemes.mtls`).
   contact:
     name: Demo Entegrasyon Ekibi (sentetik)
     email: entegrasyon@isbank-sandbox.example
@@ -30,6 +32,17 @@ tags:
   - name: Kart
   - name: Transfer
   - name: Itiraz
+  - name: Kimlik
+  - name: Onay
+  - name: Ekstre
+  - name: Talimat
+  - name: Ucret
+  - name: Kredi
+  - name: Odeme
+  - name: Bildirim
+  - name: Vaka
+  - name: Denetim
+  - name: Sistem
 paths:
   /musteriler:
     get:
@@ -242,6 +255,702 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Hareket' }
         '403': { $ref: '#/components/responses/Hata' }
+  # ---------------------------------------------------------------------------
+  # Genişletilmiş uç noktalar (çekirdek akışların dışındaki kanal servisleri)
+  # ---------------------------------------------------------------------------
+  /musteriler/{musteriNo}/kimlik-dogrulama:
+    post:
+      tags: [Kimlik]
+      summary: Kanal kimlik doğrulaması başlat (OTP, ses biyometrisi, bilgi sorusu)
+      operationId: kimlikDogrulamaBaslat
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [yontem]
+              properties:
+                yontem: { type: string, enum: [SMS_OTP, SES_BIYOMETRI, KART_SON4_DOGUM_TARIHI, MOBIL_ONAY] }
+                cagriId: { type: string }
+      responses:
+        '201':
+          description: Doğrulama oturumu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KimlikDogrulama' }
+        '429': { $ref: '#/components/responses/Hata' }
+  /kimlik-dogrulama/{dogrulamaId}:
+    get:
+      tags: [Kimlik]
+      summary: Doğrulama sonucu
+      operationId: kimlikDogrulamaGetir
+      parameters: [{ name: dogrulamaId, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Doğrulama durumu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KimlikDogrulama' }
+    put:
+      tags: [Kimlik]
+      summary: OTP / bilgi yanıtını gönder
+      operationId: kimlikDogrulamaTamamla
+      parameters: [{ name: dogrulamaId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [yanit]
+              properties:
+                yanit: { type: string, description: OTP kodu veya bilgi yanıtı (loglanmaz) }
+      responses:
+        '200':
+          description: Doğrulama durumu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KimlikDogrulama' }
+        '423': { $ref: '#/components/responses/Hata' }
+  /musteriler/{musteriNo}/onaylar:
+    get:
+      tags: [Onay]
+      summary: Müşteri izinleri (KVKK açık rıza, ticari ileti, ses kaydı, yapay zekâ asistanı)
+      operationId: onaylariListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: İzin listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  onaylar: { type: array, items: { $ref: '#/components/schemas/Onay' } }
+  /musteriler/{musteriNo}/onaylar/{onayTipi}:
+    put:
+      tags: [Onay]
+      summary: İzin ver / geri al
+      operationId: onayGuncelle
+      parameters:
+        - $ref: '#/components/parameters/musteriNo'
+        - { name: onayTipi, in: path, required: true, schema: { type: string, enum: [KVKK_ACIK_RIZA, TICARI_ILETI, SES_KAYDI, YAPAY_ZEKA_ASISTAN] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [durum, kanal]
+              properties:
+                durum: { type: string, enum: [VERILDI, GERI_ALINDI] }
+                kanal: { type: string, enum: [CAGRI_MERKEZI, MOBIL, INTERNET, SUBE, SESLI_ASISTAN] }
+      responses:
+        '200':
+          description: Güncel izin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Onay' }
+  /musteriler/{musteriNo}/iletisim-bilgileri:
+    patch:
+      tags: [Musteri]
+      summary: Adres / e-posta güncelleme talebi (cep telefonu değişikliği şubede yapılır)
+      operationId: iletisimGuncelle
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                adres: { type: string, maxLength: 300 }
+                eposta: { type: string, format: email }
+      responses:
+        '202': { description: Talep alındı; ikinci faktör onayı sonrası uygulanır }
+        '422': { $ref: '#/components/responses/Hata' }
+  /hesaplar/{hesapNo}:
+    get:
+      tags: [Hesap]
+      summary: Hesap detayı
+      operationId: hesapGetir
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }]
+      responses:
+        '200':
+          description: Hesap
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hesap' }
+        '404': { $ref: '#/components/responses/Hata' }
+  /hesaplar/{hesapNo}/bakiye:
+    get:
+      tags: [Hesap]
+      summary: Anlık bakiye ve blokeler
+      operationId: bakiyeGetir
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }]
+      responses:
+        '200':
+          description: Bakiye
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Bakiye' }
+  /hesaplar/{hesapNo}/harcama-ozeti:
+    get:
+      tags: [Hesap]
+      summary: Dönem / kategori bazında harcama özeti
+      operationId: harcamaOzeti
+      parameters:
+        - $ref: '#/components/parameters/hesapNo'
+        - { name: baslangic, in: query, schema: { type: string, format: date } }
+        - { name: bitis, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Kategori toplamları
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  toplamKurus: { type: integer }
+                  kategoriler:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sektor: { type: string }
+                        tutarKurus: { type: integer }
+                        islemSayisi: { type: integer }
+  /hesaplar/{hesapNo}/ekstreler:
+    get:
+      tags: [Ekstre]
+      summary: Hesap ekstresi dönemleri
+      operationId: hesapEkstreleri
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }, { $ref: '#/components/parameters/sayfa' }, { $ref: '#/components/parameters/sayfaBoyutu' }]
+      responses:
+        '200':
+          description: Ekstre listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ekstreler: { type: array, items: { $ref: '#/components/schemas/Ekstre' } }
+                  sayfalama: { $ref: '#/components/schemas/Sayfalama' }
+  /hesaplar/{hesapNo}/ekstreler/{donem}:
+    get:
+      tags: [Ekstre]
+      summary: Tek dönem ekstresi (JSON veya PDF)
+      operationId: hesapEkstresiGetir
+      parameters:
+        - $ref: '#/components/parameters/hesapNo'
+        - { name: donem, in: path, required: true, schema: { type: string, example: 2026-11 } }
+      responses:
+        '200':
+          description: Ekstre
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ekstre' }
+            application/pdf:
+              schema: { type: string, format: binary }
+  /hesaplar/{hesapNo}/duzenli-talimatlar:
+    get:
+      tags: [Talimat]
+      summary: Düzenli ödeme / ileri tarihli transfer talimatları
+      operationId: talimatlariListele
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }]
+      responses:
+        '200':
+          description: Talimat listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  talimatlar: { type: array, items: { $ref: '#/components/schemas/DuzenliTalimat' } }
+    post:
+      tags: [Talimat]
+      summary: Düzenli talimat oluştur
+      operationId: talimatOlustur
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DuzenliTalimat' }
+      responses:
+        '201':
+          description: Oluşturuldu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DuzenliTalimat' }
+  /duzenli-talimatlar/{talimatNo}:
+    delete:
+      tags: [Talimat]
+      summary: Talimat iptali
+      operationId: talimatIptal
+      parameters: [{ name: talimatNo, in: path, required: true, schema: { type: string } }]
+      responses:
+        '204': { description: İptal edildi }
+        '404': { $ref: '#/components/responses/Hata' }
+  /kartlar/{kartId}:
+    get:
+      tags: [Kart]
+      summary: Kart detayı
+      operationId: kartGetir
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      responses:
+        '200':
+          description: Kart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kart' }
+  /kartlar/{kartId}/limitler:
+    get:
+      tags: [Kart]
+      summary: Kart limiti, kullanılabilir limit, nakit avans limiti
+      operationId: kartLimitleri
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      responses:
+        '200':
+          description: Limitler
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KartLimit' }
+  /kartlar/{kartId}/limit-talepleri:
+    post:
+      tags: [Kart]
+      summary: Limit artırım / azaltım talebi (gelir beyanı güncel olmalı)
+      operationId: limitTalebi
+      parameters: [{ $ref: '#/components/parameters/kartId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [talepEdilenLimitKurus]
+              properties:
+                talepEdilenLimitKurus: { type: integer }
+                aylikNetGelirKurus: { type: integer }
+      responses:
+        '202':
+          description: Talep değerlendirmede veya sonuçlandı
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  talepNo: { type: string }
+                  sonuc: { type: string, enum: [ONAYLANDI, REDDEDILDI, INCELEMEDE] }
+                  yeniLimitKurus: { type: integer, nullable: true }
+  /kartlar/{kartId}/pin-sifirlama:
+    post:
+      tags: [Kart]
+      summary: Kart şifresi sıfırlama (kayıtlı GSM'e tek kullanımlık arama/SMS ile)
+      operationId: pinSifirla
+      parameters: [{ $ref: '#/components/parameters/kartId' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dogrulamaId]
+              properties:
+                dogrulamaId: { type: string, description: Başarılı kimlik doğrulama oturumu }
+      responses:
+        '202': { description: Şifre belirleme araması/SMS'i tetiklendi }
+        '423': { $ref: '#/components/responses/Hata' }
+  /kartlar/{kartId}/kullanim-ayarlari:
+    get:
+      tags: [Kart]
+      summary: Yurt dışı, internet, temassız kullanım ayarları
+      operationId: kullanimAyarlari
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      responses:
+        '200':
+          description: Ayarlar
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KartKullanimAyari' }
+    patch:
+      tags: [Kart]
+      summary: Kullanım ayarlarını değiştir
+      operationId: kullanimAyarlariGuncelle
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/KartKullanimAyari' }
+      responses:
+        '200':
+          description: Güncel ayarlar
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KartKullanimAyari' }
+  /kartlar/{kartId}/borc:
+    get:
+      tags: [Kart]
+      summary: Dönem borcu, asgari ödeme, son ödeme tarihi
+      operationId: kartBorcu
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      responses:
+        '200':
+          description: Borç bilgisi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KartBorc' }
+  /kartlar/{kartId}/ekstreler:
+    get:
+      tags: [Ekstre]
+      summary: Kredi kartı hesap özetleri
+      operationId: kartEkstreleri
+      parameters: [{ $ref: '#/components/parameters/kartId' }, { $ref: '#/components/parameters/sayfa' }, { $ref: '#/components/parameters/sayfaBoyutu' }]
+      responses:
+        '200':
+          description: Ekstre listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ekstreler: { type: array, items: { $ref: '#/components/schemas/Ekstre' } }
+                  sayfalama: { $ref: '#/components/schemas/Sayfalama' }
+  /musteriler/{musteriNo}/itirazlar:
+    get:
+      tags: [Itiraz]
+      summary: Müşterinin itirazları
+      operationId: itirazlariListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: İtiraz listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  itirazlar: { type: array, items: { $ref: '#/components/schemas/Itiraz' } }
+  /itirazlar/{itirazNo}:
+    get:
+      tags: [Itiraz]
+      summary: İtiraz durumu
+      operationId: itirazGetir
+      parameters: [{ name: itirazNo, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: İtiraz
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Itiraz' }
+        '404': { $ref: '#/components/responses/Hata' }
+  /itirazlar/{itirazNo}/belgeler:
+    post:
+      tags: [Itiraz]
+      summary: İtiraza belge ekle (fatura, iptal yazışması, kargo kaydı)
+      operationId: itirazBelgeEkle
+      parameters: [{ name: itirazNo, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [dosya, belgeTipi]
+              properties:
+                dosya: { type: string, format: binary }
+                belgeTipi: { type: string, enum: [FATURA, IPTAL_YAZISMASI, KARGO_KAYDI, POLIS_TUTANAGI, DIGER] }
+      responses:
+        '201': { description: Belge eklendi }
+        '413': { $ref: '#/components/responses/Hata' }
+  /transferler:
+    post:
+      tags: [Transfer]
+      summary: Transfer oluştur (FAST / EFT / Havale / SWIFT)
+      description: Kriterlere uyan TL transferleri otomatik FAST olur; uymayanlar EFT veya ileri tarihli EFT olarak işlenir.
+      operationId: transferOlustur
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hesapNo, karsiIban, karsiTaraf, tutarKurus, dogrulamaId]
+              properties:
+                hesapNo: { type: string }
+                karsiIban: { type: string }
+                karsiTaraf: { type: string }
+                tutarKurus: { type: integer, minimum: 1 }
+                paraBirimi: { type: string, default: TRY }
+                aciklama: { type: string, maxLength: 140 }
+                ileriTarih: { type: string, format: date, nullable: true }
+                swiftBic: { type: string, nullable: true, example: ABNANL2A }
+                dogrulamaId: { type: string }
+      responses:
+        '201':
+          description: Transfer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '422': { $ref: '#/components/responses/Hata' }
+  /transferler/{referansNo}:
+    get:
+      tags: [Transfer]
+      summary: Transfer durumu
+      operationId: transferGetir
+      parameters: [{ $ref: '#/components/parameters/referansNo' }]
+      responses:
+        '200':
+          description: Transfer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '404': { $ref: '#/components/responses/Hata' }
+  /transferler/{referansNo}/iptal:
+    post:
+      tags: [Transfer]
+      summary: İleri tarihli / henüz işlenmemiş transferi iptal et
+      operationId: transferIptal
+      parameters: [{ $ref: '#/components/parameters/referansNo' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '200':
+          description: İptal edildi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '409': { $ref: '#/components/responses/Hata' }
+  /transferler/{referansNo}/geri-cagirma:
+    post:
+      tags: [Transfer]
+      summary: Hatalı hesaba gönderilen transfer için geri çağırma (karşı banka onayına bağlı)
+      operationId: transferGeriCagir
+      parameters: [{ $ref: '#/components/parameters/referansNo' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                neden: { type: string, enum: [HATALI_IBAN, HATALI_TUTAR, MUKERRER, DOLANDIRICILIK] }
+      responses:
+        '202': { description: Geri çağırma talebi iletildi }
+  /ucretler/tarife:
+    get:
+      tags: [Ucret]
+      summary: Yayımlanmış ücret tarifesi (kanal / tutar dilimi bazında)
+      operationId: tarifeGetir
+      parameters: [{ name: ucretKodu, in: query, schema: { $ref: '#/components/schemas/UcretKodu' } }]
+      responses:
+        '200':
+          description: Tarife satırları
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sonGuncelleme: { type: string, format: date }
+                  satirlar: { type: array, items: { $ref: '#/components/schemas/TarifeSatiri' } }
+  /ucretler/{ucretKodu}/iade-uygunlugu:
+    get:
+      tags: [Ucret]
+      summary: Ücret iadesi uygunluk kontrolü (iadeEdilebilir, bu yılki iade sayısı)
+      operationId: iadeUygunlugu
+      parameters:
+        - { name: ucretKodu, in: path, required: true, schema: { $ref: '#/components/schemas/UcretKodu' } }
+        - { name: musteriNo, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Uygunluk
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ucretKodu: { $ref: '#/components/schemas/UcretKodu' }
+                  iadeEdilebilir: { type: boolean }
+                  buYilIadeSayisi: { type: integer }
+                  temsilciLimitiKurus: { type: integer, example: 150000 }
+  /musteriler/{musteriNo}/krediler:
+    get:
+      tags: [Kredi]
+      summary: Kredi listesi (salt okunur)
+      operationId: kredileriListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Krediler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  krediler: { type: array, items: { $ref: '#/components/schemas/Kredi' } }
+  /krediler/{krediNo}/odeme-plani:
+    get:
+      tags: [Kredi]
+      summary: Ödeme planı (salt okunur)
+      operationId: odemePlani
+      parameters: [{ name: krediNo, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          description: Taksitler
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  taksitler:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        taksitNo: { type: integer }
+                        vade: { type: string, format: date }
+                        tutarKurus: { type: integer }
+                        durum: { type: string, enum: [ODENDI, BEKLIYOR, GECIKMEDE] }
+  /fatura-odemeleri:
+    post:
+      tags: [Odeme]
+      summary: Fatura ödemesi (kurum kodu + abone no)
+      operationId: faturaOde
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kaynakHesapNo, kurumKodu, aboneNo, tutarKurus]
+              properties:
+                kaynakHesapNo: { type: string }
+                kurumKodu: { type: string }
+                aboneNo: { type: string }
+                tutarKurus: { type: integer }
+      responses:
+        '201':
+          description: Ödendi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dekontNo: { type: string }
+                  ucretKurus: { type: integer }
+  /musteriler/{musteriNo}/fatura-talimatlari:
+    get:
+      tags: [Odeme]
+      summary: Otomatik fatura ödeme talimatları
+      operationId: faturaTalimatlari
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Talimatlar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  talimatlar:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        talimatNo: { type: string }
+                        kurumAdi: { type: string }
+                        aboneNo: { type: string }
+                        odemeAraci: { type: string, enum: [HESAP, KREDI_KARTI] }
+  /bildirimler:
+    post:
+      tags: [Bildirim]
+      summary: Müşteriye SMS / push / e-posta gönder (şablon bazlı)
+      operationId: bildirimGonder
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [musteriNo, kanal, sablonKodu]
+              properties:
+                musteriNo: { type: string }
+                kanal: { type: string, enum: [SMS, PUSH, EPOSTA] }
+                sablonKodu: { type: string, example: KART_KAPATILDI }
+                parametreler: { type: object, additionalProperties: { type: string } }
+      responses:
+        '202': { description: Kuyruğa alındı }
+  /vakalar:
+    post:
+      tags: [Vaka]
+      summary: CRM vakası / şikâyet / temsilciye devir kaydı
+      operationId: vakaAc
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [musteriNo, nedenKodu]
+              properties:
+                musteriNo: { type: string }
+                nedenKodu: { type: string, description: crm/call-reasons.csv reason_code, example: TMS-TALEP }
+                ozet: { type: string, maxLength: 1000 }
+                oncelik: { type: string, enum: [DUSUK, NORMAL, YUKSEK, ACIL] }
+                cagriId: { type: string }
+      responses:
+        '201':
+          description: Vaka
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vakaNo: { type: string, example: VK-26-118204 }
+                  durum: { type: string, enum: [ACIK, ATANDI, KAPANDI] }
+  /denetim-kayitlari:
+    get:
+      tags: [Denetim]
+      summary: Kanal işlem denetim kayıtları (salt okunur, uyum ekibi)
+      operationId: denetimKayitlari
+      security: [{ oauth2: [core.audit] }]
+      parameters:
+        - { name: musteriNo, in: query, schema: { type: string } }
+        - { name: islemId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/sayfa' }
+        - { $ref: '#/components/parameters/sayfaBoyutu' }
+      responses:
+        '200':
+          description: Denetim kayıtları
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kayitlar:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        islemId: { type: string }
+                        zaman: { type: string, format: date-time }
+                        kanal: { type: string }
+                        operationId: { type: string }
+                        musteriNo: { type: string }
+                        sonuc: { type: string }
+                  sayfalama: { $ref: '#/components/schemas/Sayfalama' }
+  /saglik:
+    get:
+      tags: [Sistem]
+      summary: Ağ geçidi sağlık kontrolü
+      operationId: saglik
+      security: []
+      responses:
+        '200': { description: OK }
 components:
   securitySchemes:
     oauth2:
@@ -252,10 +961,21 @@ components:
           scopes:
             core.read: Okuma
             core.write: Kart durumu, itiraz ve alacak işlemleri
+    mtls:
+      type: http
+      scheme: bearer
+      description: 'Not: Üretim ağ geçidi ayrıca karşılıklı TLS (mTLS) ister; istemci sertifikası banka PKI tarafından verilir ve OAuth2 jetonu sertifikaya bağlanır (RFC 8705). OpenAPI 3.0 mTLS şemasını desteklemediği için burada açıklama olarak yer alır.'
+  parameters:
   parameters:
     musteriNo: { name: musteriNo, in: path, required: true, schema: { type: string, example: IS-10724418 } }
     hesapNo: { name: hesapNo, in: path, required: true, schema: { type: string, example: '4418001' } }
     kartId: { name: kartId, in: path, required: true, schema: { type: string, example: KRT-418-01 } }
+    sayfa: { name: sayfa, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    sayfaBoyutu: { name: sayfaBoyutu, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    referansNo: { name: referansNo, in: path, required: true, schema: { type: string } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: false, description: 'Yazma işlemlerinde önerilir (UUID); aynı anahtarla 24 saat içinde gelen tekrar istek ilk yanıtı döner', schema: { type: string, format: uuid } }
+    XKanalKodu: { name: X-Kanal-Kodu, in: header, required: true, schema: { type: string, enum: [CAGRI_MERKEZI, SESLI_ASISTAN, MOBIL, INTERNET] } }
+    XIslemId: { name: X-Islem-Id, in: header, required: true, schema: { type: string, format: uuid } }
   responses:
     Hata:
       description: Hata
@@ -346,3 +1066,110 @@ components:
         tutarKurus: { type: integer }
         durum: { type: string, enum: [ACIK, INCELEMEDE, GECICI_ALACAK, MUSTERI_LEHINE, RED, ESKALE] }
         olusturma: { type: string, format: date-time }
+    HataDetay:
+      type: object
+      description: Genişletilmiş hata gövdesi (Hata yanıtıyla uyumlu)
+      properties:
+        hataKodu: { type: string, example: ISB-4221 }
+        mesaj: { type: string }
+        islemId: { type: string }
+        alanlar: { type: array, items: { type: object, properties: { alan: { type: string }, neden: { type: string } } } }
+    Sayfalama:
+      type: object
+      properties:
+        sayfa: { type: integer }
+        sayfaBoyutu: { type: integer }
+        toplamKayit: { type: integer }
+        sonrakiSayfa: { type: integer, nullable: true }
+    UcretKodu:
+      type: string
+      enum: [KART_AIDAT, ORTAK_ATM, EFT_UCRETI, FAST_UCRETI, SWIFT_UCRETI]
+    TarifeSatiri:
+      type: object
+      properties:
+        ucretKodu: { $ref: '#/components/schemas/UcretKodu' }
+        hizmetAdi: { type: string, example: 'İnternet/Mobil – 0 - 8.300 TL' }
+        asgariTutarKurus: { type: integer, nullable: true }
+        azamiTutarKurus: { type: integer, nullable: true }
+        azamiOran: { type: number, nullable: true }
+        bsmvDahil: { type: boolean }
+        iadeEdilebilir: { type: boolean }
+        guncellemeTarihi: { type: string, format: date }
+    Bakiye:
+      type: object
+      properties:
+        hesapNo: { type: string }
+        bakiyeKurus: { type: integer }
+        kullanilabilirKurus: { type: integer }
+        blokeKurus: { type: integer }
+        provizyonKurus: { type: integer }
+        zaman: { type: string, format: date-time }
+    Ekstre:
+      type: object
+      properties:
+        donem: { type: string, example: 2026-11 }
+        kesimTarihi: { type: string, format: date }
+        sonOdemeTarihi: { type: string, format: date, nullable: true }
+        donemBorcuKurus: { type: integer, nullable: true }
+        asgariOdemeKurus: { type: integer, nullable: true }
+        pdfUrl: { type: string, nullable: true }
+    KartLimit:
+      type: object
+      properties:
+        kartId: { type: string }
+        toplamLimitKurus: { type: integer }
+        kullanilabilirLimitKurus: { type: integer }
+        nakitAvansLimitKurus: { type: integer }
+        musteriLimitiKurus: { type: integer, nullable: true }
+    KartKullanimAyari:
+      type: object
+      properties:
+        yurtDisiKullanim: { type: boolean }
+        internetAlisveris: { type: boolean }
+        temassiz: { type: boolean }
+        talimatliAlisveris: { type: boolean }
+    KartBorc:
+      type: object
+      properties:
+        kartId: { type: string }
+        donemBorcuKurus: { type: integer }
+        asgariOdemeKurus: { type: integer }
+        guncelBorcKurus: { type: integer }
+        sonOdemeTarihi: { type: string, format: date }
+        gecikmedeMi: { type: boolean }
+    KimlikDogrulama:
+      type: object
+      properties:
+        dogrulamaId: { type: string }
+        musteriNo: { type: string }
+        yontem: { type: string }
+        durum: { type: string, enum: [BEKLIYOR, BASARILI, BASARISIZ, KILITLI, SURESI_DOLDU] }
+        kalanDeneme: { type: integer }
+        gecerlilikSonu: { type: string, format: date-time }
+    Onay:
+      type: object
+      properties:
+        onayTipi: { type: string }
+        durum: { type: string, enum: [VERILDI, GERI_ALINDI, YOK] }
+        kanal: { type: string }
+        zaman: { type: string, format: date-time }
+    DuzenliTalimat:
+      type: object
+      properties:
+        talimatNo: { type: string, readOnly: true }
+        karsiIban: { type: string }
+        karsiTaraf: { type: string }
+        tutarKurus: { type: integer }
+        siklik: { type: string, enum: [GUNLUK, HAFTALIK, AYLIK] }
+        baslangic: { type: string, format: date }
+        bitis: { type: string, format: date, nullable: true }
+    Kredi:
+      type: object
+      properties:
+        krediNo: { type: string }
+        urun: { type: string, enum: [IHTIYAC, TASIT, KONUT, ESNEK_HESAP] }
+        anaparaKurus: { type: integer }
+        kalanBorcKurus: { type: integer }
+        aylikFaizOrani: { type: number }
+        vadeAy: { type: integer }
+        sonrakiTaksitTarihi: { type: string, format: date, nullable: true }

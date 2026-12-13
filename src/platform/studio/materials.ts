@@ -12,7 +12,7 @@ import type {
 } from './types';
 
 const ROOT = path.join(process.cwd(), 'studio-materials');
-export const DEFAULT_MATERIALS = 'yapikredi';
+export const DEFAULT_MATERIALS = 'samples/isbank';
 
 const TURN =
   /^\s*(TEMSILCI|TEMSİLCİ|AGENT|MUSTERI|MÜŞTERİ|CUSTOMER|Temsilci|Agent|Müşteri|Musteri|Customer)\s*:\s*(.*)$/;

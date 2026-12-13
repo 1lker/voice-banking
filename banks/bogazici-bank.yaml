@@ -16,7 +16,7 @@ core:
   adapter: tr-legacy-core        # src/platform/adapters/tr-core
 
 voice:
-  provider: elevenlabs          # default voice everywhere (ilker 2026-12-13: most human); ?provider=openai|gemini on /call
+  provider: openai-realtime     # TEMP (2026-12-13 17:20): ElevenLabs account out of credits; switch back to elevenlabs once the new key is live
   model: gpt-realtime-2.1          # gpt-realtime-2 is deprecated (shutdown 2027-06-01)
   voice: marin
   costPerMinuteUsd: 0.06

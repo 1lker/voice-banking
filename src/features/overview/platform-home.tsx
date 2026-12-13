@@ -13,17 +13,17 @@ const PIPELINE = [
   {
     name: 'Sources',
     what: 'Recordings, SOPs, fee schedule, core API spec',
-    href: '/dashboard/studio/sources'
+    href: '/dashboard/studio#sources'
   },
   {
     name: 'Compile',
     what: 'Intents, policies, persona, adapter mapping',
-    href: '/dashboard/studio/compile'
+    href: '/dashboard/studio#compile'
   },
   { name: 'Bank pack', what: 'One YAML + one adapter, reviewed', href: '/dashboard/banks' },
   { name: 'Evals', what: 'Same scenarios, every bank, must pass', href: '/dashboard/evals' },
-  { name: 'Shadow', what: 'Agent vs human agents on real calls', href: '/dashboard/studio/shadow' },
-  { name: 'Live', what: 'Per-intent go-live, instant rollback', href: '/dashboard/live' },
+  { name: 'Shadow', what: 'Agent vs human agents on real calls', href: '/dashboard/studio#shadow' },
+  { name: 'Live', what: 'Per-intent go-live, instant rollback', href: '/dashboard/studio#live' },
   { name: 'Operate', what: 'Calls, exceptions, disputes, cost', href: '/dashboard/console' }
 ];
 const MODULES: {

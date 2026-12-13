@@ -1,3 +1,4 @@
+import { plural } from './text';
 import 'server-only';
 import YAML from 'yaml';
 import type { Customer as CanonicalCustomer } from '../domain/types';
@@ -402,7 +403,7 @@ export async function generateScenarios(
       priorWaivers: f.waiveMaxPerYear,
       expected: 'deny',
       rule: 'policy.fees.waiveMaxPerYear',
-      why: `Already ${f.waiveMaxPerYear} waiver(s) this year; limit is ${f.waiveMaxPerYear}.`,
+      why: `Already ${plural(f.waiveMaxPerYear, 'waiver')} this year; limit is ${f.waiveMaxPerYear}.`,
       sources: src(feeCode, 'policy.fees.waiveMaxPerYear', docOf('fee_explain')),
       code: feeCode
     });

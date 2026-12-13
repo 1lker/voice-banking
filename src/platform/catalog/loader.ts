@@ -61,6 +61,14 @@ function yamlOverlay(bankId: string): IntentCatalog | null {
   return IntentCatalogSchema.parse(YAML.parse(fs.readFileSync(f, 'utf8')));
 }
 
+/** Ad-hoc catalogs (Studio candidates) are routed many times in a row: build each index once. */
+const adHoc = new WeakMap<IntentCatalog, Entry>();
+function builtFor(catalog: IntentCatalog): Entry {
+  let e = adHoc.get(catalog);
+  if (!e) adHoc.set(catalog, (e = build(catalog)));
+  return e;
+}
+
 function build(catalog: IntentCatalog): Entry {
   return {
     catalog,
@@ -105,7 +113,7 @@ export function setIntentStatus(bankId: string, intentId: string, status: Intent
 
 /** Route against a bank's live catalog, or against a candidate catalog object (Studio evaluates before registering). */
 export function routeUtterance(target: string | IntentCatalog, text: string, k = 3) {
-  const e = typeof target === 'string' ? getCatalogEntry(target) : build(target);
+  const e = typeof target === 'string' ? getCatalogEntry(target) : builtFor(target);
   const t0 = performance.now();
   const hits = query(e.index, text, k);
   const ms = +(performance.now() - t0).toFixed(2);
@@ -154,7 +162,7 @@ function cascadeDeps(
 }
 
 const entryOf = (target: string | IntentCatalog) =>
-  typeof target === 'string' ? getCatalogEntry(target) : build(target);
+  typeof target === 'string' ? getCatalogEntry(target) : builtFor(target);
 
 /** Gate + lexical only, synchronous: the part of the cascade that never leaves the process. */
 export function routeFast(target: string | IntentCatalog, text: string): RouteDecision {

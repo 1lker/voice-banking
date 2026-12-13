@@ -30,7 +30,8 @@ export const IntentPartSchema = z.object({
       key: z.enum(INTENT_KEYS),
       label: i18n,
       keywords: z.array(z.string()).min(1),
-      procedure: z.string().optional()
+      // Models send null for "no procedure doc"; treat it as absent rather than reject the part.
+      procedure: z.preprocess((v) => v ?? undefined, z.string().optional())
     })
   ),
   gaps: z.array(z.object({ key: z.string(), label: i18n, handling: z.string() }))

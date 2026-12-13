@@ -21,7 +21,16 @@ export function compileCatalog(m: Materials, pack: BankPack): IntentCatalog {
 }
 
 /** Seed taxonomy specialised by the compiled layer: what the bank's agent will route over. */
+const candidates = new WeakMap<object, IntentCatalog>();
 export function candidateCatalog(pack: BankPack): IntentCatalog {
+  const key = pack.studio.catalog ?? pack.config;
+  const hit = candidates.get(key);
+  if (hit) return hit;
+  const full = buildCandidate(pack);
+  candidates.set(key, full);
+  return full;
+}
+function buildCandidate(pack: BankPack): IntentCatalog {
   const seed = seedCatalog({ id: pack.config.id, name: pack.config.name });
   return pack.studio.catalog ? mergeCatalogs(seed, pack.studio.catalog) : seed;
 }

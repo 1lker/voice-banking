@@ -1,3 +1,5 @@
+import { ZodError } from 'zod';
+import { plural } from './text';
 import 'server-only';
 import YAML from 'yaml';
 import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
@@ -53,7 +55,7 @@ function resolveModel(): Promise<string> {
   return chosenModel;
 }
 export const studioModel = () => (llmAvailable() ? resolveModel() : Promise.resolve(null));
-const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 45000);
+const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 40000);
 
 export const llmAvailable = () => !!process.env.OPENAI_API_KEY && process.env.STUDIO_LLM !== 'off';
 
@@ -98,6 +100,19 @@ export async function llmJson(system: string, user: string): Promise<unknown> {
   }
 }
 
+/** Sandbox collections in English (Turkish and US core exports name them differently). */
+const SANDBOX_LABEL: Record<string, string> = {
+  musteriler: 'customers',
+  hesaplar: 'accounts',
+  kartlar: 'cards',
+  hareketler: 'transactions',
+  transferler: 'transfers',
+  members: 'customers',
+  shares: 'accounts',
+  plastics: 'cards',
+  postings: 'transactions',
+  payments: 'transfers'
+};
 /** Reviewed compile outputs for the shipped bundles (fallback when the model is off or rejected). */
 const CACHES: Record<string, typeof kapadokya> = { chase, isbank, kapadokya, yapikredi };
 export const reviewedCache = (m: Materials) => (m.uploaded ? null : (CACHES[m.id] ?? null));
@@ -246,6 +261,18 @@ export function checkCitations(part: PolicyPart, m: Materials) {
 
 type Emit = (e: CompileEvent) => void;
 
+/** One readable line for why a model step was not used. */
+function failureReason(e: unknown): string {
+  if (e instanceof ZodError) {
+    const i = e.issues[0];
+    return `Model output failed the schema at ${i?.path.join('.') || 'root'} (${i?.message ?? 'invalid'})`;
+  }
+  if (e instanceof Error && (e.name === 'AbortError' || /aborted/i.test(e.message)))
+    return `Model did not answer within ${Math.round(LLM_TIMEOUT_MS / 1000)} s`;
+  if (e instanceof SyntaxError) return 'Model returned malformed JSON';
+  return `Model output rejected: ${(e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ')}`;
+}
+
 async function part<T>(
   engines: string[],
   emit: Emit,
@@ -292,14 +319,14 @@ async function part<T>(
       });
       return v;
     } catch (e) {
-      const why = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ');
+      const why = failureReason(e);
       if (!cached) {
         emit({
           type: 'step',
           step: {
             ...step,
             status: 'error',
-            detail: `Model output rejected twice: ${why.slice(0, 160)}`,
+            detail: `Failed twice: ${why.slice(0, 160)}`,
             ms: Math.round(performance.now() - t0)
           }
         });
@@ -312,7 +339,7 @@ async function part<T>(
           ...step,
           status: 'fallback',
           engine: 'cached',
-          detail: `Model output rejected (${why.slice(0, 90)}); using reviewed cache. ${describe(cached)}`,
+          detail: `${why.slice(0, 110)}; using the reviewed compile instead. ${describe(cached)}`,
           ms: Math.round(performance.now() - t0)
         }
       });
@@ -414,7 +441,7 @@ export async function compileBankPack(
         m.sandbox
       )
         .filter(([, v]) => Array.isArray(v))
-        .map(([k, v]) => `${(v as unknown[]).length} ${k}`)
+        .map(([k, v]) => `${(v as unknown[]).length} ${SANDBOX_LABEL[k] ?? k}`)
         .join(', ')}`,
       ms: Math.round(performance.now() - t0)
     }
@@ -441,7 +468,7 @@ export async function compileBankPack(
         : null,
       cache?.intentPart ?? null,
       (v) =>
-        `${v.intents.length} intents mapped to platform capabilities, ${v.gaps.length} gap(s) routed to humans`
+        `${v.intents.length} intents mapped to platform capabilities, ${plural(v.gaps.length, 'gap')} routed to humans`
     ),
     part<PolicyPart>(
       engines,
@@ -594,7 +621,7 @@ ${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keyw
       ...cStep,
       status: 'done',
       engine: 'code',
-      detail: `${cs.total.toLocaleString('en-US')} intents in ${cs.domains.length} domains: ${cs.compiled} compiled from this bank's materials (examples from calls, ${cs.faqAnswers} answers quoted from procedures, fee and escalation rules), ${cs.seed} from the platform taxonomy. All map onto ${Object.keys(cs.byCapability).length} capabilities.${cov ? ` CRM volume coverage: ${Math.round(cov.pct * 100)}% of ${cov.totalMonthly.toLocaleString('en-US')} monthly calls map to an automatable intent.` : ''}`,
+      detail: `${cs.total.toLocaleString('en-US')} intents in ${cs.domains.length} domains: ${cs.compiled} compiled from this bank's materials (examples from ${calls.length ? 'calls' : 'bank scenarios'}, ${cs.faqAnswers} answers quoted from procedures, fee and escalation rules), ${cs.seed} from the platform taxonomy. All map onto ${Object.keys(cs.byCapability).length} capabilities.${cov ? ` CRM volume coverage: ${Math.round(cov.pct * 100)}% of ${cov.totalMonthly.toLocaleString('en-US')} monthly calls map to an automatable intent.` : ''}`,
       ms: Math.round(performance.now() - tc)
     }
   });

@@ -55,7 +55,7 @@ const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 45000);
 export const llmAvailable = () => !!process.env.OPENAI_API_KEY && process.env.STUDIO_LLM !== 'off';
 
 /** One JSON-mode call to the OpenAI Responses API. Throws on any failure. */
-async function llmJson(system: string, user: string): Promise<unknown> {
+export async function llmJson(system: string, user: string): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), LLM_TIMEOUT_MS);
   try {

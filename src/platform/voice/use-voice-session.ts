@@ -39,6 +39,16 @@ export interface UseVoiceSessionOptions {
   customerId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
+  /** Gemini only: other agents (e.g. the ops agent) on the same transport. */
+  sessionUrl?: string;
+  /** Gemini only: base for /:id/{tool,transcript,end}; default /api/calls. */
+  apiBase?: string;
+  /** Gemini only: extra fields for the session request (bankId, speaker, ...). */
+  sessionBody?: Record<string, unknown>;
+  /** Gemini only: false skips the call recording upload. */
+  record?: boolean;
+  /** Gemini only: the hint sent to make the agent speak first. */
+  greetText?: string;
 }
 
 interface FnCall {

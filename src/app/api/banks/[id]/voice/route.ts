@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic';
 const PatchSchema = z.object({
   model: z.string().min(1).optional(),
   voice: z.string().min(1).optional(),
+  provider: z.enum(['openai-realtime', 'gemini-live']).optional(),
   tuning: VoiceTuningSchema.optional(),
   /** Drop live edits and go back to what the bank pack says. */
   reset: z.boolean().optional()
@@ -34,6 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (p.reset) bank.voice = structuredClone(packs.get(id)!);
   if (p.model) bank.voice.model = p.model;
   if (p.voice) bank.voice.voice = p.voice;
+  if (p.provider) bank.voice.provider = p.provider;
   if (p.tuning) bank.voice.tuning = mergeTuning(bank.voice.tuning ?? {}, p.tuning);
   emit({ bankId: id, type: 'bank.updated', layer: 'voice', data: { voice: bank.voice } });
   return Response.json(view(bank));

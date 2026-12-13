@@ -1,11 +1,16 @@
 import type {
   Account,
   Card,
+  CardPayment,
+  CardStatement,
   CardStatus,
+  CredentialProfile,
+  CredentialReset,
   Customer,
   Delinquency,
   Disposition,
   Dispute,
+  LimitRequest,
   Money,
   PaymentArrangement,
   Transaction,
@@ -51,6 +56,34 @@ export interface CoreBankingAdapter {
 
   /** Collections module, when the core has one (outbound collections mode). */
   readonly collections?: CollectionsPort;
+  /** Card system: statement, payment and limit (card_debt / card_limit actions). */
+  readonly cardServicing?: CardServicingPort;
+  /** Login/PIN system (password_reset action). */
+  readonly credentials?: CredentialsPort;
+}
+
+/** Credit card statement, payment and limit, when the core exposes them. */
+export interface CardServicingPort {
+  getStatement(cardId: string): Promise<CardStatement | null>;
+  /** Pay the card from one of the customer's own accounts. */
+  payCard(cardId: string, fromAccountId: string, amount: Money): Promise<CardPayment>;
+  /** applied: change the limit now; review: file a request for the credit team. */
+  changeLimit(
+    cardId: string,
+    to: Money,
+    mode: 'apply' | 'review',
+    callId?: string
+  ): Promise<LimitRequest>;
+}
+
+/**
+ * Login and PIN servicing. A reset never takes a secret over the phone: the core sends a
+ * one-time code or a PIN-setting link to the registered phone and clears a failed-attempt lock.
+ */
+export interface CredentialsPort {
+  getProfile(customerId: string): Promise<CredentialProfile | null>;
+  resetOnline(customerId: string): Promise<CredentialReset>;
+  resetPin(customerId: string, cardId: string): Promise<CredentialReset>;
 }
 
 /**

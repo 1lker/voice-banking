@@ -1,10 +1,13 @@
 import type { BankConfig } from '../config/schema';
 import { balanceSpending } from './balance-spending';
+import { cardDebt } from './card-debt';
 import { cardFreeze } from './card-freeze';
+import { cardLimit } from './card-limit';
 import { arrangePayment, getOverdueBalance, logDisposition, verifyRightParty } from './collections';
 import { disputeCharge } from './dispute-charge';
 import { feeExplain } from './fee-explain';
 import { humanHandoff } from './human-handoff';
+import { passwordReset } from './password-reset';
 import { transferStatus } from './transfer-status';
 import type { ActionDef } from './types';
 
@@ -15,6 +18,9 @@ export const ACTIONS: Record<string, ActionDef> = {
   balance_spending: balanceSpending,
   transfer_status: transferStatus,
   fee_explain: feeExplain,
+  password_reset: passwordReset,
+  card_debt: cardDebt,
+  card_limit: cardLimit,
   human_handoff: humanHandoff
 };
 

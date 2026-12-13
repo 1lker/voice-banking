@@ -12,6 +12,9 @@ export const CAPABILITIES = [
   'balance_spending',
   'transfer_status',
   'fee_explain',
+  'password_reset',
+  'card_debt',
+  'card_limit',
   'human_handoff',
   'faq',
   'handoff'

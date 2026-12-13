@@ -70,3 +70,16 @@ export function spokenWhen(iso: string | undefined, lang: Lang, timeZone: string
       : `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
   return lang === 'tr' ? `${day}, saat ${time} civarı` : `${day}, around ${time}`;
 }
+
+/** A calendar day the agent can say as-is: "15 Aralık Salı" / "Tuesday, December 15". */
+export function spokenDay(isoDate: string | undefined, lang: Lang, timeZone: string) {
+  if (!isoDate) return undefined;
+  const d = new Date(isoDate.length === 10 ? `${isoDate}T12:00:00Z` : isoDate);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-US', {
+    timeZone,
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric'
+  }).format(d);
+}

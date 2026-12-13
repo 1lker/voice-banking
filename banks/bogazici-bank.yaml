@@ -59,6 +59,9 @@ actions:
   balance_spending: { enabled: true }
   transfer_status:  { enabled: true }
   fee_explain:      { enabled: true }
+  password_reset:   { enabled: true }
+  card_debt:        { enabled: true }
+  card_limit:       { enabled: true }
   human_handoff:    { enabled: true }
 
 # Optional guard chain (src/platform/guards). Everything is off by default; flip on
@@ -84,6 +87,15 @@ policy:
   fees:
     waiveMaxPerYear: 1
     waiveAmountMax: 750
+  credentials:
+    simSwapHoldHours: 72          # SIM change this recent -> SMS reset goes to a person
+    maxResetsPerDay: 2
+  cardLimit:
+    autoApproveMultiplier: 1.5    # applied on the call up to 1.5x current limit...
+    autoApproveMax: 150000        # ...and at most this (TRY)
+    reviewMaxMultiplier: 3        # above that, up to 3x: filed for credit review (SMS answer)
+    minTenureYears: 1
+    cooldownDays: 90
   escalation:
     flagsRequiringHuman: [fraud_watch]
     triggerPhrases: [avukat, şikayet edeceğim, bddk, tüketici hakem, lawyer]
@@ -106,6 +118,33 @@ ruleLines:
   fee.amount_limit:
     tr: "Bu ücret, telefonda iade edebileceğim {max} sınırının üzerinde. Bu yüzden iade edemiyorum, hesabınızda hiçbir değişiklik yapılmadı. İsterseniz sizi bir uzmanımıza aktarabilirim."
     en: "This fee is above the {max} I can refund over the phone. So I can't refund it, and nothing on your account has changed. If you like, I can connect you to a specialist."
+  password.daily_limit:
+    tr: "Güvenliğiniz için bir gün içinde en fazla {max} şifre işlemi yapabiliyoruz ve bu sınıra ulaştınız. Bu yüzden şimdi yeni şifre gönderemiyorum, hiçbir değişiklik yapılmadı. Yarın tekrar deneyebilir ya da bir şubemize uğrayabilirsiniz."
+    en: "For your security we allow at most {max} password resets a day, and that limit has been reached. So I can't send a new one right now, and nothing has changed. You can try again tomorrow or visit a branch."
+  card_debt.insufficient_funds:
+    tr: "Vadesiz hesabınızdaki kullanılabilir bakiye {available}, bu ödeme için yeterli değil. Bu yüzden ödemeyi yapamadım, hesabınızda hiçbir değişiklik yapılmadı. İsterseniz daha düşük bir tutar ya da asgari ödeme tutarını ödeyebilirim."
+    en: "The available balance in your checking account is {available}, which isn't enough for this payment. So I haven't made it, and nothing on your account has changed. I can pay a smaller amount or the minimum payment instead if you like."
+  card_debt.over_balance:
+    tr: "Bu tutar kartınızdaki toplam borcun, yani {owed} tutarının üzerinde. Bu yüzden ödemeyi yapmadım, hiçbir değişiklik yapılmadı. İsterseniz toplam borcunuzu ödeyebilirim."
+    en: "That's more than the {owed} you owe on the card. So I haven't made the payment, and nothing has changed. I can pay off the full balance instead if you like."
+  card_limit.overdue:
+    tr: "Kartınızda gecikmiş borç varken limit artışı yapamıyoruz. Bu yüzden limitiniz değişmedi. Gecikmiş borcunuzu ödedikten sonra limit artışı isteyebilirsiniz; isterseniz borcunuzu şimdi birlikte ödeyebiliriz."
+    en: "We can't raise the limit while there is a past-due amount on the card. So your limit hasn't changed. Once the past-due amount is paid you can ask again; I can help you pay it now if you like."
+  card_limit.cooldown:
+    tr: "Politikamız gereği limit değişikliğinden sonra en az {days} gün geçmesi gerekiyor. Bu yüzden şimdi limit artışı yapamıyorum, limitiniz değişmedi."
+    en: "Our policy requires at least {days} days between limit changes. So I can't raise it right now, and your limit hasn't changed."
+  card_limit.tenure:
+    tr: "Limit artışı için bankamızla en az {years} yıllık bir geçmiş gerekiyor. Bu yüzden şimdi limit artışı yapamıyorum, limitiniz değişmedi."
+    en: "A limit increase needs at least {years} years with the bank. So I can't raise it right now, and your limit hasn't changed."
+  card_limit.max:
+    tr: "Bu tutar, kartınız için başvurabileceğiniz en yüksek limit olan {max} tutarının üzerinde. Bu yüzden başvuru oluşturmadım, limitiniz değişmedi. İsterseniz {max} için başvuru yapabilirim."
+    en: "That's above {max}, the highest limit you can request on this card. So I haven't filed anything, and your limit hasn't changed. I can file a request for {max} instead if you like."
+  card_limit.open_request:
+    tr: "Değerlendirmede olan bir limit artış başvurunuz zaten var; sonucu SMS ile gelecek. Bu yüzden yeni başvuru oluşturmadım, limitiniz değişmedi."
+    en: "You already have a limit request in review, and the answer will come by text. So I haven't filed a new one, and your limit hasn't changed."
+  card_limit.below_balance:
+    tr: "Yeni limit, kartınızdaki şu anki {owed} borcun altında olamaz. Bu yüzden limitinizi değiştirmedim. Borcunuza eşit ya da daha yüksek bir limit seçebilirsiniz."
+    en: "The new limit can't be below the {owed} you currently owe. So I haven't changed it. You can pick a limit at or above your balance."
 
 fees:
   - code: KART_AIDAT

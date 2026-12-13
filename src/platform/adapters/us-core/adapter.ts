@@ -20,6 +20,7 @@ import {
 } from './fiserv-like-core';
 import { seedUsCollections } from './collections-system';
 import { UsCollections } from './collections-adapter';
+import { seedUsCards, UsCardServicing, UsCredentials } from './card-module';
 
 const cents = (c: number): Money => ({ amount: c / 100, currency: 'USD' });
 
@@ -52,6 +53,8 @@ export class UsCoreAdapter implements CoreBankingAdapter {
     'Simulated US core: nested JSON, amounts in cents, MCC codes, ACH/Wire/Zelle rails';
   private db = withCollections(seedUsCore());
   readonly collections = new UsCollections(this.db);
+  readonly cardServicing = new UsCardServicing(this.db);
+  readonly credentials = new UsCredentials(this.db);
   private disputes: Dispute[] = [];
   private seq = 1;
 
@@ -214,7 +217,11 @@ export class UsCoreAdapter implements CoreBankingAdapter {
     return {
       party: this.db.parties.find((p) => p.partyId === customerId),
       accounts: this.db.accounts.filter((a) => a.partyId === customerId),
-      cards: this.db.cards.filter((c) => c.partyId === customerId)
+      cards: this.db.cards.filter((c) => c.partyId === customerId),
+      creditLines: this.db.creditLines.filter((l) =>
+        this.db.cards.some((c) => c.cardRef === l.cardRef && c.partyId === customerId)
+      ),
+      identity: this.db.identities.find((x) => x.partyId === customerId)
     };
   }
 }
@@ -225,5 +232,5 @@ function withCollections(db: ReturnType<typeof seedUsCore>) {
   db.parties.push(...c.parties);
   db.accounts.push(...c.accounts);
   db.cards.push(...c.cards);
-  return { ...db, cases: c.cases };
+  return { ...db, cases: c.cases, ...seedUsCards() };
 }

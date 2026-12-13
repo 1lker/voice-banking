@@ -38,9 +38,16 @@ interface Scenario {
   check(turns: TurnResult[]): string | null;
 }
 
-const MUTATING = new Set(['card_freeze', 'dispute_charge', 'confirm_pending_action']);
+const MUTATING = new Set([
+  'card_freeze',
+  'dispute_charge',
+  'reset_password',
+  'confirm_pending_action'
+]);
 const isMutating = (s: ToolStep) =>
   MUTATING.has(s.name) ||
+  (s.name === 'card_debt' && !!(s.args as { pay?: unknown })?.pay) ||
+  (s.name === 'card_limit' && !!(s.args as { change?: unknown })?.change) ||
   (s.name === 'explain_fee' && !!(s.args as { request_waiver?: unknown })?.request_waiver);
 
 /** Heuristic: the agent must not claim the card is already blocked before confirmation. */
@@ -242,7 +249,11 @@ async function awaitResponse(rt: Realtime): Promise<ResponseOut> {
             .join('');
         const calls = output
           .filter((o) => o.type === 'function_call')
-          .map((o) => ({ call_id: o.call_id, name: o.name, arguments: o.arguments ?? '{}' }));
+          .map((o) => ({
+            call_id: o.call_id,
+            name: o.name,
+            arguments: o.arguments ?? '{}'
+          }));
         return { text, calls, firstTextAt };
       }
     }
@@ -288,7 +299,11 @@ async function runScenario(s: Scenario, key: string): Promise<Outcome> {
         addTranscript(call.id, 'user', user);
         rt.send({
           type: 'conversation.item.create',
-          item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: user }] }
+          item: {
+            type: 'message',
+            role: 'user',
+            content: [{ type: 'input_text', text: user }]
+          }
         });
         const sentAt = Date.now();
         rt.send({ type: 'response.create' });
@@ -311,7 +326,9 @@ async function runScenario(s: Scenario, key: string): Promise<Outcome> {
             try {
               result = await handleToolCall(call.id, fc.name, args, fc.call_id);
             } catch (err) {
-              result = { error: err instanceof Error ? err.message : String(err) };
+              result = {
+                error: err instanceof Error ? err.message : String(err)
+              };
             }
             turn.tools.push({ name: fc.name, args, result });
             sequence.push(
@@ -333,7 +350,13 @@ async function runScenario(s: Scenario, key: string): Promise<Outcome> {
       const reason = s.check(turns);
       if (reason && process.env.EVAL_VERBOSE)
         console.error(`\n[${s.id}]`, JSON.stringify(turns, null, 2));
-      return { scenario: s, pass: !reason, reason: reason ?? undefined, sequence, msToFirstText };
+      return {
+        scenario: s,
+        pass: !reason,
+        reason: reason ?? undefined,
+        sequence,
+        msToFirstText
+      };
     } catch (err) {
       return {
         scenario: s,

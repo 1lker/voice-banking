@@ -63,6 +63,8 @@ export interface PersonaJob {
   repeats: number;
   record?: boolean;
   channel?: 'text' | 'voice';
+  /** Started by a person (API/UI), not a background tick: resumes ahead of background batches. */
+  manual?: boolean;
   done: number;
   total: number;
   startedAt: string;

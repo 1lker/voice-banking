@@ -14,8 +14,21 @@ import {
 } from '@/components/ui/table';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import type { EvalReport } from '@/platform/studio/types';
+import type { EvalReport, IntentReport } from '@/platform/studio/types';
+import { VoiceGateButton } from './voice-gate-button';
 import { DecisionBadge, pct, ratio, SectionTitle, Stat, ToneBadge, tone } from './studio-ui';
+
+function VoiceCell({ v }: { v: IntentReport['voice'] }) {
+  if (!v || (!v.roundtrip && !v.v2v))
+    return <span className='text-muted-foreground'>not sampled</span>;
+  return (
+    <span className={cn('font-medium tabular-nums', v.ok ? tone.success.text : tone.danger.text)}>
+      {v.roundtrip && `RT ${v.roundtrip.passed}/${v.roundtrip.total}`}
+      {v.roundtrip && v.v2v && ' · '}
+      {v.v2v && `V2V ${v.v2v.passed}/${v.v2v.total}`}
+    </span>
+  );
+}
 
 function agreementTone(v: number) {
   const r = ratio(v);
@@ -57,14 +70,17 @@ export function EvalPanel({
             </>
           }
           action={
-            <Button onClick={onDeploy} disabled={deploying}>
-              {deploying ? (
-                <Icons.spinner className='size-4 animate-spin' />
-              ) : (
-                <Icons.rocket className='size-4' />
-              )}
-              {deploying ? 'Deploying…' : `${deployed ? 'Redeploy' : 'Deploy'} ${shortName}`}
-            </Button>
+            <>
+              <VoiceGateButton />
+              <Button onClick={onDeploy} disabled={deploying}>
+                {deploying ? (
+                  <Icons.spinner className='size-4 animate-spin' />
+                ) : (
+                  <Icons.rocket className='size-4' />
+                )}
+                {deploying ? 'Deploying…' : `${deployed ? 'Redeploy' : 'Deploy'} ${shortName}`}
+              </Button>
+            </>
           }
         />
       </CardHeader>
@@ -100,6 +116,7 @@ export function EvalPanel({
                 <TableHead className='text-right'>Intent accuracy</TableHead>
                 <TableHead className='text-right'>Agreement</TableHead>
                 <TableHead className='text-right'>Policy agreement</TableHead>
+                <TableHead className='text-center'>Voice</TableHead>
                 <TableHead>Recommendation</TableHead>
               </TableRow>
             </TableHeader>
@@ -145,6 +162,9 @@ export function EvalPanel({
                       )}
                     >
                       {it.shadow.calls ? pct(it.shadow.policyAgreement) : '–'}
+                    </TableCell>
+                    <TableCell className='text-center align-top text-xs'>
+                      <VoiceCell v={it.voice} />
                     </TableCell>
                     <TableCell className='max-w-xs align-top whitespace-normal'>
                       <ToneBadge t={it.recommendation === 'live' ? 'success' : 'warning'}>

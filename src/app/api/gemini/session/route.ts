@@ -1,5 +1,6 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
+import { resolveRequestBankId } from '@/platform/runtime/tenant';
 import {
   GEMINI_DEFAULT_MODEL,
   GEMINI_DEFAULT_VOICE,
@@ -29,7 +30,11 @@ export async function POST(req: Request) {
     );
 
   const model = process.env.GEMINI_LIVE_MODEL || GEMINI_DEFAULT_MODEL;
+  // Request-scoped bank: body.bankId, then the tenant subdomain, then the global active bank.
+  const target = resolveRequestBankId(req, body.bankId);
+  if ('error' in target) return Response.json({ error: target.error }, { status: 400 });
   const { call, bank, instructions, tools } = await startCall({
+    bankId: target.bankId,
     customerId: body.customerId,
     lang: body.lang,
     channel: body.channel ?? 'web',

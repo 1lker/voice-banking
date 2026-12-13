@@ -1,7 +1,9 @@
 import 'server-only';
 import type { Lang } from '../domain/types';
 import { buildInstructions, buildTools } from '../agent/build';
-import { emit, getActiveBank, getAdapter, newId, rt } from './state';
+import { persistCall } from '../audit/persist';
+import { closeSideband } from '../voice/sideband';
+import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord } from './types';
 
 export async function startCall(opts: {
@@ -10,8 +12,10 @@ export async function startCall(opts: {
   channel: 'phone' | 'web';
   mode: 'ptt' | 'hands-free';
   provider?: string;
+  /** Bank to serve this call (request-scoped: body / tenant host). Default: the global active bank. */
+  bankId?: string;
 }) {
-  const bank = getActiveBank();
+  const bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
   const adapter = getAdapter(bank.id);
   const customerId = opts.customerId ?? bank.demoCustomers[0].id;
   const customer = await adapter.getCustomer(customerId);
@@ -35,6 +39,7 @@ export async function startCall(opts: {
     costUsd: 0
   };
   rt().calls.set(call.id, call);
+  persistCall(call);
   emit({
     bankId: bank.id,
     callId: call.id,
@@ -74,6 +79,8 @@ export function endCall(callId: string) {
   call.costUsd = +(minutes * bank.voice.costPerMinuteUsd).toFixed(3);
   if (call.outcome === 'in_progress')
     call.outcome = call.resolvedIntents.length ? 'resolved' : 'abandoned';
+  closeSideband(callId);
+  persistCall(call);
   emit({
     bankId: call.bankId,
     callId,

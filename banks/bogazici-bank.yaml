@@ -2,6 +2,7 @@
 # Everything bank-specific lives in this file + the core adapter it names.
 id: bogazici
 name: Boğaziçi Bank
+subdomain: bogazici
 country: TR
 currency: TRY
 languages: [tr, en]

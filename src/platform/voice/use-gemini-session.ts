@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConfirmationCard } from '../runtime/types';
+import { startCallRecorder, type CallRecorder } from './recorder';
 import type {
   UseVoiceSessionOptions,
   VoiceState,
@@ -109,6 +110,8 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
   const worklet = useRef<AudioWorkletNode | null>(null);
   const outCtx = useRef<AudioContext | null>(null);
   const outGain = useRef<GainNode | null>(null);
+  const recordTap = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const recorder = useRef<CallRecorder | null>(null);
   const sources = useRef(new Set<AudioBufferSourceNode>());
   const playHead = useRef(0);
   const callIdRef = useRef<string | undefined>(undefined);
@@ -195,6 +198,12 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
     stopping.current = true;
     const id = callIdRef.current;
     callIdRef.current = undefined;
+    try {
+      const r = recorder.current;
+      recorder.current = null;
+      void r?.stop(id);
+    } catch {}
+    recordTap.current = null;
     if (endTimer.current) clearTimeout(endTimer.current);
     endTimer.current = null;
     capturing.current = false;
@@ -254,6 +263,10 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(gain);
+      if (recordTap.current)
+        try {
+          src.connect(recordTap.current);
+        } catch {}
       const at = Math.max(ctx.currentTime + 0.02, playHead.current);
       src.start(at);
       playHead.current = at + buf.duration;
@@ -426,6 +439,12 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
       gain.connect(dest);
       outGain.current = gain;
       setRemoteStream(dest.stream);
+      // Recording tap: the agent audio at its real level, before the user's volume/mute.
+      try {
+        recordTap.current = out.createMediaStreamDestination();
+      } catch {
+        recordTap.current = null;
+      }
 
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -436,6 +455,13 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
         }
       });
       mic.current = stream;
+      // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
+      try {
+        recorder.current = startCallRecorder(stream);
+        if (recordTap.current) recorder.current?.setAgentStream(recordTap.current.stream);
+      } catch {
+        recorder.current = null;
+      }
       const mc = new AudioContext();
       micCtx.current = mc;
       void mc.resume();

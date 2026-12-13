@@ -82,6 +82,22 @@ Onboarding a bank:
 4. `bun run eval:conversation` with the bank's scripts; review the transcripts.
 5. Deploy the container on the bank's infrastructure with the pack mounted.
 
+## Per-bank subdomains
+
+One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor.secoa.ai`. Set `TENANT_BASE_DOMAIN=secoa.ai` (runtime env, no rebuild; falls back to `PUBLIC_BASE_DOMAIN`, which the deploy workflow sets to `bank.secoa.ai`, giving `harbor.bank.secoa.ai`) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
+
+- `/` on a bank subdomain redirects to `/call?bank=<id>` (customer phone experience); the dashboard still works there and is pinned to that bank (the switcher jumps to the other bank's subdomain).
+- Call sessions (`/api/realtime/session`, `/api/gemini/session`) pick the bank by `body.bankId`, then the tenant host, then the global active bank. `/api/state` defaults to the tenant bank too.
+- The plain service URL (no matching subdomain) behaves exactly as before: the global active bank set from the dashboard.
+- "Deploy here" on the Banks page validates the pack (`GET /api/banks/:id/validate`), starts its adapter, runs the eval gate for that bank (`POST /api/evals {"bankIds":["<id>"]}`), and shows the tenant URLs.
+
+Infrastructure:
+1. Wildcard DNS: `*.secoa.ai` CNAME (or A/AAAA) to the service front door.
+2. TLS for the wildcard: Cloud Run domain mappings do not issue wildcard certificates, so either map each bank host (`bogazici.secoa.ai`, `harbor.secoa.ai`) to the service with `gcloud beta run domain-mappings create`, or put a global external HTTPS load balancer with a serverless NEG in front of the Cloud Run service and a wildcard certificate (Certificate Manager, DNS authorization) for `*.secoa.ai`.
+3. Set `TENANT_BASE_DOMAIN=secoa.ai` on the service. Adding a bank = adding its YAML pack (and a DNS record if not using the wildcard); no code change.
+
+Local: `TENANT_BASE_DOMAIN=lvh.me bun dev`, then open `http://harbor.lvh.me:3000` (`*.lvh.me` resolves to 127.0.0.1).
+
 ## Policy engine: the model proposes, code decides
 
 The model can only call tools, and every tool call goes through `evaluatePolicy` (`src/platform/policy/engine.ts`):
@@ -99,6 +115,18 @@ The model can only call tools, and every tool call goes through `evaluatePolicy`
 
 - **Deterministic suite** (`src/platform/evals/suite.ts`, `bun run eval`): confirmation required, no replay, decline keeps state, ambiguous card, invalid transitions, reads, small and large disputes, fees, flagged customer, trigger phrases, unknown actions, invalid arguments, config controls tools, canonical data shape. Runs against **every** bank pack, each in a fresh isolated runtime, in CI and live from the evals page.
 - **Conversation eval** (`evals/conversation/run.ts`, `bun run eval:conversation`): the real realtime model over WebSocket with the exact instructions and tools a live call gets; its tool calls run in-process through the same `handleToolCall`. Turkish and English scripts: lost card with read-back and confirmation (and no premature "it's blocked"), unrecognised charge, transfer status, fee question, human request, flagged-customer escalation, off-topic request. Prints scenario, bank, pass/fail, tool sequence and time to first text; exits non-zero on any failure. `EVAL_ONLY=<id>` filters, `EVAL_VERBOSE=1` dumps transcripts of failures.
+
+## Recording & audit
+
+Banks need every call recorded and an audit trail they can replay. Audio goes browser <-> model directly, so recording and logging are built in on both sides:
+
+- **Recording (client).** Both voice hooks (OpenAI WebRTC, Gemini Live) use `src/platform/voice/recorder.ts`: the customer's mic and the agent's audio are mixed into one **stereo** stream (WebAudio `ChannelMerger`: **left = customer, right = agent**) and recorded with `MediaRecorder` (`audio/webm;codecs=opus`, falling back to what the browser supports) for the whole call. On hang-up the file is uploaded to `POST /api/calls/:id/recording`. Recording can never break a call: every step is wrapped and a failure only logs a warning.
+- **Storage (server).** With `GCS_BUCKET` set, recordings go to Google Cloud Storage at `recordings/<bankId>/<callId>.webm` (application default credentials). Without it they stay in memory (last 50) so the demo works anywhere. `GET /api/calls/:id/recording` streams it back with range support.
+- **Server-side sideband.** When an OpenAI call is created, the server reads the call id (`rtc_...`) from the `Location` header and attaches its own WebSocket to the same call (`wss://api.openai.com/v1/realtime?call_id=...`). Every server event lands in the call's audit log: transcripts, function calls, `response.done` usage (real cost from audio/text tokens at env-configurable prices, defaults are gpt-realtime-2 list prices), errors, and per-turn latency (end of customer speech to first agent audio). The sideband only logs; tools are executed once, by the platform, via `/api/calls/:id/tool`. It closes when the call ends; if it fails, the call goes on. `REALTIME_SIDEBAND=off` disables it.
+- **Audit log + persistence.** Every platform event for a call (transcript, tool proposed, policy decision with rules, confirmation, exception, tool result) plus the sideband and storage events form the call's audit log. With `DATABASE_URL` set, call records and audit events are also written to Postgres (`calls`, `call_events` with a `jsonb` payload; tables are created on first use). Writes are fire-and-forget: the database is never on the call path.
+- **UI.** `/dashboard/calls` lists recent calls (outcome, duration, cost, recording). `/dashboard/calls/:id` shows the header (customer, bank, channel, provider/model, outcome, duration, real cost or estimate), the stereo player, one timeline of transcript + tool calls + policy decisions + latency per turn, and the raw audit events. The operations console links each call to it.
+
+**On-prem path.** In a bank deployment the browser is not the recorder of record. A media server inside the bank's network (LiveKit, or a SIP gateway in front of the contact-centre platform) terminates the call media, records natively (dual-channel, per the bank's retention rules) and forwards audio to the model. The model call can go to a hosted realtime model or to an on-prem / open-weights speech model in the same network. The audit log stays in the bank's own database; this repo's `calls` / `call_events` tables are the shape to write there.
 
 ## Key decisions and trade-offs
 

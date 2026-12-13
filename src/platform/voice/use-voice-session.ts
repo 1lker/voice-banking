@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ConfirmationCard } from '../runtime/types';
+import { startCallRecorder, type CallRecorder } from './recorder';
 
 /**
  * Voice session hook: browser <-> OpenAI Realtime over WebRTC.
@@ -62,6 +63,7 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
   const dc = useRef<RTCDataChannel | null>(null);
   const mic = useRef<MediaStream | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const recorder = useRef<CallRecorder | null>(null);
   const callIdRef = useRef<string | undefined>(undefined);
   const responseActive = useRef(false);
   const queued = useRef<Record<string, unknown>[]>([]);
@@ -133,6 +135,11 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
 
   const stop = useCallback(() => {
     const id = callIdRef.current;
+    try {
+      const r = recorder.current;
+      recorder.current = null;
+      void r?.stop(id);
+    } catch {}
     dc.current?.close();
     pc.current?.getSenders().forEach((s) => s.track?.stop());
     pc.current?.close();
@@ -276,11 +283,20 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
       peer.ontrack = (ev) => {
         el.srcObject = ev.streams[0];
         setRemoteStream(ev.streams[0]);
+        try {
+          recorder.current?.setAgentStream(ev.streams[0]);
+        } catch {}
       };
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
       mic.current = stream;
+      // Whole-call stereo recording (left = customer, right = agent); never blocks the call.
+      try {
+        recorder.current = startCallRecorder(stream);
+      } catch {
+        recorder.current = null;
+      }
       const track = stream.getAudioTracks()[0];
       track.enabled = o.mode === 'hands-free';
       peer.addTrack(track, stream);

@@ -117,7 +117,7 @@ export const GROUPS: Group[] = [
         url: '/dashboard/studio#shadow',
         icon: 'eye',
         purpose:
-          'Replays the bank’s past calls through the agent without acting, and compares its decision to the human’s.',
+          'Replays the bank’s test scenarios through the agent without acting, and compares each decision with the outcome the bank expects. Inside the bank, shadow runs on live calls in place.',
         use: [
           'Press Evaluate after compiling.',
           'Read the agreement rate; the disagreement rows are the interesting ones (a deliberate human exception).'
@@ -261,7 +261,7 @@ export const GROUPS: Group[] = [
         icon: 'checks',
         shortcut: 'm m',
         purpose:
-          'How quality is measured: test layers, agent vs. human on past calls, limitations.',
+          'How quality is measured: test layers, shadow replay against the bank’s expected outcomes, limitations.',
         use: ['Use it to answer "how do you know it works?"']
       }
     ]

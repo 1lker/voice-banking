@@ -76,6 +76,8 @@ export interface ShadowIntent {
 
 export interface ShadowFact {
   source: 'studio' | 'reviewed-pack';
+  /** How many replayed cases are the bank's own test scenarios (the rest are shared past calls). */
+  fromScenarios: number;
   bankId: string;
   bankName: string;
   ranAt: string;

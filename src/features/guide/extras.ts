@@ -136,10 +136,10 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
       {
         what: 'Agree / deviation / mismatch per call',
         kind: 'live',
-        from: 'agent decisions on the bank’s past calls vs. the recorded human outcome'
+        from: 'agent decisions on the bank’s test scenarios (or past calls, if the bank shared any) vs. the outcome the bank expects'
       }
     ],
-    demo: 'The agent re-decides the bank’s own past calls without acting. Where it disagrees, either the agent was wrong or the human broke procedure, and the bank’s QA sees both.'
+    demo: 'Banks keep their transcripts, so before go-live the agent re-decides the bank’s own test scenarios without acting. Inside the bank, the same check runs in place on live calls. Every disagreement goes to the bank’s test team.'
   },
   '/dashboard/studio#live': {
     data: [

@@ -247,6 +247,18 @@ export const GROUPS: Group[] = [
     intro: 'For the technical audience: how it is built and how we know it works.',
     pages: [
       {
+        title: 'Watch the film',
+        url: '?film=1',
+        icon: 'video',
+        shortcut: 'f f',
+        purpose: 'The 16-second intro film, in a player on top of whatever page you are on.',
+        use: [
+          'Click "Watch the film" in the sidebar, or press f f, or open it from Cmd+K.',
+          'Use the player for play, pause, sound and full screen; Esc closes it and you stay on the page.'
+        ],
+        watch: 'It starts with sound. Check the room volume before playing it to an audience.'
+      },
+      {
         title: 'Architecture',
         url: '/dashboard/architecture',
         icon: 'layers',

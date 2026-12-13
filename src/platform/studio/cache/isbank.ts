@@ -152,21 +152,23 @@ export const policyPart: PolicyPart = {
     },
     {
       field: 'policy.dispute.autoApproveMax',
-      value: '1000 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Harcama itirazı otomatik onay / tutar eşiği yayımlanmamış.'
+      value: '1000',
+      source: 'ic-politika-limitler.md',
+      quote:
+        "Müşteri ilişki süresi en az 1 yıl olan müşterilerde, 1.000 TL'ye kadar olan itirazlar sözlü onayın ardından doğrudan açılır"
     },
     {
       field: 'policy.dispute.minTenureYearsForAutoApprove',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Otomatik onay için müşteri ilişki süresi yayımlanmamış.'
+      value: '1',
+      source: 'ic-politika-limitler.md',
+      quote: 'Otomatik onay için asgari müşteri ilişki süresi: 1 yıl.'
     },
     {
       field: 'policy.fees.waiveMaxPerYear',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Aidat ve ücret iadesi koşulları yayımlanmamış.'
+      value: '1',
+      source: 'ic-politika-limitler.md',
+      quote:
+        'Temsilci, müşteri başına takvim yılı içinde en fazla 1 (bir) kez ücret iadesi yapabilir.'
     },
     {
       field: 'policy.escalation.flagsRequiringHuman',

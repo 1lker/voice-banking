@@ -1,13 +1,20 @@
 import { z } from 'zod';
 import type { CardShipment } from '../domain/types';
-import { bankTimeZone, sayDigits, spokenDay, t } from './format';
+import { bankTimeZone, ordinalSaid, sayDigits, spokenDay, t } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
   card_last4: z
     .string()
     .optional()
-    .describe('Last 4 digits of the new card, if the customer knows them')
+    .describe('Last 4 digits of the new card, if the customer knows them'),
+  position: z
+    .number()
+    .int()
+    .optional()
+    .describe(
+      'Which card of the list you already read: 1 = first, 2 = second ("birinci", "the second one")'
+    )
 });
 
 /** Card delivery tracking (KRT-TESLIMAT): where the new, replacement or renewal card is. Read-only. */
@@ -21,9 +28,14 @@ export const cardDelivery: ActionDef<z.infer<typeof P>, { shipments: CardShipmen
   params: P,
   async prepare(ctx, p) {
     const all = (await ctx.adapter.cardServicing?.listShipments(ctx.customer.id)) ?? [];
-    const shipments = all.filter((s) => !p.card_last4 || s.last4 === p.card_last4);
+    let shipments = all.filter((s) => !p.card_last4 || s.last4 === p.card_last4);
+    if (!shipments.length) shipments = all;
+    // "birinci başvurum", "the second one": the customer points into the list they just heard.
+    const said = p.position ? p.position - 1 : ordinalSaid(ctx.utterances);
+    const picked = said === undefined ? undefined : said < 0 ? shipments.at(-1) : shipments[said];
+    if (shipments.length > 1 && picked) shipments = [picked];
     return {
-      facts: { shipments: shipments.length ? shipments : all },
+      facts: { shipments },
       mutating: false
     };
   },
@@ -90,6 +102,32 @@ export const cardDelivery: ActionDef<z.infer<typeof P>, { shipments: CardShipmen
           'No card is on its way. If a card was lost, offer card_freeze (block + replacement); a new card application goes to a specialist.'
         )
       };
+    if (items.length > 1) {
+      const N = ['', '', t(L, 'iki', 'two'), t(L, 'üç', 'three')][items.length];
+      const short = f.shipments
+        .slice(0, 3)
+        .map((s) =>
+          t(
+            L,
+            `son dört hanesi ${sayDigits(s.last4, 'tr')} olan ${WHY[s.reason]} ${s.product} kartınız ${ST[s.status]}`,
+            `your ${WHY[s.reason]} ${s.product} card ending ${sayDigits(s.last4, 'en')}, ${ST[s.status]}`
+          )
+        );
+      return {
+        match: 'multiple',
+        shipments: items.map((x, i) => ({ position: i + 1, ...x })),
+        summary: t(
+          L,
+          `Adınıza ${N} kart görünüyor: ${short.join('; ')}. Hangisinin ayrıntısını istersiniz?`,
+          `I see ${N} cards for you: ${short.join('; ')}. Which one would you like the details for?`
+        ),
+        instruction: t(
+          L,
+          '"summary" cümlesini söyle ve bekle. Müşteri "birinci", "ikinci", "diğeri", ürün adı ya da son dört hane ile seçerse tekrar sormadan o kartın "summary" cümlesini söyle (position ile eşleştir). Araya başka konu girip sonra "birinci" derse yine bu listeyi kastediyordur: card_delivery\'yi position ile çağır.',
+          'Say "summary" and wait. When the customer picks with "the first", "the second", "the other one", the product name or the last four digits, say that card\'s "summary" without asking again (match by position). If another topic came in between and they later say "the first one", they still mean this list: call card_delivery with position.'
+        )
+      };
+    }
     return {
       shipments: items,
       instruction: t(

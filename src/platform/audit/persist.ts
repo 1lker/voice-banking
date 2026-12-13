@@ -137,13 +137,24 @@ export async function loadCall(
   }
 }
 
-export async function loadRecentCalls(bankId: string, limit = 200): Promise<CallRecord[]> {
+export async function loadRecentCalls(
+  bankId: string,
+  limit = 200,
+  opts: { peopleOnly?: boolean } = {}
+): Promise<CallRecord[]> {
   try {
     const sql = await db();
     if (!sql) return [];
-    const rows = await sql`select record from calls where bank_id = ${bankId}
-      and coalesce((record->>'synthetic')::boolean, false) = false
-      order by started_at desc limit ${limit}`;
+    // Background simulated callers add ~100 calls/hour: "people only" keeps a person's calls
+    // reachable however many simulated calls came after them.
+    const rows = opts.peopleOnly
+      ? await sql`select record from calls where bank_id = ${bankId}
+          and coalesce((record->>'synthetic')::boolean, false) = false
+          and coalesce((record->>'simulated')::boolean, false) = false
+          order by started_at desc limit ${limit}`
+      : await sql`select record from calls where bank_id = ${bankId}
+          and coalesce((record->>'synthetic')::boolean, false) = false
+          order by started_at desc limit ${limit}`;
     return rows.map((r: any) => r.record as CallRecord);
   } catch (e) {
     warn('load recent calls', e);

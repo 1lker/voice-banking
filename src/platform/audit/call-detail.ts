@@ -14,10 +14,15 @@ export async function getCallDetail(
 }
 
 /** Recent calls for a bank: live memory merged with Postgres (when configured). */
-export async function listCalls(bankId: string): Promise<CallRecord[]> {
-  const mem = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+export async function listCalls(
+  bankId: string,
+  opts: { peopleOnly?: boolean } = {}
+): Promise<CallRecord[]> {
+  const mem = [...rt().calls.values()].filter(
+    (c) => c.bankId === bankId && !c.synthetic && !(opts.peopleOnly && c.simulated)
+  );
   const seen = new Set(mem.map((c) => c.id));
-  const stored = (await loadRecentCalls(bankId))
+  const stored = (await loadRecentCalls(bankId, 200, opts))
     .filter((c) => !seen.has(c.id) && !c.synthetic)
     .map(settleOrphan);
   return [...mem, ...stored].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -29,7 +34,15 @@ const storedCache = new Map<string, { at: number; calls: Promise<CallRecord[]> }
 export function storedCalls(bankId: string): Promise<CallRecord[]> {
   const hit = storedCache.get(bankId);
   if (hit && Date.now() - hit.at < STORED_TTL_MS) return hit.calls;
-  const calls = loadRecentCalls(bankId, 1000).then((cs) => cs.map(settleOrphan));
+  // Latest 1000 of everything, plus a person's calls even when simulated traffic has pushed
+  // them out of that window.
+  const calls = Promise.all([
+    loadRecentCalls(bankId, 1000),
+    loadRecentCalls(bankId, 500, { peopleOnly: true })
+  ]).then(([all, people]) => {
+    const ids = new Set(all.map((c) => c.id));
+    return [...all, ...people.filter((c) => !ids.has(c.id))].map(settleOrphan);
+  });
   storedCache.set(bankId, { at: Date.now(), calls });
   return calls;
 }

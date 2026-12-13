@@ -17,8 +17,9 @@ import type {
   Transcript
 } from './types';
 
-/** Which suite scenarios gate which intent. */
-export function scenarioIntent(id: string): IntentKey | 'platform' {
+/** Which suite scenarios gate which intent (servicing tools gate only themselves). */
+export function scenarioIntent(id: string): IntentKey | 'platform' | 'servicing' {
+  if (servicingPort(id)) return 'servicing';
   if (id.startsWith('card.')) return 'card_freeze';
   if (id === 'reads.balance') return 'balance_spending';
   if (id === 'reads.transfer_status') return 'transfer_status';
@@ -28,10 +29,26 @@ export function scenarioIntent(id: string): IntentKey | 'platform' {
   return 'platform';
 }
 
+/** The optional adapter port a servicing suite scenario needs, if any. */
+function servicingPort(id: string): 'credentials' | 'cardServicing' | null {
+  if (id.startsWith('password.')) return 'credentials';
+  if (
+    /^(card_debt|card_limit|card_controls|rewards)\./.test(id) ||
+    id === 'reads.card_debt' ||
+    id === 'reads.card_delivery'
+  )
+    return 'cardServicing';
+  return null;
+}
+
 /** Runs the platform's standard suite against a candidate pack that is not deployed yet. */
 async function runCandidateSuite(config: BankConfig, makeAdapter: () => CoreBankingAdapter) {
   const out: { s: Scenario; passed: boolean; error?: string }[] = [];
+  const probe = makeAdapter();
   for (const s of SCENARIOS) {
+    // Servicing tools run only where the bank's core exposes their port; elsewhere they hand off.
+    const port = servicingPort(s.id);
+    if (port && !probe[port]) continue;
     try {
       await withIsolatedRuntime(async () => {
         const r = rt();

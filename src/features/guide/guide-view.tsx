@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Icons } from '@/components/icons';
 import { Kbd } from '@/components/ui/kbd';
+import { PAGE_EXTRAS, SOURCE_KINDS, type SourceKind } from './extras';
 
 interface Page {
   title: string;
@@ -21,7 +22,7 @@ interface Group {
   pages: Page[];
 }
 
-const GROUPS: Group[] = [
+export const GROUPS: Group[] = [
   {
     label: 'Start here',
     intro: 'The one-screen summary of the platform.',
@@ -37,7 +38,8 @@ const GROUPS: Group[] = [
           'Read the hero line: one platform, many banks, deployed in days.',
           'KPI tiles count only real calls (memory + Postgres). A zero means no calls yet, not a bug.'
         ],
-        watch: 'Numbers start at zero after a fresh deploy. Make one call before showing it.'
+        watch:
+          'Tiles count every real call on the bank, test calls too. Make a few clean calls before the demo so the resolution rate reflects them.'
       }
     ]
   },
@@ -266,9 +268,40 @@ const GROUPS: Group[] = [
   }
 ];
 
+const KIND_STYLE: Record<SourceKind, string> = {
+  live: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  stored: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  sandbox: 'bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  model: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  build: 'bg-muted text-muted-foreground',
+  config: 'bg-teal-500/10 text-teal-700 dark:text-teal-300'
+};
+
+function KindChip({ kind }: { kind: SourceKind }) {
+  return (
+    <span
+      title={SOURCE_KINDS[kind].hint}
+      className={`inline-flex shrink-0 rounded px-1.5 py-px text-[10px] font-medium tracking-wide uppercase ${KIND_STYLE[kind]}`}
+    >
+      {SOURCE_KINDS[kind].label}
+    </span>
+  );
+}
+
 export function GuideView() {
   return (
     <div className='flex flex-col gap-8'>
+      <div className='bg-card flex flex-col gap-2 rounded-xl border p-4'>
+        <p className='text-sm font-medium'>Where the data on each page comes from</p>
+        <div className='flex flex-wrap gap-x-4 gap-y-1.5'>
+          {(Object.keys(SOURCE_KINDS) as SourceKind[]).map((k) => (
+            <span key={k} className='text-muted-foreground flex items-center gap-1.5 text-xs'>
+              <KindChip kind={k} />
+              {SOURCE_KINDS[k].hint}
+            </span>
+          ))}
+        </div>
+      </div>
       <nav aria-label='Sections' className='flex flex-wrap gap-2'>
         {GROUPS.map((g) => (
           <a
@@ -313,6 +346,7 @@ export function GuideView() {
                       <li key={s}>{s}</li>
                     ))}
                   </ol>
+                  <Extras url={p.url} />
                   {p.watch && (
                     <p className='mt-auto flex gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-xs leading-snug text-amber-800 dark:text-amber-300'>
                       <Icons.warning className='mt-px size-3.5 shrink-0' />
@@ -326,6 +360,42 @@ export function GuideView() {
         </section>
       ))}
     </div>
+  );
+}
+
+function Extras({ url }: { url: string }) {
+  const x = PAGE_EXTRAS[url];
+  if (!x)
+    return (
+      <p className='text-destructive text-xs'>
+        No data-source or demo note for this page yet (src/features/guide/extras.ts).
+      </p>
+    );
+  return (
+    <>
+      <div className='flex flex-col gap-1 border-t pt-2.5'>
+        <p className='text-muted-foreground text-[11px] font-medium tracking-wide uppercase'>
+          Data and where it comes from
+        </p>
+        <ul className='space-y-1'>
+          {x.data.map((d) => (
+            <li key={d.what} className='flex items-start gap-2 text-xs leading-snug'>
+              <KindChip kind={d.kind} />
+              <span>
+                <span className='font-medium'>{d.what}</span>
+                <span className='text-muted-foreground'>: {d.from}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <blockquote className='border-l-2 border-teal-500 pl-3 text-sm leading-snug italic'>
+        <span className='text-muted-foreground mb-0.5 block text-[11px] font-medium tracking-wide not-italic uppercase'>
+          Say in the demo
+        </span>
+        {x.demo}
+      </blockquote>
+    </>
   );
 }
 

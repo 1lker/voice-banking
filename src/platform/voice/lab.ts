@@ -324,6 +324,7 @@ export function getSample(candidateId: string, lineId: string, fresh = false) {
     // Do not cache failures.
     void p.then((s) => {
       if (!s.ok) cache.delete(k);
+      else saveStat(s);
     });
   }
   return cache.get(k)!;
@@ -393,3 +394,105 @@ export function voteSummary() {
   }
   return { total: votes().length, tally };
 }
+
+/** Measured stats (no audio), kept in Postgres so the scoreboard survives deploys. */
+export interface LabStat {
+  candidateId: string;
+  lineId: string;
+  ok: boolean;
+  firstAudioMs?: number;
+  durationMs?: number;
+  heard?: string;
+  intelligibility?: number;
+  at: string;
+}
+const gs = globalThis as unknown as {
+  __vbLabStats?: Map<string, LabStat>;
+  __vbLabStatsLoaded?: Promise<void>;
+};
+const stats = () => (gs.__vbLabStats ??= new Map());
+
+export function loadStats(): Promise<void> {
+  if (!dbEnabled() || process.env.VITEST) return Promise.resolve();
+  return (gs.__vbLabStatsLoaded ??= (async () => {
+    const sql = await db();
+    if (!sql) return;
+    await sql`create table if not exists voice_lab_stats (
+      candidate_id text not null, line_id text not null, first_audio_ms int, duration_ms int,
+      intelligibility real, heard text, at timestamptz not null default now(),
+      primary key (candidate_id, line_id))`;
+    const rows = await sql`select * from voice_lab_stats`;
+    for (const r of rows as any[]) {
+      const k = `${r.candidate_id}:${r.line_id}`;
+      if (!stats().has(k))
+        stats().set(k, {
+          candidateId: r.candidate_id,
+          lineId: r.line_id,
+          ok: true,
+          firstAudioMs: r.first_audio_ms ?? undefined,
+          durationMs: r.duration_ms ?? undefined,
+          intelligibility: r.intelligibility ?? undefined,
+          heard: r.heard ?? undefined,
+          at: new Date(r.at).toISOString()
+        });
+    }
+  })().catch((e) => {
+    gs.__vbLabStatsLoaded = undefined;
+    console.warn('[voice-lab] stats not loaded:', e instanceof Error ? e.message : e);
+  }));
+}
+
+function saveStat(x: LabSample) {
+  const st: LabStat = {
+    candidateId: x.candidateId,
+    lineId: x.lineId,
+    ok: true,
+    firstAudioMs: x.firstAudioMs,
+    durationMs: x.durationMs,
+    heard: x.heard,
+    intelligibility: x.intelligibility,
+    at: new Date().toISOString()
+  };
+  stats().set(`${x.candidateId}:${x.lineId}`, st);
+  if (dbEnabled() && !process.env.VITEST)
+    void loadStats()
+      .then(() => db())
+      .then((sql) =>
+        sql
+          ? sql`insert into voice_lab_stats (candidate_id, line_id, first_audio_ms, duration_ms, intelligibility, heard, at)
+              values (${st.candidateId}, ${st.lineId}, ${st.firstAudioMs ?? null}, ${st.durationMs ?? null},
+                ${st.intelligibility ?? null}, ${st.heard ?? null}, ${st.at})
+              on conflict (candidate_id, line_id) do update set first_audio_ms = excluded.first_audio_ms,
+                duration_ms = excluded.duration_ms, intelligibility = excluded.intelligibility,
+                heard = excluded.heard, at = excluded.at`
+          : null
+      )
+      .catch((e) =>
+        console.warn('[voice-lab] stat not persisted:', e instanceof Error ? e.message : e)
+      );
+}
+
+export function statList(): LabStat[] {
+  return [...stats().values()];
+}
+
+/** Measure every candidate x line on the server (3 at a time). Returns immediately. */
+let measuring: Promise<void> | null = null;
+export function measureAll(fresh = false) {
+  if (measuring) return { started: false };
+  const jobs = LAB_CANDIDATES.flatMap((c) => LAB_LINES.map((l) => [c.id, l.id] as const));
+  let i = 0;
+  const worker = async () => {
+    while (i < jobs.length) {
+      const [c, l] = jobs[i++];
+      await getSample(c, l, fresh).catch(() => null);
+    }
+  };
+  measuring = Promise.all([worker(), worker(), worker()])
+    .then(() => undefined)
+    .finally(() => {
+      measuring = null;
+    });
+  return { started: true, jobs: jobs.length };
+}
+export const measuringNow = () => !!measuring;

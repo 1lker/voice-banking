@@ -53,7 +53,7 @@ export function OpsConsole() {
 
   const loadCalls = useCallback(async () => {
     if (!active) return;
-    const r = await (await fetch(`/api/calls?bankId=${active.id}`)).json();
+    const r = await (await fetch(`/api/calls?bankId=${active.id}&history=1`)).json();
     setCalls(r.calls);
     setSelected((s) => s ?? r.calls[0]?.id);
   }, [active]);
@@ -111,7 +111,7 @@ export function OpsConsole() {
         <Card>
           <CardHeader>
             <CardTitle className='text-base'>Calls</CardTitle>
-            <CardDescription>Live and recent (this session)</CardDescription>
+            <CardDescription>Live and recent</CardDescription>
           </CardHeader>
           <CardContent className='flex flex-col gap-1.5'>
             {calls.length === 0 && (

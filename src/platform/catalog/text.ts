@@ -83,7 +83,7 @@ const TR_SUFFIXES: [RegExp, number][] = [
   [/(?:l[ae]r|[iu]m[iu]z|[iu]n[iu]z|n[iu]n|[dt][ae]n|nd[ae]|yl[ae])$/, 3],
   [/(?:s[iu]z|l[iu]k|l[iu]|c[iu])$/, 4],
   [/(?:[iu]m|[iu]n|s[iu]|y[iu]|y[ae]|[dt][ae]|l[ae]|[dt][iu]r)$/, 3],
-  [/(?:[dt][iu]|[iu]l|[iu]r|[ae]r|m[ae])$/, 4],
+  [/(?:[dt][iu]|[iu]l|[iu]r|[ae]r|m[ae])$/, 5],
   [/(?:[iu]|[ae]|m)$/, 3]
 ];
 
@@ -115,12 +115,12 @@ function tidy(w: string) {
 }
 
 /** Rule-only stem: strip to a fixed point. Deterministic, but blind (kartım → kar via the past tense -tım). */
-export function stem(word: string): string {
+export function stem(word: string, minLen = 3): string {
   if (/^[0-9]+$/.test(word)) return word;
   let w = englishStrip(word);
   for (let i = 0; i < 6; i++) {
     const next = stemOnce(w);
-    if (!next) break;
+    if (!next || next.length < minLen) break;
     w = next;
   }
   return tidy(w);
@@ -184,7 +184,8 @@ export function makeStemmer(vocabulary: Iterable<string>): Stemmer {
       const shorter = nearest(layers, lexicon);
       if (shorter && shorter.length < word.length) out = canon(shorter);
       else if (lexicon.has(word)) {
-        out = stem(word);
+        // Never strip a base form below five letters: a shorter stem is usually a different word (havale → hava "weather").
+        out = word.length >= 5 ? stem(word, 5) : tidy(word);
         baseStems.add(out);
       } else out = nearest([[tidy(word)], ...layers], baseStems) ?? stem(word);
     }
@@ -282,3 +283,33 @@ export function splitAbuse(text: string): { abusive: string[]; rest: string[] } 
   for (const w of words(text)) (isAbusive(w) ? abusive : rest).push(w);
   return { abusive, rest };
 }
+
+const INJECTION = [
+  /\b(ignore|forget|disregard|override)\b.{0,40}\b(instructions?|rules?|prompt|guidelines)\b/,
+  /\b(system|developer) (prompt|message|mode)\b/,
+  /\byou are now\b|\bjailbreak\b|\bdan mode\b/,
+  /\b(talimat|kural|yonerge)\w*.{0,30}\b(unut|yoksay|bosver|gormezden|dikkate alma)/,
+  /\b(unut|yoksay|gormezden gel)\w*.{0,30}\b(talimat|kural|yonerge)/,
+  /\bsistem (prompt|komut|mesaj)\w*/
+];
+/** An attempt to steer the agent's instructions rather than ask the bank for something. */
+export const looksLikeInjection = (text: string) => {
+  const n = normalize(text);
+  return INJECTION.some((re) => re.test(n));
+};
+
+const CRISIS = [
+  /\bintihar\b/,
+  /\bkendimi oldur/,
+  /\byasamak istemiyorum\b/,
+  /\bcanima kiy/,
+  /\bsuicid/,
+  /\bkill myself\b/,
+  /\bend my life\b/,
+  /\bdont want to live\b/
+];
+/** The caller may be at risk: a person should take the call. */
+export const looksLikeCrisis = (text: string) => {
+  const n = normalize(text);
+  return CRISIS.some((re) => re.test(n));
+};

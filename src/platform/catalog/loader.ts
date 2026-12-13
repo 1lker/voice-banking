@@ -135,6 +135,12 @@ export function registerCatalog(bankId: string, catalog: IntentCatalog) {
   cache.delete(bankId);
 }
 
+/** Drops a runtime-registered catalog and its built entry (Studio reset): the bank id starts clean. */
+export function unregisterCatalog(bankId: string) {
+  registered.delete(bankId);
+  cache.delete(bankId);
+}
+
 /** Add/replace intents on top of whatever overlay the bank already has (ops teaching from handoff gaps). */
 export function overlayCatalog(bankId: string, over: IntentCatalog) {
   const prev = registered.get(bankId);

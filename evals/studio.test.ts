@@ -119,3 +119,20 @@ describe('deployment studio', () => {
     expect(rt().banks.some((b) => b.id === 'yapikredi')).toBe(false);
   }, 60000);
 });
+
+describe('studio reset', () => {
+  it('a bank deployed, reset and compiled again evaluates like a first run', async () => {
+    const run = async (id: string) => {
+      setMaterials(loadSample(id));
+      const pack = await compileBankPack(studio().materials, () => {}, { llm: false });
+      setPack(pack, 'cached');
+      return runEvaluation();
+    };
+    resetStudio();
+    await run('isbank');
+    deploy();
+    resetStudio();
+    const r = await run('isbank');
+    expect(r.suite.passed).toBe(r.suite.total);
+  }, 120000);
+});

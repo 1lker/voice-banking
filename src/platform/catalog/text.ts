@@ -78,6 +78,8 @@ const TR_SUFFIXES: [RegExp, number][] = [
   [/(?:s[iu]n[iu]z|y[iu]m|y[iu]z|s[iu]n)$/, 3],
   // infinitive, verbal nouns, converbs
   [/(?:m[ae]k|m[ae]y[ie]|m[ae]s[iu]|m[ae]m|[ae]r[ae]k|[iu]nc[ae]|[iu]p)$/, 3],
+  // subject participle, also after a passive: biriken, yenilenen, gelmeyen
+  [/(?:[iu]n[ae]n|[iu]l[ae]n|y[ae]n|[ae]n)$/, 4],
   // locative-ki, case, plural, possessive
   [/(?:n?d[ae]ki|l[ae]r[iu]m[iu]z|l[ae]r[iu]n[iu]z)$/, 3],
   [/(?:l[ae]r|[iu]m[iu]z|[iu]n[iu]z|n[iu]n|[dt][ae]n|nd[ae]|yl[ae])$/, 3],

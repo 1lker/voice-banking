@@ -571,6 +571,8 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     examples: [
       'worldpuanım ne kadar',
       'kaç puanım var',
+      'kartımda ne kadar puan birikti',
+      'biriken puanlarım kaç lira ediyor',
       'puanlarımı borcuma aktarmak istiyorum',
       'puanımı kullanmak istiyorum',
       'how many reward points do I have',

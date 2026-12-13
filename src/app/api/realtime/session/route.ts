@@ -2,6 +2,7 @@ import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
 import { sidebandEnabled, startSideband } from '@/platform/voice/sideband';
 import { buildRealtimeSession } from '@/platform/voice/tuning';
+import { resolveRequestBankId } from '@/platform/runtime/tenant';
 export const dynamic = 'force-dynamic';
 
 /**
@@ -16,7 +17,11 @@ export async function POST(req: Request) {
   if (!key)
     return Response.json({ error: 'OPENAI_API_KEY is not set on the server' }, { status: 503 });
 
+  // Request-scoped bank: body.bankId, then the tenant subdomain, then the global active bank.
+  const target = resolveRequestBankId(req, body.bankId);
+  if ('error' in target) return Response.json({ error: target.error }, { status: 400 });
   const { call, bank, instructions, tools } = await startCall({
+    bankId: target.bankId,
     customerId: body.customerId,
     lang: body.lang,
     channel: body.channel ?? 'web',

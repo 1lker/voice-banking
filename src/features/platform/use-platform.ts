@@ -7,6 +7,8 @@ import type { Dispute } from '@/platform/domain/types';
 export interface BankSummary {
   id: string;
   name: string;
+  /** Host label: served on <subdomain>.<tenantBaseDomain>. */
+  subdomain?: string;
   country: 'TR' | 'US';
   currency: string;
   languages: ('tr' | 'en')[];
@@ -45,15 +47,48 @@ export interface Snapshot {
   lastEventId: number;
 }
 
-/** Bank list + active bank. Re-reads when another tab switches bank. */
+/**
+ * Public origin a bank pack is served on: <subdomain>.<base>. Keeps the current
+ * protocol/port when already browsing under the base domain (dev: *.lvh.me:3000),
+ * otherwise https. Null when subdomains are not configured.
+ */
+export function tenantOrigin(
+  bank: Pick<BankSummary, 'id' | 'subdomain'>,
+  base: string | null | undefined
+): string | null {
+  if (!base) return null;
+  const host = `${bank.subdomain ?? bank.id}.${base}`;
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location;
+    if (hostname === base || hostname.endsWith(`.${base}`))
+      return `${protocol}//${host}${port ? `:${port}` : ''}`;
+  }
+  return `https://${host}`;
+}
+
+/**
+ * Bank list + active bank. Re-reads when another tab switches bank.
+ * On a bank subdomain (tenantId set) the host is pinned to that bank: `active`
+ * is the tenant bank and switchBank navigates to the other bank's subdomain
+ * instead of changing the global active bank.
+ */
 export function useBanks() {
   const [data, setData] = useState<{
+    /** Bank this view serves: the tenant bank on a subdomain, else the global active bank. */
     activeId: string;
+    /** The global active bank (what the plain service URL serves). */
+    globalActiveId?: string;
+    tenantId?: string | null;
+    tenantBaseDomain?: string | null;
     voiceReady: boolean;
     geminiReady?: boolean;
     banks: BankSummary[];
   } | null>(null);
-  const load = useCallback(async () => setData(await (await fetch('/api/banks')).json()), []);
+  const load = useCallback(async () => {
+    const json = await (await fetch('/api/banks')).json();
+    // Pin the view (switcher check mark included) to the tenant bank on a subdomain.
+    setData({ ...json, globalActiveId: json.activeId, activeId: json.tenantId ?? json.activeId });
+  }, []);
   useEffect(() => {
     void load();
   }, [load]);
@@ -65,7 +100,8 @@ export function useBanks() {
     )
       void load();
   });
-  const switchBank = useCallback(
+  /** Always switches the global active bank (what the plain service URL serves). */
+  const setGlobalActive = useCallback(
     async (id: string) => {
       await fetch('/api/banks/active', {
         method: 'POST',
@@ -76,8 +112,25 @@ export function useBanks() {
     },
     [load]
   );
+  const switchBank = useCallback(
+    async (id: string) => {
+      const target = data?.banks.find((b) => b.id === id);
+      const origin = target && data?.tenantId ? tenantOrigin(target, data.tenantBaseDomain) : null;
+      if (origin && id !== data?.tenantId) {
+        const { pathname, search, hash } = window.location;
+        const qs = new URLSearchParams(search);
+        if (qs.has('bank')) qs.set('bank', id);
+        const q = qs.toString();
+        window.location.assign(`${origin}${pathname}${q ? `?${q}` : ''}${hash}`);
+        return;
+      }
+      if (data?.tenantId) return; // already on this bank's subdomain
+      await setGlobalActive(id);
+    },
+    [data, setGlobalActive]
+  );
   const active = data?.banks.find((b) => b.id === data.activeId);
-  return { data, active, switchBank, reload: load };
+  return { data, active, switchBank, setGlobalActive, reload: load };
 }
 
 /** Live platform events over SSE (one connection per hook use). */

@@ -2,6 +2,7 @@
 # Same platform code as Boğaziçi; only this file and the adapter differ.
 id: harbor
 name: Harbor Trust Bank
+subdomain: harbor
 country: US
 currency: USD
 languages: [en, tr]

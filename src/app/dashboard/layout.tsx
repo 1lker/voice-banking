@@ -9,8 +9,8 @@ import type { CSSProperties } from 'react';
 import { cookies } from 'next/headers';
 
 export const metadata: Metadata = {
-  title: 'Next Shadcn Dashboard Starter',
-  description: 'Basic dashboard with Next.js and Shadcn',
+  title: { default: 'Mindra Voice', template: '%s | Mindra Voice' },
+  description: 'Real-time voice agents for banks',
   robots: {
     index: false,
     follow: false

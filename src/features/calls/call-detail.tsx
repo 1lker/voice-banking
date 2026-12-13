@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { CodeView } from '@/components/code-view';
+import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { useEvents } from '@/features/platform/use-platform';
 import type { AuditEvent, CallRecord, PolicyRuleResult } from '@/platform/runtime/types';
@@ -300,7 +301,7 @@ export function CallDetail({ id, initial }: { id: string; initial: Detail }) {
                   >
                     {r.role === 'user' ? 'Customer' : r.role === 'system' ? 'System' : 'Agent'}
                   </span>
-                  {r.text}
+                  {r.role === 'user' ? r.text : spoken(r.text)}
                   {r.via === 'sideband' && (
                     <span className='text-muted-foreground ml-1 text-[10px]'>(server)</span>
                   )}

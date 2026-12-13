@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { activeVoice } from '@/platform/voice/tuning';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -212,12 +213,13 @@ function BankCard({
   active: boolean;
   onSwitch: () => void;
 }) {
+  const spoken = activeVoice(bank.voice, bank.defaultLanguage);
   const rows: [string, string][] = [
     ['Core adapter', bank.adapter],
     ['Currency', bank.currency],
     ['Languages', bank.languages.join(', ')],
-    ['Persona', `${bank.persona.name} (${bank.voice.voice})`],
-    ['Voice model', `${bank.voice.provider} / ${bank.voice.model}`],
+    ['Persona', `${bank.persona.name} (${spoken.voice})`],
+    ['Voice model', `${spoken.provider} / ${spoken.model}`],
     ['Actions on', `${bank.actions.length} of 6`]
   ];
   return (

@@ -138,7 +138,11 @@ export function CollectionsBoard() {
             >
               <Icons.refresh className='size-4' /> Reset demo
             </Button>
-            <Button variant='outline' render={<Link href={phoneUrl} target='_blank' />}>
+            <Button
+              variant='outline'
+              nativeButton={false}
+              render={<Link href={phoneUrl} target='_blank' />}
+            >
               <Icons.phone className='size-4' /> Open phone
             </Button>
           </div>

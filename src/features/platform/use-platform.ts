@@ -16,7 +16,13 @@ export interface BankSummary {
   theme: { primary: string; accent: string };
   persona: { name: string };
   adapter: string;
-  voice: { provider: string; model: string; voice: string; costPerMinuteUsd: number };
+  voice: {
+    provider: string;
+    model: string;
+    voice: string;
+    costPerMinuteUsd: number;
+    tuning?: import('@/platform/voice/tuning').VoiceTuning;
+  };
   actions: string[];
   demoCustomers: {
     id: string;
@@ -48,6 +54,8 @@ export interface Snapshot {
   calls: (Omit<CallRecord, 'transcript' | 'toolCalls'> & { turns: number; tools: number })[];
   exceptions: ExceptionItem[];
   disputes: Dispute[];
+  /** Disputes from earlier server runs (Postgres), read-only. */
+  earlierDisputes?: Dispute[];
   pending: { callId: string; card: { id: string; title: string } }[];
   lastEventId: number;
 }

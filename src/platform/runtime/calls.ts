@@ -185,12 +185,23 @@ export async function ensureCall(callId: string): Promise<CallRecord | undefined
   return call;
 }
 
+/** Bracketed delivery hints the TTS acts on but nobody says: never stored or judged. */
+export function stripAudioTags(s: string) {
+  return s
+    .replace(/\[[^\]\d]{1,40}\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .trim();
+}
+
 export function addTranscript(
   callId: string,
   role: 'user' | 'agent' | 'system',
   text: string
 ): { correction?: string } {
   const call = rt().calls.get(callId);
+  // ElevenLabs audio tags ([warmly], [short pause]) are delivery hints, not words.
+  if (role === 'agent') text = stripAudioTags(text);
   if (!call || !text.trim()) return {};
   if (role === 'user' || role === 'agent') {
     const bank = getBank(call.bankId);

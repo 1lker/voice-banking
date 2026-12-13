@@ -48,6 +48,39 @@ export interface CallRecord {
   resolvedIntents: string[];
   costUsd: number;
   seeded?: boolean;
+  /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
+  providerCallId?: string;
+  /** Recording of the whole call (stereo: left = customer, right = agent). */
+  hasRecording?: boolean;
+  recordingUrl?: string;
+  recordingBytes?: number;
+  recordingStorage?: 'gcs' | 'memory';
+  /** Token usage summed from the model's response.done events (server sideband). */
+  usage?: UsageTotals;
+  /** Real cost from token usage; costUsd stays the per-minute estimate. */
+  realCostUsd?: number;
+  sideband?: 'connecting' | 'connected' | 'failed' | 'closed';
+}
+
+export interface UsageTotals {
+  responses: number;
+  audioInTokens: number;
+  audioInCachedTokens: number;
+  textInTokens: number;
+  textInCachedTokens: number;
+  audioOutTokens: number;
+  textOutTokens: number;
+}
+
+/** Server-side audit log entry for one call (platform events + model events via sideband + storage). */
+export interface AuditEvent {
+  id: number;
+  at: string;
+  callId: string;
+  bankId: string;
+  source: 'platform' | 'sideband' | 'storage';
+  type: string;
+  data: Record<string, unknown>;
 }
 
 export interface ConfirmationCard {

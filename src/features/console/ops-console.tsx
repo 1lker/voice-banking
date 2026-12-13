@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
 import { useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -130,8 +131,17 @@ export function OpsConsole() {
                     </Badge>
                   )}
                 </div>
-                <div className='text-muted-foreground mt-0.5'>
-                  {c.channel} · {c.lang} · {new Date(c.startedAt).toLocaleTimeString()}
+                <div className='text-muted-foreground mt-0.5 flex items-center justify-between'>
+                  <span>
+                    {c.channel} · {c.lang} · {new Date(c.startedAt).toLocaleTimeString()}
+                  </span>
+                  <Link
+                    href={`/dashboard/calls/${c.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className='text-primary font-medium hover:underline'
+                  >
+                    Open
+                  </Link>
                 </div>
               </button>
             ))}

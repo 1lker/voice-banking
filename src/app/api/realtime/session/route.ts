@@ -1,5 +1,6 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
+import { sidebandEnabled, startSideband } from '@/platform/voice/sideband';
 import { buildRealtimeSession } from '@/platform/voice/tuning';
 export const dynamic = 'force-dynamic';
 
@@ -48,6 +49,15 @@ export async function POST(req: Request) {
     const err = await r.text();
     return Response.json({ error: `OpenAI ${r.status}: ${err}` }, { status: 502 });
   }
+  // Server-side audit trail: attach a sideband WebSocket to the same call (log only, never blocks).
+  const sidebandCallId = r.headers.get('location')?.split('/').pop();
+  if (sidebandCallId && sidebandEnabled())
+    void startSideband({
+      callId: call.id,
+      bankId: bank.id,
+      providerCallId: sidebandCallId,
+      apiKey: key
+    }).catch((e) => console.warn('[sideband] start failed', e));
   emit({
     bankId: bank.id,
     callId: call.id,

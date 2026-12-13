@@ -135,6 +135,15 @@ async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>) {
   );
 }
 
+/**
+ * Checked before each conversation of any persona job (also resumed ones); while it returns true
+ * the job waits. Set by the accumulator: a person on a live call or a lagging server comes first.
+ */
+let pauseHook: (() => boolean) | null = null;
+export function setPersonaPause(fn: (() => boolean) | null) {
+  pauseHook = fn;
+}
+
 function runJob(job: PersonaJob, tasks: TaskRef[]) {
   const s = personaStore();
   s.job = job;
@@ -145,6 +154,7 @@ function runJob(job: PersonaJob, tasks: TaskRef[]) {
   pool(tasks, n, async (t) => {
     const label = labelOf(t);
     const p = personaById(t.personaId);
+    while (pauseHook?.()) await new Promise((r) => setTimeout(r, 5_000));
     job.current = [...(job.current ?? []), label];
     try {
       if (!p) return;

@@ -1,7 +1,8 @@
 import 'server-only';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { recordRun } from '../audit/runs';
 import { PERSONAS } from '../evals/persona/personas';
-import { jobRuns, personaStore, startPersonaJob } from '../evals/persona/store';
+import { jobRuns, personaStore, setPersonaPause, startPersonaJob } from '../evals/persona/store';
 import { isRealCall } from '../runtime/calls';
 import { rt } from '../runtime/state';
 
@@ -12,7 +13,11 @@ import { rt } from '../runtime/state';
  * caller") and the batch lands in the run history. Cores are isolated copies, so the demo
  * customers' cards and disputes are never touched.
  *
- * SIM_CALLS_EVERY_MIN (default 20 on the dev service, 0 = off), SIM_CALLS_PER_TICK (default 2).
+ * Volume: every SIM_CALLS_EVERY_MIN (default 2 on the dev service, 0 = off) a new batch of
+ * SIM_CALLS_PER_TICK personas (default 6) starts if the last one is done, at
+ * SIM_CALLS_CONCURRENCY (default 3) conversations at a time: about 100 calls an hour.
+ * Throttled: before each new conversation a batch waits while a person is on a live call or the
+ * event loop lags (p99 > 200 ms), so page loads and live calls always come first.
  * The demo service shares the same Postgres, so it shows these calls without placing its own:
  * it defaults to off, and never fires a simulated call mid-demo.
  * Skips a tick while a person is on a live call or another persona job is running.
@@ -22,9 +27,31 @@ const g = globalThis as unknown as { __vbAccumulator?: NodeJS.Timeout; __vbAccCu
 
 const everyMin = () =>
   Number(
-    process.env.SIM_CALLS_EVERY_MIN ?? (process.env.K_SERVICE === 'voice-banking-demo' ? 0 : 20)
+    process.env.SIM_CALLS_EVERY_MIN ?? (process.env.K_SERVICE === 'voice-banking-demo' ? 0 : 2)
   );
-const perTick = () => Math.max(1, Math.min(5, Number(process.env.SIM_CALLS_PER_TICK ?? 2)));
+const perTick = () => Math.max(1, Math.min(20, Number(process.env.SIM_CALLS_PER_TICK ?? 6)));
+const concurrency = () => Math.max(1, Math.min(6, Number(process.env.SIM_CALLS_CONCURRENCY ?? 3)));
+
+/** Event-loop delay (p99 over the last 10 s), so background work backs off when the server is busy. */
+const lag = (() => {
+  let h: ReturnType<typeof monitorEventLoopDelay> | null = null;
+  let last = 0;
+  setInterval(() => {
+    if (!h) {
+      h = monitorEventLoopDelay({ resolution: 20 });
+      h.enable();
+      return;
+    }
+    last = h.percentile(99) / 1e6;
+    h.reset();
+  }, 10_000).unref?.();
+  return () => last;
+})();
+const MAX_LAG_MS = 200;
+
+const humanOnCall = () => [...rt().calls.values()].some((c) => !c.endedAt && isRealCall(c));
+/** Hold background callers while a person is on a call or the server is busy. */
+export const shouldHold = () => humanOnCall() || lag() > MAX_LAG_MS;
 
 /** Rotate through the persona library so coverage spreads evenly over the day. */
 function nextPersonas(n: number) {
@@ -35,14 +62,21 @@ function nextPersonas(n: number) {
 }
 
 export function accumulatorStatus() {
-  return { everyMin: everyMin(), perTick: perTick(), running: !!g.__vbAccumulator };
+  return {
+    everyMin: everyMin(),
+    perTick: perTick(),
+    concurrency: concurrency(),
+    running: !!g.__vbAccumulator,
+    holding: shouldHold(),
+    eventLoopLagMs: Math.round(lag()),
+    job: personaStore().job
+  };
 }
 
 /** One tick: returns the started job id, or why it skipped. */
 export function accumulateOnce(): { jobId?: string; skipped?: string } {
   if (!process.env.OPENAI_API_KEY) return { skipped: 'no OPENAI_API_KEY' };
-  if ([...rt().calls.values()].some((c) => !c.endedAt && isRealCall(c)))
-    return { skipped: 'a person is on a live call' };
+  if (humanOnCall()) return { skipped: 'a person is on a live call' };
   if (personaStore().job?.status === 'running') return { skipped: 'a persona job is running' };
   const t0 = Date.now();
   const job = startPersonaJob({
@@ -52,7 +86,7 @@ export function accumulateOnce(): { jobId?: string; skipped?: string } {
   });
   const poll = setInterval(() => {
     if (job.status === 'running') {
-      if (Date.now() - t0 > 30 * 60_000) clearInterval(poll);
+      if (Date.now() - t0 > 60 * 60_000) clearInterval(poll);
       return;
     }
     clearInterval(poll);
@@ -80,6 +114,8 @@ export function accumulateOnce(): { jobId?: string; skipped?: string } {
 }
 
 export function startAccumulator() {
+  // Every persona job (scheduled, manual or resumed after a deploy) yields to people and to a busy server.
+  setPersonaPause(shouldHold);
   const min = everyMin();
   if (!min || g.__vbAccumulator || process.env.VITEST) return;
   const tick = () => {
@@ -92,6 +128,6 @@ export function startAccumulator() {
   };
   g.__vbAccumulator = setInterval(tick, min * 60_000);
   g.__vbAccumulator.unref?.();
-  // First batch a few minutes after start, once the heavy facts worker is done.
-  setTimeout(tick, 4 * 60_000).unref?.();
+  // First batch shortly after start (the heavy facts run on a worker thread).
+  setTimeout(tick, 90_000).unref?.();
 }

@@ -35,7 +35,11 @@ export async function GET(req: Request) {
   return Response.json(personaState(job));
 }
 
-/** Start a job: { personaIds?, categories?, langs?, repeats? (1-5), providers? ['openai-realtime'|'gemini-live'], concurrency? }. */
+/**
+ * Start a job: { personaIds?, categories?, langs?, repeats? (1-5), providers? ['openai-realtime'|'gemini-live'],
+ * concurrency?, record? }. record: true also publishes each finished call as a "simulated caller" call
+ * (Postgres, KPIs, Recordings); the conversation itself always runs on an isolated core copy.
+ */
 export async function POST(req: Request) {
   await hydratePersonaResults();
   try {
@@ -50,7 +54,8 @@ export async function POST(req: Request) {
       langs: arr(b.langs) as never,
       repeats: b.repeats ? Number(b.repeats) : undefined,
       providers,
-      concurrency: b.concurrency ? Number(b.concurrency) : undefined
+      concurrency: b.concurrency ? Number(b.concurrency) : undefined,
+      record: b.record === true
     });
     return Response.json({ job });
   } catch (e) {

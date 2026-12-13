@@ -183,3 +183,14 @@ describe('collections: demo reset', () => {
       expect((await port.listDispositions()).length).toBe(0);
     }));
 });
+
+describe('collections: evening demo window', () => {
+  it('at 21:15 Istanbul the Berlin-based TR debtor is dialable and Istanbul ones are not', () =>
+    withIsolatedRuntime(async () => {
+      const at = atLocalTime('21:15', TR.tz);
+      const b = (await collectionsBoard(TR.bankId, { at }))!;
+      const by = (id: string) => b.cases.find((c) => c.case.customerId === id)!;
+      expect(by('10835517').callable).toBe(true);
+      expect(by(TR.customerId).callable).toBe(false);
+    }));
+});

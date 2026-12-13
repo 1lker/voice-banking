@@ -1,6 +1,11 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
-import { conversationToken, ensureAgent, ensureVoice } from '@/platform/voice/elevenlabs';
+import {
+  conversationToken,
+  elevenCallPrompt,
+  ensureAgent,
+  ensureVoice
+} from '@/platform/voice/elevenlabs';
 export const dynamic = 'force-dynamic';
 
 /**
@@ -43,7 +48,7 @@ export async function POST(req: Request) {
       overrides: {
         agent: {
           prompt: {
-            prompt: `${instructions}\n\n# Start\nWhen you receive "[call connected]", greet the caller as described in Opening. Never read bracketed system notes aloud.\n\n# Expressive delivery (ElevenLabs voice)\nYou may add a few audio tags in square brackets to shape delivery, at most one per sentence, placed before the words they colour: [warmly], [reassuring], [softly], [short pause], [thoughtful], [sighs softly], [light laugh]. Use [short pause] before a key amount. Never put a tag inside an amount, digit sequence or name, and never in the disclosure.`
+            prompt: elevenCallPrompt(instructions)
           },
           firstMessage: '',
           language: call.lang

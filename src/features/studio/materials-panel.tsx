@@ -121,7 +121,7 @@ function BankPicker({ state, disabled }: { state: StudioState; disabled: boolean
                 )}
               </span>
               <span className='min-w-0'>
-                <span className='block truncate text-sm font-medium'>{s.name}</span>
+                <span className='block text-sm leading-snug font-medium break-words'>{s.name}</span>
                 <span className='text-muted-foreground line-clamp-2 text-xs leading-snug'>
                   {s.note}
                 </span>
@@ -288,11 +288,11 @@ function AskBankCard({ items }: { items: string[] }) {
       ) : (
         <ol className='mt-2 grid gap-x-8 gap-y-1.5 text-sm md:grid-cols-2'>
           {shown.map((q, n) => (
-            <li key={q} className='flex gap-2 leading-snug' title={q}>
+            <li key={q} className='flex gap-2 leading-snug'>
               <span className='text-muted-foreground w-4 shrink-0 text-right tabular-nums'>
                 {n + 1}.
               </span>
-              <span className={cn(!all && 'line-clamp-2')}>{q}</span>
+              <span className='min-w-0 break-words'>{q}</span>
             </li>
           ))}
         </ol>

@@ -1,3 +1,4 @@
+import { plural } from './text';
 import 'server-only';
 import type { CoreBankingAdapter } from '../adapters/types';
 import type { BankConfig } from '../config/schema';
@@ -171,7 +172,7 @@ function agentDecision(
     return {
       decision: 'deny',
       rule: 'policy.fees.waiveMaxPerYear',
-      why: `Customer already had ${priorWaivers} waiver(s) this year; limit is ${pol.fees.waiveMaxPerYear}`
+      why: `Customer already had ${plural(priorWaivers, 'waiver')} this year; limit is ${pol.fees.waiveMaxPerYear}`
     };
   return {
     decision: 'allow',
@@ -303,9 +304,9 @@ export async function evaluatePack(
       voice: { ...vs, ok: vg.ok, note: vg.note },
       recommendation: live ? 'live' : 'shadow',
       reason: !suiteOk
-        ? `${sc.length - passed} suite scenario(s) failing`
+        ? `${plural(sc.length - passed, 'suite scenario')} failing`
         : cs.length < SHADOW_GATE.minCalls
-          ? `Only ${cs.length} historical call(s); keep in shadow to collect evidence`
+          ? `Only ${plural(cs.length, 'historical call')}; keep in shadow to collect evidence`
           : !textLive
             ? `Shadow agreement ${Math.round(policyAgreement * 100)}% is below the ${Math.round(SHADOW_GATE.minPolicyAgreement * 100)}% gate`
             : !vg.ok

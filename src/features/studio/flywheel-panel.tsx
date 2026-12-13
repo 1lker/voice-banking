@@ -63,6 +63,12 @@ function duration(ms: number | null): string {
   return `${Math.floor(s / 60)} min ${s % 60} s`;
 }
 
+/** A run driven by a script or an assistant, not a bank's test team: its clock time is not a real go-live. */
+const REHEARSAL = /claude|prova|rehears|script|\btest\b|\bapi\b/i;
+type Timed = { human: { reviewers: string[] }; time: { sourcesToLiveMs: number | null } };
+const isRehearsal = (d: Timed) => d.human.reviewers.some((r) => REHEARSAL.test(r));
+const liveMs = (d: Timed) => (isRehearsal(d) ? null : d.time.sourcesToLiveMs);
+
 function when(iso?: string | null) {
   if (!iso) return '';
   return new Date(iso).toLocaleString('en-GB', {
@@ -160,7 +166,9 @@ function Curve({ rows }: { rows: DeploymentSummary[] }) {
               label={{
                 position: 'bottom',
                 fontSize: 11,
-                fill: 'var(--foreground)'
+                fill: 'var(--foreground)',
+                // A 0 under the baseline reads as a stray axis tick; the tooltip still shows it.
+                formatter: (v: unknown) => (v === 0 ? '' : String(v))
               }}
               isAnimationActive={false}
             />
@@ -197,17 +205,28 @@ function Ledger({ rows, currentId }: { rows: DeploymentSummary[]; currentId?: st
                   #{d.n} {d.bankName}
                   <span className='text-muted-foreground text-xs font-normal'>{d.market}</span>
                   {d.status === 'draft' && <ToneBadge t='warning'>not live yet</ToneBadge>}
+                  {isRehearsal(d) && (
+                    <ToneBadge
+                      t='brand'
+                      title='Driven by a script, not a bank test team: its clock time is not quoted'
+                    >
+                      rehearsal run
+                    </ToneBadge>
+                  )}
                 </div>
                 <div className='text-muted-foreground text-xs'>
                   {d.deployedAt ? `live ${when(d.deployedAt)}` : 'in the Studio now'}
-                  {d.human.reviewers.length > 0 && ` · reviewed by ${d.human.reviewers.join(', ')}`}
-                  {d.earlierRuns > 0 && ` · ${d.earlierRuns} earlier run(s) in the ledger`}
+                  {!isRehearsal(d) &&
+                    d.human.reviewers.length > 0 &&
+                    ` · reviewed by ${d.human.reviewers.join(', ')}`}
+                  {d.earlierRuns > 0 &&
+                    ` · ${d.earlierRuns} earlier ${d.earlierRuns === 1 ? 'run' : 'runs'} in the ledger`}
                 </div>
               </td>
               <td className={td}>{d.human.scenariosToReview}</td>
               <td className={td}>{d.human.scenariosInherited}</td>
               <td className={td}>{humanTotal(d.human)}</td>
-              <td className={td}>{duration(d.time.sourcesToLiveMs)}</td>
+              <td className={td}>{duration(liveMs(d))}</td>
               <td className={td}>{duration(d.time.machineMs)}</td>
               <td className={td}>{d.contributed}</td>
               <td className={td}>{d.packSizeAfter}</td>
@@ -494,19 +513,19 @@ export function FlywheelPanel() {
               label='Sources to live'
               value={
                 <>
-                  {duration(c.time.sourcesToLiveMs)}
-                  {base && c.time.sourcesToLiveMs !== null && (
+                  {duration(liveMs(c))}
+                  {base && liveMs(c) !== null && (
                     <span className='text-muted-foreground text-base font-normal'>
                       {' '}
-                      vs {duration(base.time.sourcesToLiveMs)}
+                      vs {duration(liveMs(base))}
                     </span>
                   )}
                 </>
               }
               sub={
-                c.time.sourcesToLiveMs === null
+                liveMs(c) === null
                   ? 'Measured when this bank is deployed'
-                  : `Machine ${duration(c.time.machineMs)}${base ? `; ${delta(c.time.sourcesToLiveMs, base.time.sourcesToLiveMs) ?? '–'} vs ${base.bankName}` : ''}`
+                  : `Machine ${duration(c.time.machineMs)}${base ? `; ${delta(liveMs(c), liveMs(base)) ?? '–'} vs ${base.bankName}` : ''}`
               }
             />
             <Stat

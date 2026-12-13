@@ -141,6 +141,12 @@ export class RealtimeSession {
     });
   }
 
+  /** session.update from a full live session object, text out (persona stress test): same instructions, tools, reasoning. */
+  configureTextSession(session: any) {
+    const { audio: _audio, model: _model, ...rest } = session ?? {};
+    this.send({ type: 'session.update', session: { ...rest, output_modalities: ['text'] } });
+  }
+
   /** Append audio and commit it as one user turn. Returns the committed item id. */
   async commitAudio(pcm: Int16Array): Promise<string | undefined> {
     const CHUNK = 24000; // 0.5 s per append keeps frames well under the size limit
@@ -189,6 +195,7 @@ export class RealtimeSession {
           chunks.push(b64ToPcm(e.delta));
           break;
         case 'response.output_audio_transcript.delta':
+        case 'response.output_text.delta':
           transcript += e.delta ?? '';
           break;
         case 'error':

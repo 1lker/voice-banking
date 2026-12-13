@@ -9,10 +9,14 @@ export function POST() {
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(ctl) {
-      const send = (e: CompileEvent) => ctl.enqueue(enc.encode(`${JSON.stringify(e)}\n`));
+      let engine = 'cached';
+      const send = (e: CompileEvent) => {
+        if (e.type === 'done') engine = e.engine;
+        ctl.enqueue(enc.encode(`${JSON.stringify(e)}\n`));
+      };
       try {
         const pack = await compileBankPack(studio().materials, send);
-        setPack(pack, process.env.OPENAI_API_KEY ? 'llm' : 'cached');
+        setPack(pack, engine);
       } catch (e) {
         send({ type: 'error', message: e instanceof Error ? e.message : String(e) });
       } finally {

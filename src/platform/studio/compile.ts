@@ -7,7 +7,41 @@ import * as cache from './cache/kapadokya';
 import { IntentPartSchema, PolicyPartSchema, type IntentPart, type PolicyPart } from './parts';
 import type { BankPack, CompileEvent, CompileStep, IntentSpec, Materials } from './types';
 
-const MODEL = process.env.OPENAI_STUDIO_MODEL ?? 'gpt-5-mini';
+/** Preferred compile models, best first; the first one the API key can see is used. */
+const PREFERRED = [
+  /^gpt-5\.5-mini$/,
+  /^gpt-5\.4-mini$/,
+  /^gpt-5\.\d+-mini$/,
+  /^gpt-5\.5$/,
+  /^gpt-5\.4$/,
+  /^gpt-5\.\d+$/,
+  /^gpt-5-mini$/,
+  /^gpt-4\.1-mini$/
+];
+let chosenModel: Promise<string> | null = null;
+
+/** Resolves the compile model once per process (OPENAI_STUDIO_MODEL wins). */
+function resolveModel(): Promise<string> {
+  if (process.env.OPENAI_STUDIO_MODEL) return Promise.resolve(process.env.OPENAI_STUDIO_MODEL);
+  chosenModel ??= fetch('https://api.openai.com/v1/models', {
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` }
+  })
+    .then((r) => (r.ok ? r.json() : { data: [] }))
+    .then((j: { data?: { id: string }[] }) => {
+      const ids = (j.data ?? [])
+        .map((m) => m.id)
+        .sort()
+        .reverse();
+      for (const re of PREFERRED) {
+        const hit = ids.find((id) => re.test(id));
+        if (hit) return hit;
+      }
+      return 'gpt-5.4-mini';
+    })
+    .catch(() => 'gpt-5.4-mini');
+  return chosenModel;
+}
+export const studioModel = () => (llmAvailable() ? resolveModel() : Promise.resolve(null));
 const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 45000);
 
 export const llmAvailable = () => !!process.env.OPENAI_API_KEY && process.env.STUDIO_LLM !== 'off';
@@ -25,7 +59,7 @@ async function llmJson(system: string, user: string): Promise<unknown> {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: await resolveModel(),
         reasoning: { effort: 'low' },
         text: { format: { type: 'json_object' } },
         input: [
@@ -140,9 +174,54 @@ async function selfTestMapping(mapping: AdapterMapping, currency: string, m: Mat
   return { adapter: a, customers: customers.length, accounts, cards, txs };
 }
 
+/** Compiler test: the mined keywords must route the bank's own historical calls. */
+export function checkIntentRouting(part: IntentPart, m: Materials) {
+  const calls = m.transcripts.filter(
+    (t) => t.outcome.intent !== 'out_of_scope' && t.outcome.intent !== 'human_handoff'
+  );
+  const ok = calls.filter((t) => {
+    const lang = t.language === 'tr' ? 'tr-TR' : 'en-US';
+    const said = t.turns
+      .filter((x) => x.role === 'customer')
+      .slice(1)
+      .map((x) => x.text)
+      .join(' ')
+      .toLocaleLowerCase(lang);
+    let best = { key: '', score: 0 };
+    for (const i of part.intents) {
+      if (i.key === 'human_handoff') continue;
+      const score = i.keywords.filter((k) => said.includes(k.toLocaleLowerCase(lang))).length;
+      if (score > best.score) best = { key: i.key, score };
+    }
+    return best.key === t.outcome.intent;
+  }).length;
+  const acc = calls.length ? ok / calls.length : 1;
+  if (acc < 0.9)
+    throw new Error(`keywords routed only ${Math.round(acc * 100)}% of historical calls correctly`);
+}
+
+/** Compiler test: citations must quote the documents, not paraphrase or invent. */
+export function checkCitations(part: PolicyPart, m: Materials) {
+  const norm = (x: string) =>
+    x
+      .toLocaleLowerCase('tr-TR')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+  const corpus = norm(m.procedures.map((p) => p.text).join(' '));
+  const found = part.citations.filter((c) => {
+    const words = norm(c.quote).split(' ').filter(Boolean);
+    return words.length > 0 && corpus.includes(words.slice(0, 5).join(' '));
+  }).length;
+  if (part.citations.length < 5 || found / part.citations.length < 0.7)
+    throw new Error(
+      `only ${found}/${part.citations.length} citations found verbatim in the procedures`
+    );
+}
+
 type Emit = (e: CompileEvent) => void;
 
 async function part<T>(
+  engines: string[],
   emit: Emit,
   step: CompileStep,
   llm: (() => Promise<T>) | null,
@@ -154,19 +233,21 @@ async function part<T>(
   if (llm) {
     try {
       const v = await llm();
+      engines.push('llm');
       emit({
         type: 'step',
         step: {
           ...step,
           status: 'done',
           engine: 'llm',
-          detail: describe(v),
+          detail: `${await resolveModel()}: ${describe(v)}`,
           ms: Math.round(performance.now() - t0)
         }
       });
       return v;
     } catch (e) {
-      const why = e instanceof Error ? e.message : String(e);
+      const why = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ');
+      engines.push('cached');
       emit({
         type: 'step',
         step: {
@@ -180,6 +261,7 @@ async function part<T>(
       return cached;
     }
   }
+  engines.push('cached');
   // Give the cached path a visible beat so the steps are readable on screen.
   await new Promise((r) => setTimeout(r, 450));
   emit({
@@ -210,6 +292,7 @@ function examplesFor(m: Materials, key: string) {
 export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPack> {
   const t0 = performance.now();
   const useLlm = llmAvailable();
+  const engines: string[] = [];
 
   emit({
     type: 'step',
@@ -236,26 +319,41 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
   // The three extractions are independent: run them in parallel.
   const [intentPart, policyPart, mapping] = await Promise.all([
     part<IntentPart>(
+      engines,
       emit,
       { id: 'intents', title: 'Mine intents from call transcripts', status: 'running' },
-      useLlm ? async () => IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m))) : null,
+      useLlm
+        ? async () => {
+            const v = IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m)));
+            checkIntentRouting(v, m);
+            return v;
+          }
+        : null,
       cache.intentPart,
       (v) =>
         `${v.intents.length} intents mapped to platform capabilities, ${v.gaps.length} gap(s) routed to humans`
     ),
     part<PolicyPart>(
+      engines,
       emit,
       {
         id: 'policy',
         title: 'Extract policies, fees and persona from procedures',
         status: 'running'
       },
-      useLlm ? async () => PolicyPartSchema.parse(await llmJson(SYSTEM, policyPrompt(m))) : null,
+      useLlm
+        ? async () => {
+            const v = PolicyPartSchema.parse(await llmJson(SYSTEM, policyPrompt(m)));
+            checkCitations(v, m);
+            return v;
+          }
+        : null,
       cache.policyPart,
       (v) =>
         `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`
     ),
     part<AdapterMapping>(
+      engines,
       emit,
       { id: 'adapter', title: 'Map the core API to the canonical model', status: 'running' },
       useLlm
@@ -355,8 +453,12 @@ ${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keyw
     }
   });
 
-  const engines = useLlm ? 'llm' : 'cached';
+  const engine = engines.every((e) => e === 'llm')
+    ? 'llm'
+    : engines.some((e) => e === 'llm')
+      ? 'llm+cache'
+      : 'cached';
   const pack: BankPack = { config, studio, yaml };
-  emit({ type: 'done', pack, engine: engines, ms: Math.round(performance.now() - t0) });
+  emit({ type: 'done', pack, engine, ms: Math.round(performance.now() - t0) });
   return pack;
 }

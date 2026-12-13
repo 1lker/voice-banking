@@ -69,6 +69,12 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       {
+        title: 'Collections calls',
+        url: '/dashboard/collections',
+        icon: 'phoneCall',
+        items: []
+      },
+      {
         title: 'Dispute agent',
         url: '/dashboard/disputes',
         icon: 'gavel',

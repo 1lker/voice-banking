@@ -69,6 +69,7 @@ export function PhoneCallApp({
       bank={bank}
       initialLang={lang}
       incomingFirst={modeParam === 'incoming'}
+      waitForBank={modeParam === 'outbound' || modeParam === 'collections'}
       provider={pickProvider(providerParam, bank.voiceProvider)}
     />
   );
@@ -115,24 +116,39 @@ function BackLink({ label }: { label: string }) {
   );
 }
 
+interface RingingJob {
+  id: string;
+  customerId: string;
+  lang: CallLang;
+}
+
+/** Ring a waiting phone for this long before treating it as unanswered (server gives up at 60 s). */
+const RING_FOR_MS = 50_000;
+
 function CallFlow({
   bank,
   initialLang,
   incomingFirst,
+  waitForBank,
   provider
 }: {
   bank: CallBank;
   initialLang: CallLang;
   incomingFirst: boolean;
+  /** ?mode=outbound: the phone waits for a call the console places (collections mode). */
+  waitForBank: boolean;
   provider: VoiceProvider;
 }) {
   const [lang, setLang] = useState<CallLang>(initialLang);
+  const [armed, setArmed] = useState(false);
+  const [job, setJob] = useState<RingingJob | null>(null);
   const t = COPY[lang];
   const call = usePhoneCall({
     lang,
     region: ringRegion(bank.country),
-    customerId: bank.customerId,
-    outboundHint: t.outboundHint,
+    customerId: job?.customerId ?? bank.customerId,
+    outboundHint: job ? t.collectionsHint : t.outboundHint,
+    outboundId: job?.id,
     provider
   });
   const [panelState, setPanel] = useState<'controls' | 'keypad'>('controls');
@@ -167,6 +183,49 @@ function CallFlow({
     }, 3500);
     return () => clearTimeout(id);
   }, [scheduled, ringIncoming]);
+
+  // ?mode=outbound: once armed, poll for a call the console placed and ring when it arrives.
+  const idle = call.phase === 'idle';
+  useEffect(() => {
+    if (!waitForBank || !armed || !idle) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const r = await fetch(`/api/collections/ringing?bankId=${encodeURIComponent(bank.id)}`, {
+          cache: 'no-store'
+        });
+        const d = (await r.json()) as { jobs: RingingJob[] };
+        const next = d.jobs[0];
+        if (alive && next) {
+          setJob(next);
+          if (next.lang !== lang) setLang(next.lang);
+          ringIncoming();
+        }
+      } catch {}
+    };
+    void poll();
+    const id = setInterval(poll, 1500);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [waitForBank, armed, idle, bank.id, lang, ringIncoming]);
+
+  // A declined call returns to idle: forget its job so the next ring brings a fresh one.
+  useEffect(() => {
+    if (idle && job) {
+      const id = setTimeout(() => setJob(null), 0);
+      return () => clearTimeout(id);
+    }
+  }, [idle, job]);
+
+  // An unanswered outbound call stops ringing and is logged as no answer.
+  const { decline } = call;
+  useEffect(() => {
+    if (call.phase !== 'incoming' || !job) return;
+    const id = setTimeout(() => decline('no_answer'), RING_FOR_MS);
+    return () => clearTimeout(id);
+  }, [call.phase, job, decline]);
 
   // ?mode=incoming opens straight into the incoming-call flow after one tap.
   const scheduleIncoming = () => {
@@ -226,7 +285,7 @@ function CallFlow({
           <SlideToAnswer label={t.slideToAnswer} onAnswer={call.answer} />
           <button
             type='button'
-            onClick={call.decline}
+            onClick={() => call.decline()}
             className='self-center text-[15px] font-medium text-white/70 active:text-white'
           >
             {t.decline2}
@@ -275,7 +334,28 @@ function CallFlow({
           </div>
         </div>
         <div className='flex flex-col items-center gap-4 px-8'>
-          {scheduled ? (
+          {waitForBank ? (
+            armed ? (
+              <p className='h-[76px] max-w-[280px] animate-pulse content-center text-[15px] text-white/70'>
+                {t.waitingForBank}
+              </p>
+            ) : (
+              <div className='flex flex-col items-center gap-2'>
+                <button
+                  type='button'
+                  onClick={() => {
+                    unlockAudio(); // this tap unlocks audio so the ringtone can play later
+                    setArmed(true);
+                  }}
+                  aria-label={t.waitForBank}
+                  className='grid size-[76px] place-items-center rounded-full bg-white/[0.18] backdrop-blur-2xl transition-transform active:scale-95 active:bg-white/40'
+                >
+                  <Icons.notification className='size-8' stroke={1.5} />
+                </button>
+                <span className='text-[13px]'>{t.waitForBank}</span>
+              </div>
+            )
+          ) : scheduled ? (
             <p className='h-[76px] animate-pulse content-center text-[15px] text-white/70'>
               {t.incomingIn}
             </p>
@@ -350,13 +430,22 @@ function CallFlow({
         </div>
         <div className='flex items-start justify-center gap-14 px-8'>
           <div className='flex flex-col items-center gap-2'>
-            <StartCallButton onClick={call.dial} label={t.callAgain} />
+            <StartCallButton
+              onClick={() => {
+                setJob(null);
+                call.dial();
+              }}
+              label={t.callAgain}
+            />
             <span className='text-[13px]'>{t.callAgain}</span>
           </div>
           <div className='flex flex-col items-center gap-2'>
             <button
               type='button'
-              onClick={call.reset}
+              onClick={() => {
+                setJob(null);
+                call.reset();
+              }}
               aria-label={t.done}
               className='grid size-[76px] place-items-center rounded-full bg-white/[0.18] backdrop-blur-2xl active:bg-white/40'
             >

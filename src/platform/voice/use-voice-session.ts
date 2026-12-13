@@ -39,6 +39,8 @@ export interface UseVoiceSessionOptions {
   customerId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
+  /** Outbound job from the console (collections mode): the server picks customer, tools and prompt. */
+  outboundId?: string;
   /** Gemini only: other agents (e.g. the ops agent) on the same transport. */
   sessionUrl?: string;
   /** Gemini only: base for /:id/{tool,transcript,end}; default /api/calls. */
@@ -357,7 +359,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           lang: o.lang,
           mode: o.mode,
           channel: o.channel,
-          customerId: o.customerId
+          customerId: o.customerId,
+          outboundId: o.outboundId
         })
       });
       const data = await r.json();

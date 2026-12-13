@@ -170,3 +170,16 @@ describe('collections: call', () => {
       expect(d[0].code).toBe('NO_OUTCOME');
     }));
 });
+
+describe('collections: demo reset', () => {
+  it('restores seeded cases after rehearsals', () =>
+    withIsolatedRuntime(async () => {
+      const job = await placeOutbound({ ...TR, at: midday(TR.tz) });
+      await declineJob(job.id);
+      const { resetCollections } = await import('@/platform/collections/outbound');
+      await resetCollections(TR.bankId);
+      const port = getAdapter(TR.bankId).collections!;
+      expect((await port.getCase(TR.customerId))!.attempts.length).toBe(1);
+      expect((await port.listDispositions()).length).toBe(0);
+    }));
+});

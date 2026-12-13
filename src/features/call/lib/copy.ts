@@ -44,6 +44,10 @@ export const COPY = {
     addToHome: 'En gerçekçi deneyim için: Paylaş → Ana Ekrana Ekle',
     agentEnded: 'Karşı taraf aramayı sonlandırdı',
     dropped: 'Bağlantı koptu',
+    waitForBank: 'Bankanın aramasını bekle',
+    waitingForBank: 'Bankanın araması bekleniyor… Konsoldan arayın.',
+    collectionsHint:
+      'Bu, konsoldan başlatılan tahsilat aramasıdır. Talimatlarındaki "Call flow" adımlarını izle: önce açılış cümlesi, sonra karşındakinin müşteri olup olmadığını sor. Borçtan bahsetme.',
     outboundHint:
       'Bu bir giden aramadır: müşteriyi sen arıyorsun. Müşteriye adıyla hitap ederek kendini ve bankayı tanıt, kartında şüpheli bir işlem gördüğünüz için aradığını söyle ve konuşmaya uygun olup olmadığını sor. Hoş geldiniz deme.'
   },
@@ -90,6 +94,10 @@ export const COPY = {
     addToHome: 'For the most realistic experience: Share → Add to Home Screen',
     agentEnded: 'The other party ended the call',
     dropped: 'Connection lost',
+    waitForBank: 'Wait for the bank to call',
+    waitingForBank: 'Waiting for the bank to call… Place the call from the console.',
+    collectionsHint:
+      'This is the outbound collections call placed from the console. Follow the Call flow in your instructions: the opening line first, then ask whether you are speaking with the customer. Do not mention the debt.',
     outboundHint:
       'This is an outbound call: you are calling the customer. Greet them by name, introduce yourself and the bank, say you are calling about a suspicious transaction on their card, and ask if now is a good time. Do not say welcome.'
   }

@@ -17,6 +17,8 @@ export async function startCall(opts: {
   provider?: string;
   /** Bank to serve this call (request-scoped: body / tenant host). Default: the global active bank. */
   bankId?: string;
+  /** Eval or benchmark traffic (also implied inside withIsolatedRuntime). */
+  synthetic?: boolean;
 }) {
   const bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
   const adapter = getAdapter(bank.id);
@@ -26,6 +28,7 @@ export async function startCall(opts: {
   const lang = opts.lang && bank.languages.includes(opts.lang) ? opts.lang : bank.defaultLanguage;
   const call: CallRecord = {
     id: newId('call'),
+    ...(opts.synthetic || rt().synthetic ? { synthetic: true } : {}),
     bankId: bank.id,
     customerId,
     customerName: customer.fullName,
@@ -43,7 +46,7 @@ export async function startCall(opts: {
   };
   rt().calls.set(call.id, call);
   persistCall(call);
-  warmRouter(bank.id);
+  if (!call.synthetic) warmRouter(bank.id);
   emit({
     bankId: bank.id,
     callId: call.id,
@@ -184,13 +187,40 @@ export function endCall(callId: string) {
   return call;
 }
 
+/** A call with no transcript or tool activity for this long is treated as abandoned (tab closed without hanging up). */
+export const CALL_STALE_MS = 10 * 60_000;
+
+export function lastActivity(c: CallRecord) {
+  return Math.max(
+    Date.parse(c.startedAt),
+    ...c.transcript.map((x) => Date.parse(x.at)),
+    ...c.toolCalls.map((x) => Date.parse(x.at))
+  );
+}
+
+/** Real customer traffic only: no seeded history, no eval / benchmark calls. */
+export const isRealCall = (c: CallRecord) => !c.seeded && !c.synthetic;
+
+/** Close calls nobody hung up on, so nothing shows as LIVE forever. Returns how many were closed. */
+export function sweepStaleCalls(now = Date.now()) {
+  let n = 0;
+  for (const c of rt().calls.values())
+    if (!c.endedAt && !c.seeded && now - lastActivity(c) > CALL_STALE_MS) {
+      endCall(c.id);
+      n++;
+    }
+  return n;
+}
+
 export function summarize(c: CallRecord) {
   const { transcript: _t, toolCalls: _tc, ...rest } = c;
   return { ...rest, turns: c.transcript.length, tools: c.toolCalls.length };
 }
 
 export function metrics(bankId: string) {
-  const calls = [...rt().calls.values()].filter((c) => c.bankId === bankId && c.endedAt);
+  sweepStaleCalls();
+  const all = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+  const calls = all.filter((c) => c.endedAt);
   const bank = rt().banks.find((b) => b.id === bankId)!;
   const resolved = calls.filter((c) => c.outcome === 'resolved').length;
   const handoff = calls.filter((c) => c.outcome === 'handoff').length;
@@ -201,7 +231,10 @@ export function metrics(bankId: string) {
     : 0;
   return {
     calls: calls.length,
-    live: [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.endedAt).length,
+    live: all.filter((c) => !c.endedAt).length,
+    /** How many of `calls` are seeded demo history rather than real calls on this instance. */
+    seededCalls: calls.filter((c) => c.seeded).length,
+    realCalls: calls.filter((c) => !c.seeded).length,
     resolutionRate: calls.length ? resolved / calls.length : 0,
     handoffRate: calls.length ? handoff / calls.length : 0,
     avgCostUsd: avgCost,

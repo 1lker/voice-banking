@@ -67,6 +67,8 @@ export interface CallRecord {
   flags?: string[];
   costUsd: number;
   seeded?: boolean;
+  /** Eval / benchmark call: never persisted, hidden from Call recordings. */
+  synthetic?: boolean;
   /** Provider-side call id (OpenAI Realtime rtc_...), used by the server sideband. */
   providerCallId?: string;
   /** Recording of the whole call (stereo: left = customer, right = agent). */

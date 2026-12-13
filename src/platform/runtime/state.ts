@@ -28,6 +28,8 @@ interface Runtime {
   seq: number;
   /** Delay between back-office agent steps (0 in evals). */
   stepDelayMs: number;
+  /** Throw-away runtime (evals, benchmarks): nothing it does is persisted or listed as a real call. */
+  synthetic?: boolean;
 }
 
 /** A bank deployed at runtime (Deployment Studio), replayed into every fresh runtime. */
@@ -89,7 +91,7 @@ export function rt(): Runtime {
 
 /** Run fn against a fresh, throw-away runtime (fresh simulated cores). Used by evals so the live demo state is untouched. */
 export function withIsolatedRuntime<T>(fn: () => Promise<T>): Promise<T> {
-  return isolated.run({ ...init(), stepDelayMs: 0 }, fn);
+  return isolated.run({ ...init(), stepDelayMs: 0, synthetic: true }, fn);
 }
 
 export function getBank(id: string): BankConfig {
@@ -145,7 +147,7 @@ export function appendAudit(e: Omit<AuditEvent, 'id' | 'at'> & { at?: string }):
     list.push(ev);
     if (list.length > AUDIT_MAX_EVENTS_PER_CALL)
       list.splice(0, list.length - AUDIT_MAX_EVENTS_PER_CALL);
-    persistEvent(ev);
+    if (!r.synthetic && !r.calls.get(e.callId)?.synthetic) persistEvent(ev);
     return ev;
   } catch (err) {
     console.warn('[audit] append failed', err);

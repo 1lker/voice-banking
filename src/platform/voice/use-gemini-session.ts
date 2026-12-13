@@ -234,9 +234,17 @@ export function useGeminiSession(opts: UseVoiceSessionOptions) {
     setUserSpeaking(false);
     setPending(null);
     setState((s) => (s === 'idle' ? s : 'ended'));
-    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST' });
+    // keepalive: the request survives the tab closing (see the pagehide effect below).
+    if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST', keepalive: true });
     stopping.current = false;
   }, [clearPlayback, finishUserItem, finishAgentItem]);
+
+  // Closing or reloading the tab mid-call must still end the call, or it stays "live" forever.
+  useEffect(() => {
+    const onHide = () => stop();
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, [stop]);
 
   /** After end_call: hang up once the goodbye has finished playing. */
   const maybeFinishEnd = useCallback(

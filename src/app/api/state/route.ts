@@ -9,7 +9,7 @@ export async function GET(req: Request) {
     new URL(req.url).searchParams.get('bankId') ?? bankIdFromRequest(req) ?? rt().activeBankId;
   const r = rt();
   const calls = [...r.calls.values()]
-    .filter((c) => c.bankId === bankId)
+    .filter((c) => c.bankId === bankId && !c.synthetic)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   return Response.json({
     bankId,

@@ -33,6 +33,8 @@ export interface Snapshot {
     calls: number;
     live: number;
     resolutionRate: number;
+    seededCalls?: number;
+    realCalls?: number;
     handoffRate: number;
     avgCostUsd: number;
     avgHandleMinutes: number;

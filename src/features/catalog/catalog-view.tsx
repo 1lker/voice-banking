@@ -29,6 +29,9 @@ interface Data {
   bankId: string;
   stats: {
     total: number;
+    shipped?: number;
+    seed?: number;
+    compiled?: number;
     live: number;
     shadow: number;
     off: number;
@@ -95,8 +98,18 @@ export function CatalogView() {
     <div className='flex flex-col gap-4'>
       <div className='grid gap-4 md:grid-cols-5'>
         {[
-          { t: 'Intents', v: st?.total ?? '…', d: `${st?.domains ?? '…'} domains` },
-          { t: 'Live', v: st?.live ?? '…', d: 'agent resolves end to end' },
+          {
+            t: 'Intents',
+            v: st?.total ?? '…',
+            d: st
+              ? `${st.shipped ?? '…'} hand-written core · ${st.seed ?? '…'} templated seed · ${st.compiled ?? 0} compiled`
+              : ''
+          },
+          {
+            t: 'Live',
+            v: st?.live ?? '…',
+            d: 'allowed to run live: one of 6 actions, an approved answer, or a handoff'
+          },
           { t: 'Shadow', v: st?.shadow ?? '…', d: 'agent drafts, human handles' },
           {
             t: 'In-catalog recall',

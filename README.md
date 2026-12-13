@@ -1,5 +1,13 @@
 # Voice Banking Platform (prototype)
 
+<p align="center">
+  <a href="public/film/intro.mp4" title="Watch the 16-second intro film (with sound)">
+    <img src="docs/media/intro-preview.webp" alt="Intro film: we compile the bank" width="800">
+  </a>
+  <br>
+  <sub>▶ <a href="public/film/intro.mp4">Watch the 16-second intro film with sound</a> · the same film plays inside the app from the sidebar (<code>?film=1</code>)</sub>
+</p>
+
 A B2B platform sold to banks. **Phase 1** replaces call-center agents with a real-time voice agent that resolves calls end to end: lost cards, unrecognised charges and disputes, transfer status, fee questions, handoff to a human. **Long term** it is the operating layer for an AI-native bank, where most front- and back-office operations run on agents and people handle the exceptions.
 
 The same code serves every bank. A bank is a YAML pack plus a core-banking adapter. Two fictional banks ship: Boğaziçi Bank (Turkey, TRY, Turkish) and Harbor Trust Bank (US, USD, English).
@@ -84,7 +92,7 @@ Onboarding a bank:
 
 ## Per-bank subdomains
 
-One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor.secoa.ai`. Set `TENANT_BASE_DOMAIN=secoa.ai` (runtime env, no rebuild; falls back to `PUBLIC_BASE_DOMAIN`, which the deploy workflow sets to `bank.secoa.ai`, giving `harbor.bank.secoa.ai`) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
+One service, one build, every bank on its own host: `bogazici.example.com`, `harbor.example.com`. Set `TENANT_BASE_DOMAIN=example.com` (runtime env, no rebuild; falls back to `PUBLIC_BASE_DOMAIN`, e.g. `bank.example.com`, giving `harbor.bank.example.com`) and each request's `Host` (or `X-Forwarded-Host`) picks the bank pack whose `subdomain` field matches (default: the bank id). See `src/platform/runtime/tenant.ts`.
 
 - `/` on a bank subdomain redirects to `/call?bank=<id>` (customer phone experience); the dashboard still works there and is pinned to that bank (the switcher jumps to the other bank's subdomain).
 - Call sessions (`/api/realtime/session`, `/api/gemini/session`) pick the bank by `body.bankId`, then the tenant host, then the global active bank. `/api/state` defaults to the tenant bank too.
@@ -92,9 +100,9 @@ One service, one build, every bank on its own host: `bogazici.secoa.ai`, `harbor
 - "Deploy here" on the Banks page validates the pack (`GET /api/banks/:id/validate`), starts its adapter, runs the eval gate for that bank (`POST /api/evals {"bankIds":["<id>"]}`), and shows the tenant URLs.
 
 Infrastructure:
-1. Wildcard DNS: `*.secoa.ai` CNAME (or A/AAAA) to the service front door.
-2. TLS for the wildcard: Cloud Run domain mappings do not issue wildcard certificates, so either map each bank host (`bogazici.secoa.ai`, `harbor.secoa.ai`) to the service with `gcloud beta run domain-mappings create`, or put a global external HTTPS load balancer with a serverless NEG in front of the Cloud Run service and a wildcard certificate (Certificate Manager, DNS authorization) for `*.secoa.ai`.
-3. Set `TENANT_BASE_DOMAIN=secoa.ai` on the service. Adding a bank = adding its YAML pack (and a DNS record if not using the wildcard); no code change.
+1. Wildcard DNS: `*.example.com` CNAME (or A/AAAA) to the service front door.
+2. TLS for the wildcard: Cloud Run domain mappings do not issue wildcard certificates, so either map each bank host (`bogazici.example.com`, `harbor.example.com`) to the service with `gcloud beta run domain-mappings create`, or put a global external HTTPS load balancer with a serverless NEG in front of the Cloud Run service and a wildcard certificate (Certificate Manager, DNS authorization) for `*.example.com`.
+3. Set `TENANT_BASE_DOMAIN=example.com` on the service. Adding a bank = adding its YAML pack (and a DNS record if not using the wildcard); no code change.
 
 Local: `TENANT_BASE_DOMAIN=lvh.me bun dev`, then open `http://harbor.lvh.me:3000` (`*.lvh.me` resolves to 127.0.0.1).
 
@@ -174,3 +182,7 @@ src/app/dashboard/            agent, console, disputes, banks, evals, architectu
 src/features/                 UI per dashboard page
 Dockerfile                    single-container build
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). The intro film and the brand mark are part of the demo; third-party names and documents quoted under `studio-materials/` belong to their owners and are included only as sample inputs for the Deployment Studio.

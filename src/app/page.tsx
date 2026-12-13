@@ -5,7 +5,7 @@ import { bankIdFromHeaders } from '@/platform/runtime/tenant';
 export const dynamic = 'force-dynamic';
 
 export default async function Page() {
-  // On a bank subdomain (harbor.secoa.ai) the root is the customer-facing phone experience.
+  // On a bank subdomain (harbor.example.com) the root is the customer-facing phone experience.
   const tenant = bankIdFromHeaders(await headers());
   redirect(tenant ? `/call?bank=${encodeURIComponent(tenant)}` : '/dashboard/overview');
 }

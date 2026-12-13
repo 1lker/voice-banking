@@ -19,7 +19,7 @@ const DESCRIPTION =
   "One voice agent, deployed to any bank in days: compiled from the bank's own calls, procedures and APIs, gated by evals and shadow mode.";
 
 // Absolute OG/Twitter image URLs need a base. NEXT_PUBLIC_APP_URL isn't set on Cloud Run, so
-// fall back to the host the request came in on (dev URL, voice.secoa.ai, <bank>.bank.secoa.ai)
+// fall back to the host the request came in on (dev URL, voice.example.com, <bank>.bank.example.com)
 // instead of Next's localhost default, which breaks link previews.
 async function siteUrl() {
   if (process.env.NEXT_PUBLIC_APP_URL) return new URL(process.env.NEXT_PUBLIC_APP_URL);
@@ -38,20 +38,20 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const metadata: Metadata = {
   title: {
-    default: 'Freya Voice Banking',
-    template: '%s · Freya'
+    default: 'ElevenLabs Voice Banking',
+    template: '%s · ElevenLabs'
   },
   description: DESCRIPTION,
-  applicationName: 'Freya Voice Banking',
+  applicationName: 'ElevenLabs Voice Banking',
   openGraph: {
-    title: 'Freya Voice Banking',
+    title: 'ElevenLabs Voice Banking',
     description: DESCRIPTION,
-    siteName: 'Freya',
+    siteName: 'ElevenLabs',
     type: 'website'
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Freya Voice Banking',
+    title: 'ElevenLabs Voice Banking',
     description: DESCRIPTION
   }
 };

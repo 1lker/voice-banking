@@ -323,7 +323,7 @@ export const GUIDE_TR: Record<string, GuideTr> = {
       ['Arama öncesi kontroller', 'bank pack’teki tahsilat kuralları, şu an değerlendirilir'],
       ['Sonuç kayıtları', 'her çağrıdan sonra core’a geri yazılır']
     ],
-    demo: 'Freya, gelen aramalardan sonra en çok istenenin tahsilat olduğunu söyledi. Aynı platform, bu kez banka arıyor: uyum kontrolleri kodda, açıklamadan önce doğrulama, ödeme sözleri core’a geri yazılır.'
+    demo: 'Gelen aramalardan sonra en çok istenen tahsilat. Aynı platform, bu kez banka arıyor: uyum kontrolleri kodda, açıklamadan önce doğrulama, ödeme sözleri core’a geri yazılır.'
   },
   '/dashboard/disputes': {
     plain: 'Çağrıdan sonra arka ofis işi de yapılır.',
@@ -347,7 +347,7 @@ export const GUIDE_TR: Record<string, GuideTr> = {
       'Oynat, durdur, ses ve tam ekran için oynatıcıyı kullanın; Esc kapatır ve sayfada kalırsınız.'
     ],
     watch: 'Sesli başlar. Bir kitleye oynatmadan önce salonun ses seviyesini kontrol edin.',
-    data: [['Film', 'uygulamayla gelen 16 saniyelik video (public/film/freya-intro.mp4)']],
+    data: [['Film', 'uygulamayla gelen 16 saniyelik video (public/film/intro.mp4)']],
     demo: 'Kapaktan önce oynatın: bir çağrı, dört kelime ve derlediğimiz her bankanın bir sonrakini neden hızlandırdığı.'
   },
   '/dashboard/architecture': {

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { FreyaMark } from '../brand/freya';
+import { BrandMark } from '../brand/logo';
 import { Separator } from '../ui/separator';
 import { Breadcrumbs } from '../breadcrumbs';
 import SearchInput from '../search-input';
@@ -14,10 +14,10 @@ export default function Header() {
         {/* The sidebar (and its logo) is off-canvas on phones, so the mark rides in the header */}
         <Link
           href='/dashboard/overview'
-          aria-label='Freya Voice Banking home'
+          aria-label='ElevenLabs Voice Banking home'
           className='bg-foreground text-background ml-1 flex size-6 shrink-0 items-center justify-center rounded-md md:hidden'
         >
-          <FreyaMark className='ml-px h-3' />
+          <BrandMark className='ml-px h-3' />
         </Link>
         <Separator
           orientation='vertical'

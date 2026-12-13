@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Freya Voice Banking',
-    short_name: 'Freya',
+    name: 'ElevenLabs Voice Banking',
+    short_name: 'ElevenLabs',
     description: 'One voice agent, deployed to any bank in days.',
     start_url: '/dashboard/overview',
     display: 'standalone',

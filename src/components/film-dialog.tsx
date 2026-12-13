@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { useQueryState } from 'nuqs';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 
-const SRC = '/film/freya-intro.mp4';
-const POSTER = '/film/freya-intro-poster.jpg';
+const SRC = '/film/intro.mp4';
+const POSTER = '/film/intro-poster.jpg';
 
 /**
  * The intro film in a dialog, opened from anywhere with `?film=1` (sidebar "Watch the film",
@@ -32,7 +32,7 @@ export function FilmDialog() {
   return (
     <Dialog open={open} onOpenChange={(o) => void setFilm(o ? '1' : null)}>
       <DialogContent className='gap-0 overflow-hidden bg-black p-0 ring-white/10 sm:max-w-5xl [&>[data-slot=dialog-close]]:z-10 [&>[data-slot=dialog-close]]:text-white [&>[data-slot=dialog-close]]:hover:bg-white/15'>
-        <DialogTitle className='sr-only'>Freya Voice Banking: the film</DialogTitle>
+        <DialogTitle className='sr-only'>ElevenLabs Voice Banking: the film</DialogTitle>
         <DialogDescription className='sr-only'>
           A 16-second introduction to the platform. Press Escape to close.
         </DialogDescription>

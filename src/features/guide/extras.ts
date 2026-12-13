@@ -259,7 +259,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
       {
         what: 'The film',
         kind: 'build',
-        from: 'a 16-second video shipped with the app (public/film/freya-intro.mp4)'
+        from: 'a 16-second video shipped with the app (public/film/intro.mp4)'
       }
     ],
     demo: 'Play it before the cover: one call, four words, and why every bank we compile makes the next one faster.'
@@ -336,7 +336,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
         from: 'written back to the core after each call'
       }
     ],
-    demo: 'Freya told us collections is the top ask after inbound. Same platform, the bank calls first: compliance checks in code, verify before disclosing, promises written back to the core.'
+    demo: 'Collections is the top ask after inbound. Same platform, the bank calls first: compliance checks in code, verify before disclosing, promises written back to the core.'
   },
   '/dashboard/disputes': {
     plain: 'After the call, the back-office work gets done too.',

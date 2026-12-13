@@ -12,6 +12,8 @@ import type { ConfirmationCard } from '../runtime/types';
  * provider does not touch the UI.
  */
 
+const CONNECT_TIMEOUT_MS = 15_000;
+
 export type VoiceState = 'idle' | 'connecting' | 'live' | 'ended' | 'error';
 
 export interface VoiceTranscriptItem {
@@ -283,10 +285,30 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
       track.enabled = o.mode === 'hands-free';
       peer.addTrack(track, stream);
 
+      // Without this, a network that blocks WebRTC media (UDP) leaves the UI
+      // on "Connecting…" forever: the SDP exchange succeeds, ICE never does.
+      const fail = (message: string) => {
+        if (pc.current !== peer) return;
+        setError(message);
+        stop();
+        setState('error');
+      };
+      const connectTimer = setTimeout(() => {
+        if (dc.current?.readyState !== 'open')
+          fail('Voice connection timed out. This network may block WebRTC; try another network.');
+      }, CONNECT_TIMEOUT_MS);
+      peer.onconnectionstatechange = () => {
+        if (peer.connectionState === 'failed') {
+          clearTimeout(connectTimer);
+          fail('Voice connection lost. Check the network and call again.');
+        }
+      };
+
       const channel = peer.createDataChannel('oai-events');
       dc.current = channel;
       channel.onmessage = (m) => onServerEvent(JSON.parse(m.data));
       channel.onopen = () => {
+        clearTimeout(connectTimer);
         setState('live');
         if (o.autoGreet ?? o.channel === 'web') requestResponse();
       };

@@ -47,7 +47,8 @@ export function catalogStats(full: IntentCatalog): CatalogStats {
       }))
       .sort((a, b) => b.compiled - a.compiled || b.total - a.total),
     byCapability: count(all),
-    faqAnswers: all.filter((i) => i.capability === 'faq' && i.answer).length,
+    faqAnswers: all.filter((i) => i.source === 'compiled' && i.capability === 'faq' && i.answer)
+      .length,
     evalCases: all.reduce((n, i) => n + (i.evals?.length ?? 0), 0)
   };
 }

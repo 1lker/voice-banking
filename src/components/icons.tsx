@@ -5,6 +5,8 @@ import {
   IconTestPipe,
   IconMessageQuestion,
   IconUserCheck,
+  IconArrowsMaximize,
+  IconArrowsMinimize,
   IconEye,
   IconRocket,
   IconCpu,
@@ -302,5 +304,7 @@ export const Icons = {
   book: IconBook,
   testPipe: IconTestPipe,
   messageQuestion: IconMessageQuestion,
-  userCheck: IconUserCheck
+  userCheck: IconUserCheck,
+  maximize: IconArrowsMaximize,
+  minimize: IconArrowsMinimize
 };

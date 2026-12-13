@@ -17,6 +17,7 @@ import type { MaterialFile, SourceInventoryItem, StudioState } from '@/platform/
 import { formatBytes, SectionTitle, ToneBadge, tone } from './studio-ui';
 import { UploadMaterialsButton } from './upload-dialog';
 import { useLoadSample } from './use-studio';
+import { SourceViewer } from './source-viewer';
 
 type Kind = MaterialFile['kind'];
 
@@ -303,6 +304,7 @@ export function MaterialsPanel({
 }) {
   const [kind, setKind] = useState<Kind | 'all' | null>(null);
   const [open, setOpen] = useState<MaterialFile | null>(null);
+  const [full, setFull] = useState(false);
   const m = state.materials;
   const files = m.files ?? [];
   const listed = kind === 'all' ? files : files.filter((f) => f.kind === kind);
@@ -376,28 +378,55 @@ export function MaterialsPanel({
       </CardContent>
 
       <Sheet open={kind !== null} onOpenChange={(o) => !o && close()}>
-        <SheetContent side='right' className='w-full sm:max-w-2xl'>
+        <SheetContent
+          side='right'
+          className={cn(
+            'gap-3 data-[side=right]:w-full',
+            open && full
+              ? 'data-[side=right]:sm:max-w-none'
+              : open
+                ? 'data-[side=right]:sm:max-w-4xl'
+                : 'data-[side=right]:sm:max-w-xl'
+          )}
+        >
           {open ? (
             <>
-              <SheetHeader>
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  className='-ml-2 self-start'
-                  onClick={() => setOpen(null)}
-                >
-                  <Icons.chevronLeft className='size-4' /> Back
-                </Button>
-                <SheetTitle className='font-mono text-sm'>{fileName(open.path)}</SheetTitle>
-                <SheetDescription>
-                  {KIND_META[open.kind].label} · {formatBytes(open.bytes)} · {open.path}
+              <SheetHeader className='pr-20 pb-0'>
+                <div className='flex min-w-0 items-center gap-2'>
+                  <Button
+                    variant='ghost'
+                    size='icon-sm'
+                    className='-ml-1.5 shrink-0'
+                    onClick={() => setOpen(null)}
+                    aria-label='Back to files'
+                    title='Back to files'
+                  >
+                    <Icons.chevronLeft className='size-4' />
+                  </Button>
+                  {(() => {
+                    const M = KIND_META[open.kind].icon;
+                    return <M className='text-muted-foreground size-4 shrink-0' />;
+                  })()}
+                  <SheetTitle className='truncate font-mono text-sm'>
+                    {fileName(open.path)}
+                  </SheetTitle>
+                </div>
+                <SheetDescription className='pl-8 text-xs'>
+                  {KIND_META[open.kind].label} · {formatBytes(open.bytes)} ·{' '}
+                  <span className='font-mono'>{open.path}</span>
                 </SheetDescription>
               </SheetHeader>
-              <div className='min-h-0 flex-1 overflow-y-auto px-4 pb-4'>
-                <pre className='bg-muted rounded-md p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap'>
-                  {open.preview || '(empty)'}
-                </pre>
-              </div>
+              <Button
+                variant='ghost'
+                size='icon-sm'
+                className='absolute top-3 right-11 max-sm:hidden'
+                onClick={() => setFull((v) => !v)}
+                aria-label={full ? 'Exit full screen' : 'Full screen'}
+                title={full ? 'Exit full screen' : 'Full screen'}
+              >
+                {full ? <Icons.minimize /> : <Icons.maximize />}
+              </Button>
+              <SourceViewer key={open.path} file={open} />
             </>
           ) : (
             <>

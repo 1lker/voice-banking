@@ -178,8 +178,13 @@ const labelOf = (t: TaskRef) =>
 const pending = new Map<string, TaskRef>();
 /** Interrupted jobs waiting to resume (behind whatever job is running now). */
 const queue: { job: PersonaJob; pending: TaskRef[] }[] = [];
+/** A person's run (or any full-size run) goes before small background batches resumed after a deploy. */
+const priority = (j: PersonaJob) => (j.manual || j.total >= 20 ? 1 : 0);
 function startQueued() {
-  const next = queue.shift();
+  let at = 0;
+  for (let i = 1; i < queue.length; i++)
+    if (priority(queue[i].job) > priority(queue[at].job)) at = i;
+  const [next] = queue.splice(at, 1);
   if (next) runJob({ ...next.job, status: 'running' }, next.pending);
   return next?.job;
 }
@@ -296,6 +301,11 @@ function runJob(job: PersonaJob, tasks: TaskRef[]) {
     });
 }
 
+/** A person's (or a full-size) run is waiting: background ticks should not start ahead of it. */
+export function priorityQueued() {
+  return queue.some((q) => priority(q.job) > 0);
+}
+
 export function startPersonaJob(o: {
   personaIds?: string[];
   categories?: PersonaCategory[];
@@ -356,6 +366,7 @@ export function startPersonaJob(o: {
     repeats,
     record: !!o.record,
     ...(o.channel === 'voice' ? { channel: 'voice' as const } : {}),
+    ...(o.queueIfBusy ? { manual: true } : {}),
     done: 0,
     total: tasks.length,
     startedAt: new Date().toISOString(),

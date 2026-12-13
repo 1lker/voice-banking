@@ -4,7 +4,13 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { recordRun } from '../audit/runs';
 import { PERSONAS } from '../evals/persona/personas';
 import { sampleRoutine } from '../evals/persona/routine';
-import { jobRuns, personaStore, setPersonaPause, startPersonaJob } from '../evals/persona/store';
+import {
+  jobRuns,
+  personaStore,
+  priorityQueued,
+  setPersonaPause,
+  startPersonaJob
+} from '../evals/persona/store';
 import { isRealCall } from '../runtime/calls';
 import { rt } from '../runtime/state';
 
@@ -124,6 +130,7 @@ export function accumulateOnce(): { jobId?: string; skipped?: string } {
   if (humanOnCall()) return { skipped: 'a person is on a live call' };
   if (inQuietWindow()) return { skipped: 'quiet window (live demo)' };
   if (personaStore().job?.status === 'running') return { skipped: 'a persona job is running' };
+  if (priorityQueued()) return { skipped: "a person's run is queued; it resumes first" };
   const t0 = Date.now();
   const job = startPersonaJob({
     personaIds: batchPersonas(perTick()),

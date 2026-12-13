@@ -181,8 +181,7 @@ export function usePhoneCall({
       v.setOutputVolume(EARPIECE_VOLUME);
       v.setOutputMuted(false);
       // Opening line at pickup, so it isn't lost under the ringback.
-      const greet = v.greet as (instructions?: string) => void;
-      greet(directionRef.current === 'incoming' ? outboundHint : undefined);
+      v.greet(directionRef.current === 'incoming' ? outboundHint : undefined);
       haptic(30);
       setConnectedAt(Date.now());
       setPhase('connected');

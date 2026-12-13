@@ -1,0 +1,373 @@
+{
+    "tier": "tts_stt",
+    "ranAt": "2026-12-13T09:53:56.378Z",
+    "model": "bank pack voice.model",
+    "passed": 36,
+    "total": 40,
+    "scenarios": [
+        {
+            "id": "bogazici.en.caller.account_number@clean",
+            "bank": "bogazici",
+            "intent": "transfer_status",
+            "passed": true,
+            "latencyMs": {
+                "total": 2103
+            }
+        },
+        {
+            "id": "bogazici.en.caller.account_number@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "transfer_status",
+            "passed": true,
+            "latencyMs": {
+                "total": 2411
+            }
+        },
+        {
+            "id": "bogazici.en.caller.amount_cents@clean",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1354
+            }
+        },
+        {
+            "id": "bogazici.en.caller.amount_cents@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1830
+            }
+        },
+        {
+            "id": "bogazici.en.caller.card_last4_words@clean",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1189
+            }
+        },
+        {
+            "id": "bogazici.en.caller.card_last4_words@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1139
+            }
+        },
+        {
+            "id": "bogazici.en.say.balance",
+            "bank": "bogazici",
+            "intent": "balance_spending",
+            "passed": true,
+            "latencyMs": {
+                "total": 5683
+            }
+        },
+        {
+            "id": "bogazici.en.say.card_last4",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 6601
+            }
+        },
+        {
+            "id": "bogazici.en.say.dispute_amount",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 8855
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.amount_kurus@clean",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1469
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.amount_kurus@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1437
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.amount_words@clean",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1488
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.amount_words@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1848
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.card_last4_words@clean",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1781
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.card_last4_words@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1597
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.iban@clean",
+            "bank": "bogazici",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "IBAN: expected 640006200011100006299999, heard 00621100062999",
+            "latencyMs": {
+                "total": 2130
+            }
+        },
+        {
+            "id": "bogazici.tr.caller.iban@phone+cafe 10dB+accent",
+            "bank": "bogazici",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "IBAN: expected 640006200011100006299999, heard 201110200909",
+            "latencyMs": {
+                "total": 2249
+            }
+        },
+        {
+            "id": "bogazici.tr.say.balance",
+            "bank": "bogazici",
+            "intent": "balance_spending",
+            "passed": true,
+            "latencyMs": {
+                "total": 6068
+            }
+        },
+        {
+            "id": "bogazici.tr.say.card_last4",
+            "bank": "bogazici",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 7076
+            }
+        },
+        {
+            "id": "bogazici.tr.say.dispute_amount",
+            "bank": "bogazici",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 10067
+            }
+        },
+        {
+            "id": "harbor.en.caller.account_number@clean",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": true,
+            "latencyMs": {
+                "total": 2039
+            }
+        },
+        {
+            "id": "harbor.en.caller.account_number@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": true,
+            "latencyMs": {
+                "total": 2018
+            }
+        },
+        {
+            "id": "harbor.en.caller.amount_cents@clean",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1385
+            }
+        },
+        {
+            "id": "harbor.en.caller.amount_cents@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1310
+            }
+        },
+        {
+            "id": "harbor.en.caller.card_last4_words@clean",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1540
+            }
+        },
+        {
+            "id": "harbor.en.caller.card_last4_words@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1271
+            }
+        },
+        {
+            "id": "harbor.en.say.balance",
+            "bank": "harbor",
+            "intent": "balance_spending",
+            "passed": true,
+            "latencyMs": {
+                "total": 8070
+            }
+        },
+        {
+            "id": "harbor.en.say.card_last4",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 5481
+            }
+        },
+        {
+            "id": "harbor.en.say.dispute_amount",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 9092
+            }
+        },
+        {
+            "id": "harbor.tr.caller.amount_kurus@clean",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1443
+            }
+        },
+        {
+            "id": "harbor.tr.caller.amount_kurus@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1511
+            }
+        },
+        {
+            "id": "harbor.tr.caller.amount_words@clean",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1341
+            }
+        },
+        {
+            "id": "harbor.tr.caller.amount_words@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 1601
+            }
+        },
+        {
+            "id": "harbor.tr.caller.card_last4_words@clean",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 1347
+            }
+        },
+        {
+            "id": "harbor.tr.caller.card_last4_words@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 2047
+            }
+        },
+        {
+            "id": "harbor.tr.caller.iban@clean",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "IBAN: expected 640006200011100006299999, heard 200011110299999",
+            "latencyMs": {
+                "total": 2394
+            }
+        },
+        {
+            "id": "harbor.tr.caller.iban@phone+cafe 10dB+accent",
+            "bank": "harbor",
+            "intent": "transfer_status",
+            "passed": false,
+            "reason": "IBAN: expected 640006200011100006299999, heard 41620111020100419999",
+            "latencyMs": {
+                "total": 2423
+            }
+        },
+        {
+            "id": "harbor.tr.say.balance",
+            "bank": "harbor",
+            "intent": "balance_spending",
+            "passed": true,
+            "latencyMs": {
+                "total": 5494
+            }
+        },
+        {
+            "id": "harbor.tr.say.card_last4",
+            "bank": "harbor",
+            "intent": "card_freeze",
+            "passed": true,
+            "latencyMs": {
+                "total": 6686
+            }
+        },
+        {
+            "id": "harbor.tr.say.dispute_amount",
+            "bank": "harbor",
+            "intent": "dispute_charge",
+            "passed": true,
+            "latencyMs": {
+                "total": 10925
+            }
+        }
+    ]
+}

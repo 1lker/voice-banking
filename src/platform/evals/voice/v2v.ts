@@ -213,6 +213,7 @@ export async function runV2V(
             latencyMs: a.firstAudioMs,
             wallMs,
             toolMs: a.tools.length ? a.toolMs : undefined,
+            decideMs: a.decideMs,
             tools: a.tools.map((t) => ({ name: t.name, status: String(toolStatus(t.result)) }))
           });
           lastAgentAudio = a.audio;

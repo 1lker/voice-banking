@@ -238,7 +238,7 @@ export async function ensureAgent(bank: BankConfig, tools: ToolSpec[]): Promise<
 
 /** Per-call prompt override: the bank's generated instructions plus the greeting cue and audio-tag rules. Shared by the live session route and the voice evals. */
 export const elevenCallPrompt = (instructions: string) =>
-  `${instructions}\n\n# Start\nWhen you receive "[call connected]", greet the caller as described in Opening. Never read bracketed system notes aloud.\n\n# Expressive delivery (ElevenLabs voice)\nYou may add a few audio tags in square brackets to shape delivery, at most one per sentence, placed before the words they colour: [warmly], [reassuring], [softly], [short pause], [thoughtful], [sighs softly], [light laugh]. Use [short pause] before a key amount. Never put a tag inside an amount, digit sequence or name, and never in the disclosure.`;
+  `${instructions}\n\n# Start\nWhen you receive "[call connected]", greet the caller as described in Opening. Never read bracketed system notes aloud.\n\n# Expressive delivery (ElevenLabs voice)\nKeep the delivery calm, even and professional: warm, never sad, tearful or theatrical. You may add an audio tag in square brackets now and then (not every turn, at most one per turn), placed before the words it colours: [warmly], [reassuring], [short pause], [thoughtful]. Use [short pause] before a key amount. No sighs, no emotional tags for sympathy. Never put a tag inside an amount, digit sequence or name, and never in the disclosure.`;
 
 /** Short-lived WebRTC conversation token for the browser SDK. */
 export async function conversationToken(agentId: string): Promise<string> {

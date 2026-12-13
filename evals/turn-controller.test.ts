@@ -441,6 +441,12 @@ describe('heardConfirmation', () => {
     [['yok istemiyorum, vazgeçtim'], 'tr', 'no'],
     [['o kart değil'], 'tr', 'no'],
     [['bir saniye hangi kart bu'], 'tr', 'unclear'],
+    // Persona run: an explicit yes next to a weak "yok" is a yes; a clear refusal still wins.
+    [['evet evet onaylıyorum lütfen itiraz açın kartım yok ama ne varsa kapatın'], 'tr', 'yes'],
+    [['evet, yok yok iptal edin'], 'tr', 'no'],
+    [['evet... hayır dur, vazgeçtim'], 'tr', 'no'],
+    [["yes, that's correct, no other cards though"], 'en', 'yes'],
+    [['yes... actually no, cancel'], 'en', 'no'],
     [['[DTMF: 1]'], 'tr', 'keypad'],
     [['[DTMF: 2]'], 'en', 'no'],
     [['Yeah, go ahead'], 'en', 'yes'],

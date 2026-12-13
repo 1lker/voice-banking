@@ -154,8 +154,8 @@ export function CollectionsBoard() {
             options={(banks.length
               ? banks
               : [
-                  { id: 'bogazici', name: 'Boğaziçi Bank' },
-                  { id: 'harbor', name: 'Harbor Trust' }
+                  { id: 'bogazici', name: 'Yapı Kredi' },
+                  { id: 'harbor', name: 'Chase' }
                 ]
             ).map((b) => ({ id: b.id, label: b.name }))}
             onChange={setBankId}

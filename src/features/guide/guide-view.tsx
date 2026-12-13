@@ -80,7 +80,7 @@ export const GROUPS: Group[] = [
         purpose:
           'The compiled output for the shipped demo banks: one config file plus a core adapter. Same code, different bank.',
         use: [
-          'Switch between Boğaziçi (TR) and Harbor (US) to show portability.',
+          'Switch between Yapı Kredi (TR) and Chase (US) to show portability.',
           '"Core data" shows the bank core’s native fields next to the canonical model.',
           '"Config file" is the whole bank; "Generated agent" is the prompt and tools built from it.'
         ]

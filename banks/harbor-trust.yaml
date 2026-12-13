@@ -1,15 +1,16 @@
-# Harbor Trust Bank — fictional US community bank (demo).
-# Same platform code as Boğaziçi; only this file and the adapter differ.
+# Chase — demo brand on the harbor id (internal id unchanged; data and policies are demo values).
+# Same platform code as Yapı Kredi (bogazici id); only this file and the adapter differ.
 id: harbor
-name: Harbor Trust Bank
+name: Chase
+logo: /banks/chase/logo.svg
 subdomain: harbor
 country: US
 currency: USD
 languages: [en, tr]
 defaultLanguage: en
 theme:
-  primary: '#0B3D5C'
-  accent: '#F2A541'
+  primary: '#117ACA'
+  accent: '#0F5BA7'
 
 core:
   adapter: us-rest-core          # src/platform/adapters/us-core
@@ -34,7 +35,7 @@ voice:
     noiseReduction: { type: auto, strength: 1 }   # auto = far_field on phone, near_field on web
     transcription:
       model: gpt-live-transcribe  # low latency, supports keywords
-      keywords: [Harbor Trust, Riley, Zelle, ACH, routing number]
+      keywords: [Chase, JPMorgan Chase, Riley, Zelle, ACH, routing number]
     preambles: true              # short "let me check" line before tool calls
     naturalness: natural         # clean | light | natural: fillers ("şey", "hmm"), breaths, backchannels
     gemini: { model: gemini-4-live, voice: Achird, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
@@ -43,14 +44,14 @@ voice:
 persona:
   name: Riley
   greeting:
-    en: "Thanks for calling Harbor Trust, this is Riley. What can I help you with?"
-    tr: "Harbor Trust'ı aradığınız için teşekkürler, ben Riley. Size nasıl yardımcı olabilirim?"
+    en: "Thanks for calling Chase, this is Riley. What can I help you with?"
+    tr: "Chase'i aradığınız için teşekkürler, ben Riley. Size nasıl yardımcı olabilirim?"
   style:
     en: Friendly, plain-spoken and efficient, like a helpful neighbour. Say dollar amounts and dates slowly and clearly.
     tr: Samimi, sade ve verimli. Tutarları ve tarihleri yavaş ve net söyle.
   disclosure:
-    en: This call may be recorded. You're speaking with Harbor Trust's AI assistant.
-    tr: Bu görüşme kaydedilebilir. Harbor Trust yapay zekâ asistanıyla görüşüyorsunuz.
+    en: This call may be recorded. You're speaking with Chase's AI assistant.
+    tr: Bu görüşme kaydedilebilir. Chase yapay zekâ asistanıyla görüşüyorsunuz.
 
 actions:
   card_freeze:      { enabled: true }
@@ -142,8 +143,8 @@ collections:
     en: Reg F §1006.14(b), at most 7 call attempts in 7 days
     tr: Reg F §1006.14(b), 7 günde en fazla 7 arama denemesi
   opening:
-    en: Hi, this is Riley, an AI assistant calling from Harbor Trust. This call is recorded.
-    tr: Merhaba, ben Harbor Trust'tan Riley, yapay zekâ asistanıyım. Görüşmemiz kaydediliyor.
+    en: Hi, this is Riley, an AI assistant calling from Chase. This call is recorded.
+    tr: Merhaba, ben Chase'ten Riley, yapay zekâ asistanıyım. Görüşmemiz kaydediliyor.
   disclosure:
     en: This is an attempt to collect a debt, and any information obtained will be used for that purpose.
     tr: Bu görüşme bir borcun tahsili amacıyla yapılmaktadır ve edinilen her bilgi bu amaçla kullanılacaktır.

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
+import { EmptyPanel } from '@/components/empty-panel';
 import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
 import { useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
@@ -108,9 +109,28 @@ export function OpsConsole() {
           </CardHeader>
           <CardContent className='flex flex-col gap-1.5'>
             {calls.length === 0 && (
-              <p className='text-muted-foreground text-sm'>
-                No calls yet. Start one from the voice agent or phone.
-              </p>
+              <EmptyPanel
+                icon='phoneCall'
+                title='No calls yet'
+                description='Calls show up here the moment they start.'
+              >
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/dashboard/agent' />}
+                >
+                  <Icons.mic className='size-3.5' /> Voice agent
+                </Button>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/call' />}
+                >
+                  <Icons.phoneCall className='size-3.5' /> Phone call
+                </Button>
+              </EmptyPanel>
             )}
             {calls.map((c) => (
               <button
@@ -160,6 +180,14 @@ export function OpsConsole() {
             </CardDescription>
           </CardHeader>
           <CardContent className='max-h-[60vh] space-y-2 overflow-y-auto'>
+            {!call && (
+              <EmptyPanel
+                icon='chat'
+                title='No call selected'
+                description='Pick a call to replay its transcript with every tool call and policy check inline.'
+                className='min-h-64'
+              />
+            )}
             {call &&
               mergeTimeline(call).map((item) =>
                 item.kind === 'say' ? (
@@ -210,7 +238,12 @@ export function OpsConsole() {
             </CardHeader>
             <CardContent className='space-y-2'>
               {snap?.exceptions.length === 0 && (
-                <p className='text-muted-foreground text-sm'>Empty. Nice.</p>
+                <EmptyPanel
+                  icon='circleCheck'
+                  tone='success'
+                  title='Queue is clear'
+                  description="Agents resolved everything. What they can't or shouldn't decide lands here."
+                />
               )}
               {snap?.exceptions.map((e) => (
                 <div key={e.id} className='rounded-md border p-2 text-xs'>

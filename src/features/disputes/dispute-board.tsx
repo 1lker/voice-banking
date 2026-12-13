@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
+import { EmptyPanel } from '@/components/empty-panel';
 import { cn } from '@/lib/utils';
 import { useBanks, useSnapshot } from '@/features/platform/use-platform';
 import { useState } from 'react';
@@ -54,9 +55,12 @@ export function DisputeBoard() {
         </CardHeader>
       </Card>
       {disputes.length === 0 && (
-        <p className='text-muted-foreground text-sm'>
-          No disputes yet. Report an unrecognised charge on a call, or file a test dispute.
-        </p>
+        <EmptyPanel
+          icon='gavel'
+          title='No disputes yet'
+          description='Report an unrecognised charge on a call, or file a test dispute above.'
+          className='bg-card'
+        />
       )}
       <div className='grid gap-4 lg:grid-cols-2'>
         {disputes.map((d) => {

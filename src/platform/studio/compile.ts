@@ -122,6 +122,7 @@ Return JSON with exactly this shape (example values are placeholders):
  "fees": [{"code": str, "name": {"tr": str, "en": str}, "explanation": {"tr": str, "en": str}, "waivable": bool}],
  "citations": [{"field": "policy.dispute.autoApproveMax", "value": "…", "source": "<file name>", "quote": "<short verbatim quote>"}]
 }
+Internal policy documents shared by the bank state limits the public documents leave out: take limits from them. Never output 0 for a limit no document states; use the internal document's value.
 Give at least one citation for every numeric policy value, persona.name and theme.primary. style must be a short instruction to the voice agent derived from the brand guide.
 
 ${[...m.procedures, ...m.kb].map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;

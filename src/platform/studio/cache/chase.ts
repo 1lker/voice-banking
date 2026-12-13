@@ -131,15 +131,16 @@ export const policyPart: PolicyPart = {
     },
     {
       field: 'policy.dispute.autoApproveMax',
-      value: '250 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Internal dispute auto-credit threshold is not published.'
+      value: '250',
+      source: 'internal-policy-limits.md',
+      quote:
+        'for customers with at least 1 year of tenure, disputes up to $250 are opened after spoken confirmation'
     },
     {
       field: 'policy.dispute.minTenureYearsForAutoApprove',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Tenure requirement for automatic dispute credit is not published.'
+      value: '1',
+      source: 'internal-policy-limits.md',
+      quote: 'Minimum tenure for auto-approval: 1 year.'
     },
     {
       field: 'policy.card.autoReplaceOnLost',
@@ -156,9 +157,9 @@ export const policyPart: PolicyPart = {
     },
     {
       field: 'policy.fees.waiveMaxPerYear',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Fee refund policy limits are not published.'
+      value: '1',
+      source: 'internal-policy-limits.md',
+      quote: 'An agent may refund a fee at most 1 (one) time per customer per calendar year.'
     },
     {
       field: 'fees[MONTHLY_SERVICE]',

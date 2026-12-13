@@ -143,29 +143,29 @@ export const policyPart: PolicyPart = {
     },
     {
       field: 'policy.dispute.autoApproveMax',
-      value: '1000 (assumption, ask the bank)',
-      source: 'ASK_BANK',
+      value: '1000',
+      source: 'ic-politika-limitler.md',
       quote:
-        'Otomatik onay / tutar eşiği (ör. X TL altı itirazların doğrudan iadesi) — bankanın iç kuralı, yayımlanmamış.'
+        "Müşteri ilişki süresi en az 1 yıl olan müşterilerde, 1.000 TL'ye kadar olan itirazlar sözlü onayın ardından doğrudan açılır"
     },
     {
       field: 'policy.dispute.minTenureYearsForAutoApprove',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Harcama itirazı iç kuralları: otomatik onay / tutar eşiği'
+      value: '1',
+      source: 'ic-politika-limitler.md',
+      quote: 'Otomatik onay için asgari müşteri ilişki süresi: 1 yıl.'
     },
     {
       field: 'policy.fees.waiveMaxPerYear',
-      value: '1 (assumption, ask the bank)',
-      source: 'ASK_BANK',
+      value: '1',
+      source: 'ic-politika-limitler.md',
       quote:
-        'Kart aidatı iadesi / aidattan muafiyet koşulları (ör. harcama tutarına bağlı aidat iadesi) bu sayfada yok.'
+        'Temsilci, müşteri başına takvim yılı içinde en fazla 1 (bir) kez ücret iadesi yapabilir.'
     },
     {
       field: 'policy.fees.waiveAmountMax',
-      value: '1500 (assumption, ask the bank)',
-      source: 'ASK_BANK',
-      quote: 'Ücretler: kart aidatı iadesi/muafiyet koşulları'
+      value: '1500',
+      source: 'ic-politika-limitler.md',
+      quote: "Tek seferde iade edilebilecek azami tutar 1.500 TL'dir; üzeri yönetici onayına gider."
     },
     {
       field: 'policy.escalation.flagsRequiringHuman',

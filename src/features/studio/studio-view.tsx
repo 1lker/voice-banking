@@ -21,6 +21,7 @@ import type { StudioState } from '@/platform/studio/types';
 import { CompilePanel } from './compile-panel';
 import { CatalogEvalCard } from './catalog-panel';
 import { EvalPanel } from './eval-panel';
+import { FlywheelPanel } from './flywheel-panel';
 import { MaterialsPanel } from './materials-panel';
 import { ReceiptPanel } from './receipt-panel';
 import { ScenariosPanel } from './scenarios-panel';
@@ -162,7 +163,8 @@ const HASH_TO_SECTION: Record<string, string> = {
   scenarios: 'studio-scenarios',
   evals: 'studio-evaluate',
   shadow: 'studio-evaluate',
-  live: 'studio-deploy'
+  live: 'studio-deploy',
+  flywheel: 'studio-flywheel'
 };
 
 function useHashScroll(ready: boolean) {
@@ -320,6 +322,13 @@ export function StudioView() {
                 text='Deploy once the evaluation report is in, then the bank test team signs off each intent for live.'
               />
             )}
+          </section>
+
+          <section
+            id='studio-flywheel'
+            className='scroll-mt-20 rounded-xl transition-shadow duration-500 data-flash:ring-2 data-flash:ring-brand/50'
+          >
+            <FlywheelPanel />
           </section>
         </>
       )}

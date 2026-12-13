@@ -173,7 +173,22 @@ function OriginBadge({ origin }: { origin: Scenario['origin'] }) {
   );
 }
 
-function ReviewPill({ review }: { review: Scenario['review'] }) {
+function ReviewPill({
+  review,
+  inherited
+}: {
+  review: Scenario['review'];
+  inherited?: Scenario['inherited'];
+}) {
+  if (inherited && review.status === 'approved')
+    return (
+      <ToneBadge
+        t='success'
+        title={`Approved by ${inherited.reviewer ?? 'the test team'} at ${inherited.bankName}${inherited.at ? ` on ${new Date(inherited.at).toLocaleString('en-GB')}` : ''}. Values are re-derived from this bank's policy; you can still edit or reject it.`}
+      >
+        <Icons.checks /> Inherited · {inherited.bankName}
+      </ToneBadge>
+    );
   switch (review.status) {
     case 'approved':
       return <ToneBadge t='success'>Approved</ToneBadge>;
@@ -492,7 +507,7 @@ function ScenarioRow({ s, c }: { s: Scenario; c: ShadowCase | undefined }) {
         <ResultCell result={result} c={c} />
 
         <div className='flex items-center justify-end gap-1.5'>
-          <ReviewPill review={s.review} />
+          <ReviewPill review={s.review} inherited={s.inherited} />
           {s.review.status === 'pending' ? (
             <>
               <Button

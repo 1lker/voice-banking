@@ -12,6 +12,23 @@ export function spellDigits(s: string) {
   return s.replace(/\s|\//g, '').split('').join(' ');
 }
 
+const DIGITS: Record<Lang, string[]> = {
+  tr: ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'],
+  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
+};
+
+/**
+ * Digits as words for a line the voice model must say verbatim: "9031" -> "dokuz, sıfır, üç, bir".
+ * A speech model handed "9 0 3 1" still renders the digits itself and can swap them; words it just reads.
+ */
+export function sayDigits(s: string, lang: Lang) {
+  return s
+    .replace(/\D/g, '')
+    .split('')
+    .map((d) => DIGITS[lang][Number(d)])
+    .join(', ');
+}
+
 export function t(lang: Lang, tr: string, en: string) {
   return lang === 'tr' ? tr : en;
 }

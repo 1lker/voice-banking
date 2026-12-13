@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Card } from '../domain/types';
-import { t } from './format';
+import { sayDigits, t } from './format';
 import type { ActionDef } from './types';
 
 const P = z.object({
@@ -55,6 +55,19 @@ export const cardFreeze: ActionDef<z.infer<typeof P>, { card: Card; candidates: 
     }[p.reason];
     const replace =
       (p.reason === 'lost' || p.reason === 'stolen') && ctx.bank.policy.card.autoReplaceOnLost;
+    // A caller who lost the card rarely knows its digits: say what makes it recognisable too.
+    const only = cards.filter((c) => c.kind === card.kind).length === 1;
+    const brand =
+      card.brand === 'amex'
+        ? 'American Express'
+        : card.brand[0].toUpperCase() + card.brand.slice(1);
+    const kindTr = card.kind === 'credit' ? 'kredi kartınız' : 'banka kartınız';
+    const does = {
+      lost: t(ctx.lang, 'kayıp olarak bloke edeceğim', 'block it as lost'),
+      stolen: t(ctx.lang, 'çalıntı olarak bloke edeceğim', 'block it as stolen'),
+      temporary_freeze: t(ctx.lang, 'geçici olarak kapatacağım', 'freeze it temporarily'),
+      unfreeze: t(ctx.lang, 'yeniden kullanıma açacağım', 'unfreeze it')
+    }[p.reason];
     return {
       facts: { card, candidates: match },
       mutating: true,
@@ -79,6 +92,11 @@ export const cardFreeze: ActionDef<z.infer<typeof P>, { card: Card; candidates: 
           ctx.lang,
           `Son dört hanesi ${card.last4.split('').join(' ')} olan ${card.kind === 'credit' ? 'kredi' : 'banka'} kartınız için: ${verb}. Onaylıyor musunuz?`,
           `For your ${card.kind} card ending ${card.last4.split('').join(' ')}: ${verb}. Do you confirm?`
+        ),
+        spoken: t(
+          ctx.lang,
+          `${only ? 'Adınıza kayıtlı tek' : 'Adınıza kayıtlı'} ${brand} ${kindTr}, son dört hanesi ${sayDigits(card.last4, 'tr')}. Onaylarsanız ${does}. Onaylıyor musunuz?`,
+          `${only ? `The only ${card.kind} card on your account is` : `I have`} your ${brand} ${card.kind} card ending in ${sayDigits(card.last4, 'en')}. If you confirm, I'll ${does}. Do you confirm?`
         )
       }
     };
@@ -144,7 +162,7 @@ export const cardFreeze: ActionDef<z.infer<typeof P>, { card: Card; candidates: 
     };
   },
   outcome(ctx, p, f, r) {
-    const digits = f.card.last4.split('').join(' ');
+    const digits = sayDigits(f.card.last4, ctx.lang);
     const kind = t(
       ctx.lang,
       f.card.kind === 'credit' ? 'kredi kartınız' : 'banka kartınız',

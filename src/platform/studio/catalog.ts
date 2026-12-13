@@ -4,7 +4,7 @@ import { routingAccuracy } from '../catalog/router';
 import { allIntents, IntentCatalogSchema, type IntentCatalog } from '../catalog/schema';
 import { seedCatalog } from '../catalog/seed';
 import { compileCatalogOverlay } from './catalog-overlay';
-import type { BankPack, CatalogStats, EvalReport, Materials } from './types';
+import type { BankPack, CatalogStats, Coverage, Disposition, EvalReport, Materials } from './types';
 
 /** Compiled layer as a catalog in the platform schema. */
 export function compileCatalog(m: Materials, pack: BankPack): IntentCatalog {
@@ -74,5 +74,45 @@ export function evaluateCatalog(pack: BankPack): NonNullable<EvalReport['catalog
     top3: acc.top3,
     avgQueryMs: acc.avgQueryMs,
     compiledEvals: { passed, total, failures: failures.slice(0, 20) }
+  };
+}
+
+const AUTOMATABLE = new Set([
+  'card_freeze',
+  'dispute_charge',
+  'balance_spending',
+  'transfer_status',
+  'fee_explain',
+  'faq'
+]);
+
+/**
+ * Share of the bank's call volume the compiled capabilities can serve: each CRM
+ * call reason is routed over the bank's catalog by its own label.
+ */
+export function computeCoverage(pack: BankPack, dispositions: Disposition[]): Coverage {
+  const full = candidateCatalog(pack);
+  const reasons = dispositions.map((d) => {
+    const top =
+      routeUtterance(full, d.label.tr, 1).hits[0] ?? routeUtterance(full, d.label.en, 1).hits[0];
+    const capability = top?.intent.capability ?? null;
+    return {
+      code: d.code,
+      label: d.label,
+      monthlyVolume: d.monthlyVolume,
+      intentId: top?.intentId ?? null,
+      capability,
+      automatable: !!capability && AUTOMATABLE.has(capability)
+    };
+  });
+  const totalMonthly = reasons.reduce((n, r) => n + r.monthlyVolume, 0);
+  const automatableMonthly = reasons
+    .filter((r) => r.automatable)
+    .reduce((n, r) => n + r.monthlyVolume, 0);
+  return {
+    totalMonthly,
+    automatableMonthly,
+    pct: totalMonthly ? automatableMonthly / totalMonthly : 0,
+    reasons: reasons.sort((a, b) => b.monthlyVolume - a.monthlyVolume)
   };
 }

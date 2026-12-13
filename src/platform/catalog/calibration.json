@@ -13,15 +13,15 @@
   },
   "semantic": {
     "weights": [
-      0,
-      0,
-      0,
-      0,
-      -5
+      8.2672,
+      2.452,
+      0.1904,
+      2.6299,
+      -5.6545
     ],
-    "accept": 0.99,
-    "floor": 0,
-    "provisional": true
+    "accept": 0.8,
+    "floor": 0.603,
+    "provisional": false
   },
   "llm": {
     "minConfidence": 0.5

@@ -4,7 +4,7 @@ import { buildInstructions, buildTools } from '../agent/build';
 import { buildCollectionsInstructions } from '../collections/instructions';
 import { attachCall, claimJob, finishCollectionsCall } from '../collections/outbound';
 import { collectionsPort } from '../collections/state';
-import { persistCall } from '../audit/persist';
+import { loadCall, persistCall } from '../audit/persist';
 import { closeSideband } from '../voice/sideband';
 import { emit, getActiveBank, getAdapter, getBank, newId, rt } from './state';
 import type { RouteDecision } from '../catalog/cascade';
@@ -149,6 +149,36 @@ export function routeCallUtterance(call: CallRecord, text: string) {
   })();
   pendingRoutes.set(call, p);
   return p;
+}
+
+/**
+ * The live call record, restored from the audit DB when this instance doesn't have it.
+ * State is in memory and dev redeploys on every merge, so a call that spans a rollout
+ * would otherwise lose every tool call ("unknown call") halfway through.
+ */
+export async function ensureCall(callId: string): Promise<CallRecord | undefined> {
+  const live = rt().calls.get(callId);
+  if (live) return live;
+  const saved = await loadCall(callId);
+  if (!saved || saved.call.endedAt) return undefined;
+  if (!rt().banks.some((b) => b.id === saved.call.bankId)) return undefined;
+  const again = rt().calls.get(callId);
+  if (again) return again;
+  const call: CallRecord = {
+    ...saved.call,
+    transcript: saved.call.transcript ?? [],
+    toolCalls: saved.call.toolCalls ?? [],
+    resolvedIntents: saved.call.resolvedIntents ?? []
+  };
+  rt().calls.set(call.id, call);
+  emit({
+    bankId: call.bankId,
+    callId,
+    type: 'call.resumed',
+    layer: 'channel',
+    data: { call: summarize(call) }
+  });
+  return call;
 }
 
 export function addTranscript(callId: string, role: 'user' | 'agent' | 'system', text: string) {

@@ -60,3 +60,55 @@ describe('agent only says what the platform returned', () => {
     }
   });
 });
+
+describe('handoff and abuse policy', () => {
+  const run = async (bankId: string, reason: string) => {
+    const { humanHandoff } = await import('@/platform/actions/human-handoff');
+    const bank = banks.find((b) => b.id === bankId)!;
+    const ctx = { bank, lang: bank.country === 'TR' ? 'tr' : 'en' } as unknown as ActionContext;
+    return (await humanHandoff.execute(ctx, { reason, summary: 's' } as never, null)) as Record<
+      string,
+      unknown
+    >;
+  };
+
+  it('a handoff is a real transfer that ends the AI leg', async () => {
+    const r = await run('bogazici', 'customer_request');
+    expect(r.status).toBe('transferred');
+    expect(r.hangup).toBe(true);
+    expect(r.queue).toBe('Kart ve İtiraz Operasyon');
+  });
+
+  it('abuse follows the bank: Boğaziçi transfers, Harbor ends', async () => {
+    expect((await run('bogazici', 'abusive_caller')).status).toBe('transferred');
+    const end = await run('harbor', 'abusive_caller');
+    expect(end.status).toBe('ended');
+    expect(String(end.say)).not.toMatch(/connect|transfer/i);
+  });
+
+  it('prompt carries the bank conduct policy and the identity stance', () => {
+    const customer = {
+      id: '1',
+      fullName: 'X',
+      segment: 'retail',
+      tenureYears: 1
+    } as unknown as Parameters<typeof buildInstructions>[1];
+    const tr = buildInstructions(
+      banks.find((b) => b.id === 'bogazici')!,
+      customer,
+      'tr',
+      'phone'
+    );
+    const en = buildInstructions(
+      banks.find((b) => b.id === 'harbor')!,
+      customer,
+      'en',
+      'phone'
+    );
+    expect(tr).toContain('this bank: transfer to a human');
+    expect(en).toContain('this bank: end the call');
+    expect(en).toContain('abusive_caller');
+    expect(tr).toContain('do not list tenure');
+    expect(tr).toContain('If a tool returns an error, nothing happened');
+  });
+});

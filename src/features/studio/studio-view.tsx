@@ -34,7 +34,7 @@ import {
 } from './use-studio';
 
 const STEPS = [
-  { id: 'studio-materials', title: 'Materials', sub: 'What the bank sent' },
+  { id: 'studio-materials', title: 'Sources', sub: 'What the bank can share' },
   { id: 'studio-compile', title: 'Compile', sub: 'Bank pack + adapter' },
   { id: 'studio-evaluate', title: 'Evaluate', sub: 'Evals + shadow mode' },
   {
@@ -216,7 +216,7 @@ export function StudioView() {
               <LockedHint
                 n={2}
                 title='Compile'
-                text='Compile the materials to generate the bank pack.'
+                text='Compile the bank’s sources to generate the bank pack.'
               />
             )}
           </section>
@@ -238,7 +238,8 @@ export function StudioView() {
                 <CardContent className='flex items-center gap-3 py-8'>
                   <Icons.spinner className='size-5 animate-spin text-brand' />
                   <span className='text-sm'>
-                    Running the eval suite and replaying every historical call in shadow mode…
+                    Running the eval suite and replaying calls and bank test scenarios in shadow
+                    mode…
                   </span>
                 </CardContent>
               </Card>
@@ -270,7 +271,7 @@ export function StudioView() {
               <LockedHint
                 n={4}
                 title='Deploy & roll out'
-                text='Deploy once the evaluation report is in, then choose off / shadow / live per intent.'
+                text='Deploy once the evaluation report is in, then the bank test team signs off each intent for live.'
               />
             )}
           </section>
@@ -298,7 +299,7 @@ export function ResetDemoButton() {
           <AlertDialogTitle>Reset the Deployment Studio?</AlertDialogTitle>
           <AlertDialogDescription>
             Undeploys the Studio bank, clears the compiled pack and evaluation report, and restores
-            the Kapadokya demo materials. Use this between rehearsals.
+            the Yapı Kredi demo sources. Use this between rehearsals.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { EmptyPanel } from '@/components/empty-panel';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';
@@ -20,6 +21,7 @@ import type { CallRecord } from '@/platform/runtime/types';
 import { callCost, durationMs, fmtDuration, usd } from './format';
 
 export function CallsList() {
+  const router = useRouter();
   const { active } = useBanks();
   const [calls, setCalls] = useState<CallRecord[] | null>(null);
 
@@ -88,7 +90,11 @@ export function CallsList() {
               {calls.map((c) => {
                 const cost = callCost(c);
                 return (
-                  <TableRow key={c.id}>
+                  <TableRow
+                    key={c.id}
+                    className='cursor-pointer'
+                    onClick={() => router.push(`/dashboard/calls/${c.id}`)}
+                  >
                     <TableCell className='text-xs tabular-nums'>
                       {new Date(c.startedAt).toLocaleString()}
                     </TableCell>

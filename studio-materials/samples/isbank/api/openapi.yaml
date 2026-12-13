@@ -1,0 +1,348 @@
+openapi: 3.0.3
+info:
+  title: İş Bankası Test Ortamı Çekirdek Bankacılık API (sentetik, demo)
+  version: 1.0.0-demo
+  description: |
+    SENTETİK / DEMO: Bu tanım Türkiye İş Bankası'nın gerçek test ortamı API'si değildir. Banka test ortamı
+    erişimi verilene kadar Deployment Studio derlemesi için hazırlanmış, Kapadokya referans şemasıyla
+    birebir aynı alan adlarını kullanan bir yer tutucudur. Uç nokta adresleri, alan adları ve örnekler
+    kurgusaldır; banka kendi test ortamı tanımını ilettiğinde bu dosya değiştirilmelidir.
+
+    Kanal uygulamalarının (Çağrı Merkezi, Mobil, Sesli Asistan) müşteri, hesap, kart,
+    hareket, transfer ve itiraz verisine erişimi için kullanılır.
+
+    - Tüm tutarlar **kuruş** cinsinden tamsayıdır (`tutarKurus`, `bakiyeKurus`). Negatif tutar = borç.
+    - Tüm tarihler ISO-8601, Europe/Istanbul (+03:00).
+    - Her istekte `X-Kanal-Kodu` ve `X-Islem-Id` (UUID) başlıkları zorunludur.
+  contact:
+    name: Demo Entegrasyon Ekibi (sentetik)
+    email: entegrasyon@isbank-sandbox.example
+servers:
+  - url: https://test-gw.isbank-sandbox.example/core/v2
+    description: Test ortamı (sentetik)
+  - url: https://gw.isbank-sandbox.example/core/v2
+    description: Üretim (yalnızca whitelisted IP)
+security:
+  - oauth2: [core.read, core.write]
+tags:
+  - name: Musteri
+  - name: Hesap
+  - name: Kart
+  - name: Transfer
+  - name: Itiraz
+paths:
+  /musteriler:
+    get:
+      tags: [Musteri]
+      summary: Cep telefonu ile müşteri arama (ANI/CLI eşleştirme)
+      operationId: musteriAra
+      parameters:
+        - name: cepTelefonu
+          in: query
+          required: true
+          description: E.164 formatında, ör. +905324471893
+          schema: { type: string, pattern: '^\+90[0-9]{10}$' }
+      responses:
+        '200':
+          description: Eşleşen müşteriler (en fazla 1 beklenir)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  musteriler:
+                    type: array
+                    items: { $ref: '#/components/schemas/Musteri' }
+        '400': { $ref: '#/components/responses/Hata' }
+  /musteriler/{musteriNo}:
+    get:
+      tags: [Musteri]
+      summary: Müşteri detayı
+      operationId: musteriGetir
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Müşteri
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Musteri' }
+        '404': { $ref: '#/components/responses/Hata' }
+  /musteriler/{musteriNo}/hesaplar:
+    get:
+      tags: [Hesap]
+      summary: Müşterinin hesapları (vadesiz, vadeli, kredi kartı)
+      operationId: hesaplariListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Hesap listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hesaplar:
+                    type: array
+                    items: { $ref: '#/components/schemas/Hesap' }
+  /musteriler/{musteriNo}/kartlar:
+    get:
+      tags: [Kart]
+      summary: Müşterinin kartları
+      operationId: kartlariListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Kart listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  kartlar:
+                    type: array
+                    items: { $ref: '#/components/schemas/Kart' }
+  /kartlar/{kartId}/durum:
+    patch:
+      tags: [Kart]
+      summary: Kart durumunu değiştir (kapatma / geçici kapatma / açma)
+      description: KAYIP ve CALINTI geri alınamaz. GECICI_KAPALI -> AKTIF geçişine izin verilir.
+      operationId: kartDurumGuncelle
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [durum, musteriOnayi]
+              properties:
+                durum: { type: string, enum: [AKTIF, GECICI_KAPALI, KAYIP, CALINTI] }
+                musteriOnayi: { type: boolean, description: Müşterinin sözlü onayı alındı mı }
+                aciklama: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Güncel kart
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kart' }
+        '409': { $ref: '#/components/responses/Hata' }
+  /kartlar/{kartId}/yenile:
+    post:
+      tags: [Kart]
+      summary: Yeni kart basım talebi
+      operationId: kartYenile
+      parameters: [{ $ref: '#/components/parameters/kartId' }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                teslimatAdresiTeyit: { type: boolean }
+      responses:
+        '201':
+          description: Yenileme talebi oluşturuldu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  eskiKartId: { type: string }
+                  yeniKart: { $ref: '#/components/schemas/Kart' }
+                  tahminiTeslim: { type: string, format: date }
+  /hesaplar/{hesapNo}/hareketler:
+    get:
+      tags: [Hesap]
+      summary: Hesap hareketleri
+      operationId: hareketleriListele
+      parameters:
+        - $ref: '#/components/parameters/hesapNo'
+        - { name: baslangic, in: query, schema: { type: string, format: date } }
+        - { name: bitis, in: query, schema: { type: string, format: date } }
+        - { name: sayfa, in: query, schema: { type: integer, default: 1 } }
+      responses:
+        '200':
+          description: Hareket listesi (yeniden eskiye)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hareketler:
+                    type: array
+                    items: { $ref: '#/components/schemas/Hareket' }
+                  sonrakiSayfa: { type: integer, nullable: true }
+  /musteriler/{musteriNo}/transferler:
+    get:
+      tags: [Transfer]
+      summary: Müşterinin son 90 gündeki transferleri (FAST, EFT, Havale, SWIFT)
+      operationId: transferleriListele
+      parameters: [{ $ref: '#/components/parameters/musteriNo' }]
+      responses:
+        '200':
+          description: Transfer listesi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transferler:
+                    type: array
+                    items: { $ref: '#/components/schemas/Transfer' }
+  /itirazlar:
+    post:
+      tags: [Itiraz]
+      summary: Kart harcamasına itiraz kaydı aç
+      operationId: itirazAc
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [musteriNo, islemNo, neden, tutarKurus, musteriOnayi]
+              properties:
+                musteriNo: { type: string }
+                islemNo: { type: string }
+                neden: { type: string, enum: [TANINMAYAN, MUKERRER, URUN_GELMEDI, HATALI_TUTAR, DIGER] }
+                tutarKurus: { type: integer }
+                musteriOnayi: { type: boolean }
+                cagriId: { type: string }
+                aciklama: { type: string }
+      responses:
+        '201':
+          description: İtiraz oluşturuldu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Itiraz' }
+        '422': { $ref: '#/components/responses/Hata' }
+  /hesaplar/{hesapNo}/alacak:
+    post:
+      tags: [Hesap]
+      summary: Hesaba alacak kaydı (geçici alacak veya ücret iadesi)
+      operationId: alacakKaydet
+      parameters: [{ $ref: '#/components/parameters/hesapNo' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tutarKurus, alacakTipi]
+              properties:
+                tutarKurus: { type: integer, minimum: 1 }
+                alacakTipi: { type: string, enum: [GECICI_ALACAK, UCRET_IADESI] }
+                itirazNo: { type: string, description: GECICI_ALACAK için zorunlu }
+                ucretKodu: { type: string, description: UCRET_IADESI için zorunlu }
+                referansIslemNo: { type: string }
+      responses:
+        '201':
+          description: Alacak kaydı oluşturuldu
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Hareket' }
+        '403': { $ref: '#/components/responses/Hata' }
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://test-gw.isbank-sandbox.example/oauth/token
+          scopes:
+            core.read: Okuma
+            core.write: Kart durumu, itiraz ve alacak işlemleri
+  parameters:
+    musteriNo: { name: musteriNo, in: path, required: true, schema: { type: string, example: IS-10724418 } }
+    hesapNo: { name: hesapNo, in: path, required: true, schema: { type: string, example: '4418001' } }
+    kartId: { name: kartId, in: path, required: true, schema: { type: string, example: KRT-418-01 } }
+  responses:
+    Hata:
+      description: Hata
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              hataKodu: { type: string, example: ISB-4091 }
+              mesaj: { type: string }
+              islemId: { type: string }
+  schemas:
+    Musteri:
+      type: object
+      required: [musteriNo, ad, soyad, cepTelefonu, dilTercihi, segmentKodu, musteriOlmaTarihi, riskKodlari]
+      properties:
+        musteriNo: { type: string, example: IS-10724418 }
+        ad: { type: string }
+        soyad: { type: string }
+        cepTelefonu: { type: string, example: '+905324471893' }
+        dilTercihi: { type: string, enum: [TR, EN] }
+        segmentKodu: { type: string, enum: [BIREYSEL, OZEL, KOBI] }
+        musteriOlmaTarihi: { type: string, format: date }
+        riskKodlari:
+          type: array
+          items: { type: string, enum: [DOLANDIRICILIK_IZLEME, HASSAS_MUSTERI] }
+    Hesap:
+      type: object
+      required: [hesapNo, musteriNo, urunAdi, urunTipi, iban, bakiyeKurus, kullanilabilirKurus, paraBirimi]
+      properties:
+        hesapNo: { type: string }
+        musteriNo: { type: string }
+        urunAdi: { type: string, example: İş Bankası Vadesiz TL Hesabı }
+        urunTipi: { type: string, enum: [CARI, KATILIM, KREDI_KARTI], description: 'KATILIM = vadeli / birikim hesabı (çekirdek sistemin ortak ürün tipi kodu)' }
+        iban: { type: string, pattern: '^TR[0-9]{24}$' }
+        bakiyeKurus: { type: integer, description: Kredi kartında negatif değer borcu gösterir }
+        kullanilabilirKurus: { type: integer }
+        paraBirimi: { type: string, enum: [TRY] }
+    Kart:
+      type: object
+      required: [kartId, musteriNo, hesapNo, maskeliNo, marka, tip, durum]
+      properties:
+        kartId: { type: string }
+        musteriNo: { type: string }
+        hesapNo: { type: string }
+        maskeliNo: { type: string, example: '5400 **** **** 2287' }
+        marka: { type: string, enum: [TROY, MASTERCARD, VISA] }
+        tip: { type: string, enum: [BANKA, KREDI] }
+        durum: { type: string, enum: [AKTIF, GECICI_KAPALI, KAYIP, CALINTI, YENILENDI] }
+    Hareket:
+      type: object
+      required: [islemNo, hesapNo, tarih, aciklama, sektor, tutarKurus, durum]
+      properties:
+        islemNo: { type: string }
+        hesapNo: { type: string }
+        kartId: { type: string, nullable: true }
+        tarih: { type: string, format: date-time }
+        aciklama: { type: string, example: MIGROS MM ATASEHIR ISTANBUL }
+        sektor: { type: string, example: Market }
+        tutarKurus: { type: integer, example: -87645 }
+        durum: { type: string, enum: [KESIN, PROVIZYON, IPTAL] }
+        ucretKodu:
+          type: string
+          nullable: true
+          enum: [KART_AIDAT, ORTAK_ATM, EFT_UCRETI, FAST_UCRETI, SWIFT_UCRETI]
+    Transfer:
+      type: object
+      required: [referansNo, hesapNo, kanal, yon, karsiTaraf, karsiIban, tutarKurus, olusturma, durum]
+      properties:
+        referansNo: { type: string }
+        hesapNo: { type: string }
+        kanal: { type: string, enum: [FAST, EFT, HAVALE, SWIFT] }
+        yon: { type: string, enum: [GIDEN, GELEN] }
+        karsiTaraf: { type: string }
+        karsiIban: { type: string }
+        tutarKurus: { type: integer }
+        olusturma: { type: string, format: date-time }
+        durum: { type: string, enum: [TAMAMLANDI, ISLEMDE, INCELEMEDE, IADE, ILERI_TARIHLI] }
+        durumAciklama: { type: string, nullable: true }
+        tahminiTarih: { type: string, format: date-time, nullable: true }
+    Itiraz:
+      type: object
+      properties:
+        itirazNo: { type: string, example: ITZ-26-04117 }
+        musteriNo: { type: string }
+        islemNo: { type: string }
+        neden: { type: string }
+        tutarKurus: { type: integer }
+        durum: { type: string, enum: [ACIK, INCELEMEDE, GECICI_ALACAK, MUSTERI_LEHINE, RED, ESKALE] }
+        olusturma: { type: string, format: date-time }

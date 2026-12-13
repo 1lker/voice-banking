@@ -39,6 +39,18 @@ export interface UseVoiceSessionOptions {
   customerId?: string;
   /** Web channel greets automatically; phone waits for greet() (after ringback). */
   autoGreet?: boolean;
+  /** Outbound job from the console (collections mode): the server picks customer, tools and prompt. */
+  outboundId?: string;
+  /** Gemini only: other agents (e.g. the ops agent) on the same transport. */
+  sessionUrl?: string;
+  /** Gemini only: base for /:id/{tool,transcript,end}; default /api/calls. */
+  apiBase?: string;
+  /** Gemini only: extra fields for the session request (bankId, speaker, ...). */
+  sessionBody?: Record<string, unknown>;
+  /** Gemini only: false skips the call recording upload. */
+  record?: boolean;
+  /** Gemini only: the hint sent to make the agent speak first. */
+  greetText?: string;
 }
 
 interface FnCall {
@@ -187,7 +199,7 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
         if (fc.name === 'confirm_pending_action') setPending(null);
-        if (fc.name === 'end_call') endRequested.current = true;
+        if (fc.name === 'end_call' || result?.hangup === true) endRequested.current = true;
         send({
           type: 'conversation.item.create',
           item: {
@@ -197,7 +209,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           }
         });
       }
-      if (!endRequested.current) requestResponse();
+      // end_call already said goodbye; a hangup result (handoff) still needs its closing line.
+      if (!calls.some((c) => c.name === 'end_call')) requestResponse();
     },
     [post, send, requestResponse]
   );
@@ -347,7 +360,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
           lang: o.lang,
           mode: o.mode,
           channel: o.channel,
-          customerId: o.customerId
+          customerId: o.customerId,
+          outboundId: o.outboundId
         })
       });
       const data = await r.json();

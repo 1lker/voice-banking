@@ -38,7 +38,8 @@ export const navGroups: NavGroup[] = [
         items: []
       },
       { title: '5 · Shadow', url: '/dashboard/studio#shadow', icon: 'eye', items: [] },
-      { title: '6 · Live rollout', url: '/dashboard/studio#live', icon: 'rocket', items: [] }
+      { title: '6 · Live rollout', url: '/dashboard/studio#live', icon: 'rocket', items: [] },
+      { title: '7 · Change by talking', url: '/dashboard/talk', icon: 'chat', items: [] }
     ]
   },
   {
@@ -65,6 +66,12 @@ export const navGroups: NavGroup[] = [
         url: '/dashboard/calls',
         icon: 'headset',
         shortcut: ['r', 'r'],
+        items: []
+      },
+      {
+        title: 'Collections calls',
+        url: '/dashboard/collections',
+        icon: 'phoneCall',
         items: []
       },
       {

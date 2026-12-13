@@ -65,6 +65,8 @@ export interface CallRecord {
   routedIntent?: RoutedIntent;
   /** Flags raised during the call (e.g. injection_suspected by a guard). */
   flags?: string[];
+  /** Set when the AI handed the call to a human queue. */
+  handoff?: { queue: string; reason: string; at: string };
   costUsd: number;
   seeded?: boolean;
   /** Eval / benchmark call: never persisted, hidden from Call recordings. */
@@ -187,6 +189,8 @@ export interface PlatformEvent {
     | 'bank.registered'
     | 'call.started'
     | 'call.ended'
+    | 'call.resumed'
+    | 'call.handoff'
     | 'transcript'
     | 'layer'
     | 'tool.proposed'

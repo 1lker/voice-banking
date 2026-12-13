@@ -1,0 +1,150 @@
+name: Kapadokya Katılım Bankası Çağrı Merkezi IVR
+greeting: "Kapadokya Katılım Bankası'na hoş geldiniz. Bu görüşme hizmet kalitesi için kayıt altına alınmaktadır. Kart işlemleri için 1, hesap ve ödeme işlemleri için 2, finansman ve yatırım ürünleri için 3, dijital bankacılık ve bilgi güncelleme için 4, KOBİ ve ticari işlemler için 5, şikayet ve müşteri temsilcisi için 9'u tuşlayınız."
+menu:
+  - key: "1"
+    prompt: "Kart işlemleri"
+    children:
+      - key: "1"
+        prompt: "Kayıp, çalıntı veya geçici kapatma işlemleri"
+        children:
+          - key: "1"
+            prompt: "Kartınızı kaybettiyseniz 1'i tuşlayınız."
+            reason_codes: [KRT-KAYIP]
+          - key: "2"
+            prompt: "Kartınız çalındıysa 2'yi tuşlayınız."
+            reason_codes: [KRT-CALINTI]
+          - key: "3"
+            prompt: "Kartınızı geçici olarak kapatmak veya yeniden açmak için 3'ü tuşlayınız."
+            reason_codes: [KRT-GECICI]
+      - key: "2"
+        prompt: "Harcama itirazı"
+        children:
+          - key: "1"
+            prompt: "Tanımadığınız bir harcama için 1'i tuşlayınız."
+            reason_codes: [ITZ-TANINMAYAN]
+          - key: "2"
+            prompt: "Birden fazla yansıyan bir harcama için 2'yi tuşlayınız."
+            reason_codes: [ITZ-MUKERRER]
+          - key: "3"
+            prompt: "Ürün veya hizmeti teslim almadığınız bir harcama için 3'ü tuşlayınız."
+            reason_codes: [ITZ-TESLIMAT]
+      - key: "3"
+        prompt: "Kart limiti ve ekstre"
+        children:
+          - key: "1"
+            prompt: "Kart limit artışı talebi için 1'i tuşlayınız."
+            reason_codes: [KRT-LIMIT]
+          - key: "2"
+            prompt: "Ekstre talebi ve hesap kesim tarihi için 2'yi tuşlayınız."
+            reason_codes: [KRT-EKSTRE]
+  - key: "2"
+    prompt: "Hesap ve ödeme işlemleri"
+    children:
+      - key: "1"
+        prompt: "Bakiye ve hesap hareketleri"
+        children:
+          - key: "1"
+            prompt: "Bakiye ve son hesap hareketleriniz için 1'i tuşlayınız."
+            reason_codes: [BKY-SORGU]
+          - key: "2"
+            prompt: "Kategori bazında harcamalarınız için 2'yi tuşlayınız."
+            reason_codes: [HRC-KATEGORI]
+      - key: "2"
+        prompt: "Para transferleri"
+        children:
+          - key: "1"
+            prompt: "FAST transferleriniz için 1'i tuşlayınız."
+            reason_codes: [TRF-FAST]
+          - key: "2"
+            prompt: "EFT ve havale işlemleriniz için 2'yi tuşlayınız."
+            reason_codes: [TRF-EFT]
+          - key: "3"
+            prompt: "Yurt dışı SWIFT transferleriniz için 3'ü tuşlayınız."
+            reason_codes: [TRF-SWIFT]
+      - key: "3"
+        prompt: "Ücret ve masraflar"
+        children:
+          - key: "1"
+            prompt: "Kart yıllık aidatı için 1'i tuşlayınız."
+            reason_codes: [UCR-AIDAT]
+          - key: "2"
+            prompt: "EFT ücreti için 2'yi tuşlayınız."
+            reason_codes: [UCR-EFT]
+          - key: "3"
+            prompt: "Diğer banka ATM komisyonu için 3'ü tuşlayınız."
+            reason_codes: [UCR-ATM]
+          - key: "4"
+            prompt: "Hesap işletim ücreti için 4'ü tuşlayınız."
+            reason_codes: [UCR-ISLETIM]
+      - key: "4"
+        prompt: "Hesap açılışı ve katılım hesapları"
+        children:
+          - key: "1"
+            prompt: "Yeni hesap açılışı için 1'i tuşlayınız."
+            reason_codes: [HSP-ACILIS]
+          - key: "2"
+            prompt: "Katılım hesabı kâr payı oranları için 2'yi tuşlayınız."
+            reason_codes: [KTL-KARPAYI]
+  - key: "3"
+    prompt: "Finansman ve yatırım ürünleri"
+    children:
+      - key: "1"
+        prompt: "Finansman"
+        children:
+          - key: "1"
+            prompt: "Konut finansmanı için 1'i tuşlayınız."
+            reason_codes: [KNT-FINANSMAN]
+          - key: "2"
+            prompt: "Taşıt finansmanı için 2'yi tuşlayınız."
+            reason_codes: [TST-FINANSMAN]
+      - key: "2"
+        prompt: "Yatırım ve değerli maden"
+        children:
+          - key: "1"
+            prompt: "Altın hesabı işlemleri için 1'i tuşlayınız."
+            reason_codes: [ALT-HESAP]
+  - key: "4"
+    prompt: "Dijital bankacılık ve bilgi güncelleme"
+    children:
+      - key: "1"
+        prompt: "İnternet ve mobil şube"
+        children:
+          - key: "1"
+            prompt: "Şifre işlemleri ve bloke kaldırma için 1'i tuşlayınız."
+            reason_codes: [DJT-SIFRE]
+      - key: "2"
+        prompt: "Müşteri bilgisi güncelleme"
+        children:
+          - key: "1"
+            prompt: "Adres ve iletişim bilgisi değişikliği için 1'i tuşlayınız."
+            reason_codes: [MST-ADRES]
+  - key: "5"
+    prompt: "KOBİ ve ticari işlemler"
+    children:
+      - key: "1"
+        prompt: "Üye işyeri işlemleri"
+        children:
+          - key: "1"
+            prompt: "POS cihazı ve üye işyeri işlemleri için 1'i tuşlayınız."
+            reason_codes: [KOB-POS]
+      - key: "2"
+        prompt: "Kurumsal ödemeler"
+        children:
+          - key: "1"
+            prompt: "Vergi ve SGK prim ödemeleri için 1'i tuşlayınız."
+            reason_codes: [ODM-VERGI]
+  - key: "9"
+    prompt: "Şikayet ve müşteri temsilcisi"
+    children:
+      - key: "1"
+        prompt: "Şikayet"
+        children:
+          - key: "1"
+            prompt: "Resmi şikayet kaydı oluşturmak için 1'i tuşlayınız."
+            reason_codes: [SKY-RESMI]
+      - key: "2"
+        prompt: "Müşteri temsilcisi"
+        children:
+          - key: "1"
+            prompt: "Müşteri temsilcisine bağlanmak için 1'i tuşlayınız. Temsilcilerimiz hafta içi ve cumartesi 08:30–19:00 arasında hizmet vermektedir."
+            reason_codes: [TMS-TALEP]

@@ -3,8 +3,9 @@ import YAML from 'yaml';
 import { MappedCoreAdapter } from '../adapters/mapped-core/adapter';
 import { AdapterMappingSchema, type AdapterMapping } from '../adapters/mapped-core/mapping';
 import { BankConfigSchema, type BankConfig } from '../config/schema';
-import * as cache from './cache/kapadokya';
-import { candidateCatalog, catalogStats, compileCatalog } from './catalog';
+import * as kapadokya from './cache/kapadokya';
+import * as yapikredi from './cache/yapikredi';
+import { candidateCatalog, catalogStats, compileCatalog, computeCoverage } from './catalog';
 import { IntentPartSchema, PolicyPartSchema, type IntentPart, type PolicyPart } from './parts';
 import type {
   BankPack,
@@ -55,7 +56,7 @@ const LLM_TIMEOUT_MS = Number(process.env.STUDIO_LLM_TIMEOUT_MS ?? 45000);
 export const llmAvailable = () => !!process.env.OPENAI_API_KEY && process.env.STUDIO_LLM !== 'off';
 
 /** One JSON-mode call to the OpenAI Responses API. Throws on any failure. */
-async function llmJson(system: string, user: string): Promise<unknown> {
+export async function llmJson(system: string, user: string): Promise<unknown> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), LLM_TIMEOUT_MS);
   try {
@@ -95,6 +96,10 @@ async function llmJson(system: string, user: string): Promise<unknown> {
   }
 }
 
+/** Reviewed compile outputs for the shipped bundles (fallback when the model is off or rejected). */
+const CACHES: Record<string, typeof kapadokya> = { kapadokya, yapikredi };
+export const reviewedCache = (m: Materials) => (m.uploaded ? null : (CACHES[m.id] ?? null));
+
 const SYSTEM = `You are the Deployment Studio compiler of a voice-AI platform for banks.
 You turn a bank's raw materials into configuration for an already-built, bank-agnostic voice agent.
 Only use facts present in the materials. Every number must come from the documents. Answer with one JSON object only.`;
@@ -117,7 +122,7 @@ Return JSON with exactly this shape (example values are placeholders):
 }
 Give at least one citation for every numeric policy value, persona.name and theme.primary. style must be a short instruction to the voice agent derived from the brand guide.
 
-${m.procedures.map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;
+${[...m.procedures, ...m.kb].map((p) => `=== FILE ${p.name} ===\n${p.text}`).join('\n\n')}`;
 }
 
 function intentPrompt(m: Materials) {
@@ -130,14 +135,24 @@ function intentPrompt(m: Materials) {
           .join('\n')}`
     )
     .join('\n\n');
-  return `Mine the customer intents from these historical call transcripts (customer side only).
+  const reasons = m.dispositions.length
+    ? `\n\n=== CRM call-reason codes (code | label | monthly volume) ===\n${m.dispositions.map((d) => `${d.code} | ${d.label.tr} / ${d.label.en} | ${d.monthlyVolume}`).join('\n')}`
+    : '';
+  const ivr = m.ivr ? `\n\n=== IVR menu ===\n${m.ivr.slice(0, 6000)}` : '';
+  const kb = m.kb.length
+    ? `\n\n=== Knowledge base questions ===\n${m.kb
+        .flatMap((k) => k.text.split('\n').filter((l) => /^#{2,4}\s|^\*\*.*\?\*\*|^Q:/.test(l)))
+        .slice(0, 80)
+        .join('\n')}`
+    : '';
+  return `Mine the customer intents from the bank's sources below: historical call transcripts and/or labelled test scenarios from the bank's test team (customer side only), CRM call reasons, the IVR tree and the knowledge base. Transcripts may be withheld; then rely on the other sources.
 The platform has exactly these capabilities: card_freeze, dispute_charge, balance_spending, transfer_status, fee_explain, human_handoff.
 For each capability seen, return routing keywords: short lower-case substrings in the customers' own words (Turkish and English) that identify the intent. Avoid words that appear in identity verification (dates, card digits).
 Customer needs that no capability covers are "gaps".
 Return JSON: {"intents": [{"key": capability, "label": {"tr": str, "en": str}, "keywords": [str], "procedure": "<procedure file name if one governs it>"}], "gaps": [{"key": snake_case, "label": {"tr": str, "en": str}, "handling": "one sentence: why not automated and where it routes"}]}
 Procedure files: ${m.procedures.map((p) => p.name).join(', ')}
 
-${calls}`;
+${calls}${reasons}${ivr}${kb}`;
 }
 
 function adapterPrompt(m: Materials) {
@@ -215,7 +230,7 @@ export function checkCitations(part: PolicyPart, m: Materials) {
       .toLocaleLowerCase('tr-TR')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim();
-  const corpus = norm(m.procedures.map((p) => p.text).join(' '));
+  const corpus = norm([...m.procedures, ...m.kb].map((p) => p.text).join(' '));
   const found = part.citations.filter((c) => {
     const words = norm(c.quote).split(' ').filter(Boolean);
     return words.length > 0 && corpus.includes(words.slice(0, 5).join(' '));
@@ -318,6 +333,44 @@ async function part<T>(
   return cached;
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  transcript: 'Call transcripts',
+  scenarios: 'Bank test scenarios',
+  dispositions: 'CRM call reasons',
+  ivr: 'IVR menu tree',
+  procedure: 'Procedures / SOPs / fee tables',
+  kb: 'Knowledge base / FAQ',
+  api_spec: 'Core API spec',
+  sandbox: 'Test-environment data',
+  readme: 'Bundle notes'
+};
+
+/** What the compiler read, by source type. All of it stays inside the bank's perimeter. */
+export function sourceInventory(m: Materials) {
+  const kinds = Object.keys(SOURCE_LABEL) as (keyof typeof SOURCE_LABEL)[];
+  const items: Record<string, number> = {
+    transcript: m.transcripts.filter((t) => t.source !== 'bank_scenario').length,
+    scenarios: m.transcripts.filter((t) => t.source === 'bank_scenario').length,
+    dispositions: m.dispositions.length,
+    procedure: m.procedures.length,
+    kb: m.kb.length
+  };
+  return kinds.map((k) => {
+    const files = m.files.filter((f) => f.kind === k).length;
+    return {
+      kind: k as Materials['files'][number]['kind'],
+      label: SOURCE_LABEL[k],
+      files,
+      items: items[k] ?? files,
+      leaves: false as const,
+      note:
+        k === 'transcript' && !files
+          ? 'Withheld by the bank (KVKK); shadow mode reads live calls in place'
+          : undefined
+    };
+  });
+}
+
 /** Customer phrasings per intent, mined from the bank's own dispositions (deterministic). */
 function examplesFor(m: Materials, key: string) {
   const calls = m.transcripts.filter((t) => t.labelled && t.outcome.intent === key);
@@ -338,7 +391,9 @@ export async function compileBankPack(
   const t0 = performance.now();
   const useLlm = opts.llm ?? llmAvailable();
   const engines: string[] = [];
-  const isDemo = m.id === 'kapadokya' && !m.uploaded;
+  const cache = reviewedCache(m);
+  const calls = m.transcripts.filter((t) => t.source !== 'bank_scenario');
+  const scenarios = m.transcripts.length - calls.length;
 
   emit({
     type: 'step',
@@ -352,7 +407,7 @@ export async function compileBankPack(
       title: 'Read the bank’s materials',
       status: 'done',
       engine: 'code',
-      detail: `${m.transcripts.length} call transcripts (${m.transcripts.reduce((n, t) => n + t.turns.length, 0)} turns), ${m.procedures.length} procedure docs, OpenAPI spec, sandbox with ${Object.entries(
+      detail: `${calls.length ? `${calls.length} call transcripts (${calls.reduce((n, t) => n + t.turns.length, 0)} turns)` : 'No call transcripts (withheld by the bank)'}, ${scenarios ? `${scenarios} bank test scenarios, ` : ''}${m.dispositions.length ? `${m.dispositions.length} CRM call reasons (${m.dispositions.reduce((n, d) => n + d.monthlyVolume, 0).toLocaleString('en-US')} calls/month), ` : ''}${m.ivr ? 'IVR tree, ' : ''}${m.procedures.length} procedure docs${m.kb.length ? `, ${m.kb.length} KB docs` : ''}, OpenAPI spec, sandbox with ${Object.entries(
         m.sandbox
       )
         .filter(([, v]) => Array.isArray(v))
@@ -367,7 +422,13 @@ export async function compileBankPack(
     part<IntentPart>(
       engines,
       emit,
-      { id: 'intents', title: 'Mine intents from call transcripts', status: 'running' },
+      {
+        id: 'intents',
+        title: calls.length
+          ? 'Mine intents from call transcripts'
+          : 'Mine intents from call reasons, IVR and bank scenarios',
+        status: 'running'
+      },
       useLlm
         ? async () => {
             const v = IntentPartSchema.parse(await llmJson(SYSTEM, intentPrompt(m)));
@@ -375,7 +436,7 @@ export async function compileBankPack(
             return v;
           }
         : null,
-      isDemo ? cache.intentPart : null,
+      cache?.intentPart ?? null,
       (v) =>
         `${v.intents.length} intents mapped to platform capabilities, ${v.gaps.length} gap(s) routed to humans`
     ),
@@ -394,7 +455,7 @@ export async function compileBankPack(
             return v;
           }
         : null,
-      isDemo ? cache.policyPart : null,
+      cache?.policyPart ?? null,
       (v) =>
         `Persona ${v.persona.name}; dispute auto-approve ≤ ${v.policy.dispute.autoApproveMax} ${v.bank.currency}, window ${v.policy.dispute.maxAgeDays}d; ${v.fees.length} fees; ${v.citations.length} citations`
     ),
@@ -410,7 +471,7 @@ export async function compileBankPack(
             return mp;
           }
         : null,
-      isDemo ? cache.adapterMapping : null,
+      cache?.adapterMapping ?? null,
       (v) =>
         `${Object.keys(v.entities).length} entities, ${Object.values(v.entities).reduce((n, e) => n + Object.keys(e.fields).length, 0)} field rules, amounts in ${v.amountsInMinorUnits ? 'minor units' : 'major units'}`
     )
@@ -449,6 +510,7 @@ export async function compileBankPack(
   const config: BankConfig = BankConfigSchema.parse({
     id,
     ...policyPart.bank,
+    ...(m.logo ? { logo: m.logo } : {}),
     core: { adapter: 'mapped-rest-core' },
     voice: {
       provider: 'openai-realtime',
@@ -488,7 +550,9 @@ export async function compileBankPack(
     intents,
     gaps,
     citations: policyPart.citations,
-    adapterMapping: mapping
+    adapterMapping: mapping,
+    askBank: m.askBank,
+    sources: sourceInventory(m)
   };
 
   const yaml = `# ${config.name}: bank pack compiled by Deployment Studio from ${m.files.length} source files.
@@ -518,14 +582,16 @@ ${YAML.stringify({ ...config, studio: { intents: intents.map(({ key, label, keyw
   const draft: BankPack = { config, studio, yaml };
   studio.catalog = compileCatalog(m, draft);
   studio.catalogStats = catalogStats(candidateCatalog(draft));
+  if (m.dispositions.length) studio.coverage = computeCoverage(draft, m.dispositions);
   const cs = studio.catalogStats;
+  const cov = studio.coverage;
   emit({
     type: 'step',
     step: {
       ...cStep,
       status: 'done',
       engine: 'code',
-      detail: `${cs.total.toLocaleString('en-US')} intents in ${cs.domains.length} domains: ${cs.compiled} compiled from this bank's materials (examples from calls, ${cs.faqAnswers} answers quoted from procedures, fee and escalation rules), ${cs.seed} from the platform taxonomy. All map onto ${Object.keys(cs.byCapability).length} capabilities.`,
+      detail: `${cs.total.toLocaleString('en-US')} intents in ${cs.domains.length} domains: ${cs.compiled} compiled from this bank's materials (examples from calls, ${cs.faqAnswers} answers quoted from procedures, fee and escalation rules), ${cs.seed} from the platform taxonomy. All map onto ${Object.keys(cs.byCapability).length} capabilities.${cov ? ` CRM volume coverage: ${Math.round(cov.pct * 100)}% of ${cov.totalMonthly.toLocaleString('en-US')} monthly calls map to an automatable intent.` : ''}`,
       ms: Math.round(performance.now() - tc)
     }
   });

@@ -90,6 +90,9 @@ policy:
       tr: Kart ve İtiraz Operasyon
       en: Cards & Disputes Operations
     businessHours: "09:00-18:00 Europe/Istanbul"
+  conduct:                       # abusive callers: calm, redirect once, warn, then one outcome
+    onAbuse: transfer              # transfer | end
+    warnings: 1
   readback:
     amounts: true
     identifiers: true

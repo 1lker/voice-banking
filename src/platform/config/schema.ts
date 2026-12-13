@@ -62,6 +62,8 @@ export const BankConfigSchema = z.object({
   languages: z.array(z.enum(['tr', 'en'])).min(1),
   defaultLanguage: z.enum(['tr', 'en']),
   theme: z.object({ primary: z.string(), accent: z.string() }),
+  /** Path under /public to the bank's logo (optional). */
+  logo: z.string().optional(),
   core: z.object({ adapter: z.string() }),
   voice: z.object({
     provider: z.enum(['openai-realtime', 'gemini-live', 'elevenlabs', 'browser-offline']),
@@ -103,6 +105,13 @@ export const BankConfigSchema = z.object({
       queueName: i18n,
       businessHours: z.string()
     }),
+    /** Abusive callers: calm, redirect once, one warning, then exactly one outcome. */
+    conduct: z
+      .object({
+        onAbuse: z.enum(['transfer', 'end']).default('transfer'),
+        warnings: z.number().int().min(0).max(3).default(1)
+      })
+      .optional(),
     readback: z.object({ amounts: z.boolean(), identifiers: z.boolean() })
   }),
   fees: z.array(

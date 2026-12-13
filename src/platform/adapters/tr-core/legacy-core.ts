@@ -262,6 +262,16 @@ export function seedTrCore() {
       MASRAF_KODU: 'HESAP_ISLETIM'
     },
     {
+      // Demo: Ayşe already had one fee refunded this year (bank policy allows 1/year).
+      HAREKET_ID: 'H-8990',
+      HESAP_NO: '7781001',
+      ISLEM_TARIHI: d(104, 10, 15),
+      ACIKLAMA: 'FEE REFUND ATM_DIGER',
+      KATEGORI: 'Ücret',
+      TUTAR_KURUS: 1750,
+      DURUM: 'K'
+    },
+    {
       HAREKET_ID: 'H-9101',
       HESAP_NO: '7790551',
       KART_ID: 'K-610',

@@ -244,7 +244,12 @@ export const intentPart: IntentPart = {
         'never arrived',
         'nothing',
         "don't answer",
-        'charged twice'
+        'charged twice',
+        'recognise',
+        'recognize',
+        'neyin nesi',
+        'hiç bulunmadım',
+        'tanımadığım'
       ],
       procedure: 'harcama-itiraz.md'
     },
@@ -257,6 +262,8 @@ export const intentPart: IntentPart = {
         'ne kadar harcamış',
         'limit',
         'harcadım',
+        'ne kadar param',
+        'ne kadar harcama',
         'balance',
         'how much',
         'spent'
@@ -276,7 +283,9 @@ export const intentPart: IntentPart = {
         'gelmedi',
         'işlemde',
         'wire',
-        'sent money'
+        'sent money',
+        'sent an eft',
+        'will it arrive'
       ]
     },
     {
@@ -291,7 +300,8 @@ export const intentPart: IntentPart = {
         'kesmişsiniz',
         'iade edebilir',
         'fee',
-        'charged a'
+        'charged a',
+        'refund'
       ],
       procedure: 'ucret-ve-masraflar.md'
     },

@@ -2,19 +2,32 @@ import 'server-only';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Decision, IntentKey, MaterialFile, Materials, Transcript } from './types';
+import type {
+  Decision,
+  Disposition,
+  IntentKey,
+  MaterialFile,
+  Materials,
+  Transcript
+} from './types';
 
 const ROOT = path.join(process.cwd(), 'studio-materials');
-export const DEFAULT_MATERIALS = 'kapadokya';
+export const DEFAULT_MATERIALS = 'yapikredi';
 
 const TURN =
   /^\s*(TEMSILCI|TEMSİLCİ|AGENT|MUSTERI|MÜŞTERİ|CUSTOMER|Temsilci|Agent|Müşteri|Musteri|Customer)\s*:\s*(.*)$/;
 
 function kindOf(rel: string, text = ''): MaterialFile['kind'] {
   const name = path.basename(rel).toLowerCase();
+  const head = text.slice(0, 400);
   if (rel.startsWith('transcripts/')) return 'transcript';
   if (rel.startsWith('procedures/')) return 'procedure';
+  if (rel.startsWith('kb/')) return 'kb';
   if (name.startsWith('readme')) return 'readme';
+  if (name.endsWith('.csv') && /(^|,)scenario_id(,|$)/m.test(head)) return 'scenarios';
+  if (name.endsWith('.csv') && /(^|,)reason_code(,|$)/m.test(head)) return 'dispositions';
+  if (/\.ya?ml$/.test(name) && (rel.startsWith('ivr/') || /^menu:/m.test(text))) return 'ivr';
+  if (/(^|\/)(sss|faq)[^/]*\.md$/.test(name)) return 'kb';
   if (/\.(ya?ml|json)$/.test(name) && /["']?(openapi|swagger)["']?\s*:/.test(text.slice(0, 400)))
     return 'api_spec';
   if (name.endsWith('.json')) return 'sandbox';
@@ -69,6 +82,93 @@ export function parseTranscript(file: string, src: string): Transcript {
   };
 }
 
+/** Minimal RFC 4180 CSV parser (quoted fields, embedded commas and quotes). */
+export function parseCsv(src: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let q = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) {
+      if (c === '"' && src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i++;
+      row.push(cell);
+      cell = '';
+      if (row.some((x) => x.trim())) rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  row.push(cell);
+  if (row.some((x) => x.trim())) rows.push(row);
+  const [header, ...body] = rows;
+  if (!header) return [];
+  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? '').trim()])));
+}
+
+const num = (v?: string) => (v ? Number(v.replace(',', '.')) : undefined);
+
+/** The bank test team's scenarios become labelled synthetic calls (source: bank_scenario). */
+export function parseScenarios(file: string, src: string): Transcript[] {
+  return parseCsv(src).map((r) => ({
+    file,
+    callId: r.scenario_id,
+    date: '',
+    language: r.language === 'en' ? 'en' : 'tr',
+    customerId: r.customer_id,
+    labelled: !!r.intent && !!r.expected_decision,
+    source: 'bank_scenario' as const,
+    outcome: {
+      intent: r.intent as IntentKey | 'out_of_scope',
+      decision: r.expected_decision as Decision,
+      amount: num(r.amount_try),
+      ageDays: num(r.age_days),
+      feeCode: r.fee_code || undefined,
+      priorWaivers: num(r.prior_waivers_this_year),
+      note: r.note ?? ''
+    },
+    // The first customer turn of a call is the greeting/verification; scenarios start at the need.
+    turns: [
+      { role: 'customer' as const, text: '' },
+      { role: 'customer' as const, text: r.customer_says }
+    ]
+  }));
+}
+
+export function parseDispositions(src: string): Disposition[] {
+  return parseCsv(src)
+    .filter((r) => r.reason_code)
+    .map((r) => ({
+      code: r.reason_code,
+      label: { tr: r.label_tr ?? r.reason_code, en: r.label_en ?? r.label_tr ?? r.reason_code },
+      monthlyVolume: Number(r.monthly_volume) || 0,
+      avgHandleSec: Number(r.avg_handle_sec) || 0,
+      ivrPath: r.ivr_path ?? ''
+    }));
+}
+
+/** Items under a "Bulunamayanlar" / "Not found" / "Missing" heading: the ask-the-bank list. */
+export function askBankItems(text: string): string[] {
+  const m = text.match(
+    /^#{2,3}\s*(Bulunamayanlar|Bulunamayan[^\n]*|Not found|Missing|Open questions)[^\n]*\n([\s\S]*?)(?=^#{1,3}\s|$(?![\s\S]))/im
+  );
+  if (!m) return [];
+  return m[2]
+    .split('\n')
+    .map((l) => l.match(/^\s*(?:\d+\.|[-*])\s+(.*)$/)?.[1])
+    .filter((l): l is string => !!l)
+    .map((l) => l.replace(/\*\*/g, '').trim());
+}
+
 export function loadMaterials(id = DEFAULT_MATERIALS): Materials {
   const dir = path.join(ROOT, id);
   const files = walk(dir).map((rel) => ({
@@ -76,7 +176,16 @@ export function loadMaterials(id = DEFAULT_MATERIALS): Materials {
     text: fs.readFileSync(path.join(dir, rel), 'utf8')
   }));
   const sandboxRel = files.find((f) => kindOf(f.rel, f.text) === 'sandbox')?.rel;
-  return buildMaterials(id, files, sandboxRel ? path.join('studio-materials', id, sandboxRel) : '');
+  const m = buildMaterials(
+    path.basename(id),
+    files,
+    sandboxRel ? path.join('studio-materials', id, sandboxRel) : ''
+  );
+  const bank = path.basename(id);
+  for (const ext of ['svg', 'png'])
+    if (fs.existsSync(path.join(process.cwd(), 'public', 'banks', bank, `logo.${ext}`)))
+      return { ...m, logo: `/banks/${bank}/logo.${ext}` };
+  return m;
 }
 
 /** Materials uploaded from the Studio UI (any bank). The sandbox is written to a temp dir. */
@@ -123,8 +232,20 @@ function buildMaterials(
       bytes: Buffer.byteLength(f.text),
       preview: f.text.length > 6000 ? `${f.text.slice(0, 6000)}\n…` : f.text
     })),
-    transcripts: of('transcript').map((f) => parseTranscript(f.rel, f.text)),
+    transcripts: [
+      ...of('transcript').map((f) => ({
+        ...parseTranscript(f.rel, f.text),
+        source: 'call' as const
+      })),
+      ...of('scenarios').flatMap((f) => parseScenarios(f.rel, f.text))
+    ],
     procedures: of('procedure').map((f) => ({ name: path.basename(f.rel), text: f.text })),
+    kb: of('kb').map((f) => ({ name: path.basename(f.rel), text: f.text })),
+    dispositions: of('dispositions').flatMap((f) => parseDispositions(f.text)),
+    ivr: of('ivr')[0]?.text,
+    askBank: readme
+      ? askBankItems(readme.text)
+      : [...of('procedure'), ...of('kb')].flatMap((f) => askBankItems(f.text)).slice(0, 12),
     apiSpec: of('api_spec')[0].text,
     sandbox: JSON.parse(sandbox.text),
     sandboxPath

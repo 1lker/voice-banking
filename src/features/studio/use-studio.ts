@@ -9,6 +9,7 @@ import type {
   EvalReport,
   IntentKey,
   RolloutMode,
+  Signoff,
   StudioState
 } from '@/platform/studio/types';
 
@@ -49,8 +50,16 @@ export function useCompileRun() {
   return data;
 }
 
+/** POST to /api/<endpoint>; surfaces the route's `{ error }` message when it fails. */
 async function postJson<T>(endpoint: string, body: unknown = {}): Promise<T> {
-  return apiClient<T>(endpoint, { method: 'POST', body: JSON.stringify(body) });
+  const res = await fetch(`/api${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const json = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(json.error ?? `API error: ${res.status} ${res.statusText}`);
+  return json as T;
 }
 
 function upsertStep(steps: CompileStep[], step: CompileStep): CompileStep[] {
@@ -229,6 +238,41 @@ export function useUploadMaterials() {
       });
     },
     onError: (err) => toast.error('Upload failed', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+/** Load one of the shipped bank bundles (Yapı Kredi, İş Bankası, ...). */
+export function useLoadSample() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sample: string) =>
+      postJson<StudioState>(`/studio/materials?sample=${encodeURIComponent(sample)}`),
+    onSuccess: (s) => {
+      qc.setQueryData(COMPILE_RUN_KEY, EMPTY_RUN);
+      qc.setQueryData(STUDIO_KEY, s);
+      toast.success(`${s.materials.bankName} loaded`, {
+        description: `${s.materials.files.length} files. Compile when ready.`
+      });
+    },
+    onError: (err) => toast.error('Could not load bank', { description: err.message }),
+    onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
+  });
+}
+
+export type SignoffVars = Omit<Signoff, 'at'>;
+
+/** The bank test team approves an intent (or requests changes, which drops a live intent to shadow). */
+export function useSignoff() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: SignoffVars) => postJson<StudioState>('/studio/signoff', v),
+    onSuccess: (s, v) => {
+      qc.setQueryData(STUDIO_KEY, s);
+      if (v.status === 'approved') toast.success(`Signed off by ${v.reviewer}`);
+      else toast.warning('Changes requested', { description: 'The intent stays out of live.' });
+    },
+    onError: (err) => toast.error('Sign-off failed', { description: err.message }),
     onSettled: () => qc.invalidateQueries({ queryKey: STUDIO_KEY })
   });
 }

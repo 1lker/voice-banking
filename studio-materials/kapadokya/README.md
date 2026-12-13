@@ -9,3 +9,10 @@ Banka tarafından 01.12.2026 tarihinde FDE ekibine iletilen ham materyaller (kur
 - Para birimi TRY; diller tr (varsayılan) ve en. Katılım bankası: "faiz" yerine "kâr payı" terminolojisi.
 - Canlı demo müşterileri: Elif Demir (K-100231) ve Murat Şahin (K-100587, dolandırıcılık izlemesinde).
 - Bilinen not: transkriptler, prosedürlere birebir uymayan temsilci kararları içerebilir (gölge modda karşılaştırma için).
+
+## Transkript dışı kaynaklar
+
+- `crm/call-reasons.csv` — Çağrı merkezi CRM'inden 28 çağrı nedeni (disposition) kodu: aylık hacim, ortalama görüşme süresi ve IVR yolu.
+- `ivr/ivr-menu.yaml` — 3 seviyeli IVR menü ağacı; yaprak düğümler CRM çağrı nedeni kodlarına bağlı.
+- `kb/faq.md` — Temsilcilerin kullandığı bilgi bankası, 23 soru-cevap.
+- `scenarios/bank-test-scenarios.csv` — Bankanın test ekibinin kabul testi için ilettiği 36 sentetik senaryo ve beklenen kararlar.

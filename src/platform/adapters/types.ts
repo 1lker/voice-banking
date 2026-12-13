@@ -68,4 +68,6 @@ export interface CollectionsPort {
   listDispositions(): Promise<Disposition[]>;
   /** Native record, shown in the console to make the mapping visible. */
   rawCase(customerId: string): Promise<unknown>;
+  /** Demo only: back to the seeded cases (rehearsals use up the attempt cap). */
+  reset?(): Promise<void>;
 }

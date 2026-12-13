@@ -47,6 +47,8 @@ export interface EvalReport {
   byStage: Record<string, { decided: number; correct: number; p50Ms: number; p95Ms: number }>;
   latency: { p50Ms: number; p95Ms: number; meanMs: number };
   rows: EvalRow[];
+  /** The router this cascade replaced, scored on the same utterances (it had no abstain). */
+  baseline?: { label: string; overall: Bucket; inScope: Bucket; outOfScope: Bucket; p50Ms: number };
 }
 
 export function outcomeOf(c: OodCase, d: Pick<RouteDecision, 'decision' | 'intentId'>): Outcome {

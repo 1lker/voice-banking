@@ -106,7 +106,16 @@ export function query(
 }
 
 /** Hold out the last example of every intent and measure top-1 / top-3 routing accuracy. */
+// ~3 ms per intent over ~1k intents blocks the event loop for seconds, and the result only
+// changes when the catalog object is replaced (registerCatalog), not on status flips.
+const accuracyMemo = new WeakMap<IntentCatalog, ReturnType<typeof computeRoutingAccuracy>>();
 export function routingAccuracy(catalog: IntentCatalog) {
+  let r = accuracyMemo.get(catalog);
+  if (!r) accuracyMemo.set(catalog, (r = computeRoutingAccuracy(catalog)));
+  return r;
+}
+
+function computeRoutingAccuracy(catalog: IntentCatalog) {
   const intents = allIntents(catalog).filter((i) => i.examples.length >= 2);
   const held = new Map(intents.map((i) => [i.id, i.examples.length - 1]));
   const index = buildIndex(catalog, { holdOut: (id, _e, i) => held.get(id) === i });

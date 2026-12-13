@@ -4,8 +4,6 @@ import { allIntents } from '@/platform/catalog/schema';
 import { getBank, rt } from '@/platform/runtime/state';
 export const dynamic = 'force-dynamic';
 
-const accCache = new Map<string, { at: number; v: ReturnType<typeof routingAccuracy> }>();
-
 /** GET /api/catalog?bankId&q&domain&status&page&size: the bank's intent catalog, searchable and paged. */
 export function GET(req: Request) {
   const u = new URL(req.url);
@@ -28,9 +26,8 @@ export function GET(req: Request) {
           .toLocaleLowerCase('tr-TR')
           .includes(q))
   );
-  let acc = accCache.get(bankId);
-  if (!acc || Date.now() - acc.at > 60_000)
-    accCache.set(bankId, (acc = { at: Date.now(), v: routingAccuracy(catalog) }));
+  // Memoized per catalog object: computed once per deploy, not every minute.
+  const acc = { v: routingAccuracy(catalog) };
   const count = (f: (i: (typeof all)[number]) => boolean) => all.filter(f).length;
   return Response.json({
     bankId,
@@ -61,7 +58,7 @@ export function GET(req: Request) {
       risk: i.risk,
       source: i.source,
       examples: i.examples.slice(0, 3),
-      routed: acc!.v.perIntent[i.id]?.top1 ?? null
+      routed: acc.v.perIntent[i.id]?.top1 ?? null
     }))
   });
 }

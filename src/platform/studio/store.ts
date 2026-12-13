@@ -16,6 +16,9 @@ import { llmAvailable } from './compile';
 import { evaluatePack } from './evaluate';
 import { DEFAULT_MATERIALS, loadMaterials } from './materials';
 import { buildReceipt } from './receipt';
+import { buildRecord, earlierBanks, inheritApprovals, marketPack, type RunState } from './flywheel';
+import { ledgerNow, ledgerPersisted, loadLedger, saveDeployment } from './ledger';
+import type { DeploymentRecord } from './flywheel-types';
 import { bankScenarios, generateScenarios, scenariosAsTranscripts } from './scenarios';
 import type {
   BankPack,
@@ -106,6 +109,33 @@ export function logEvent(type: StudioEvent['type'], data?: StudioEvent['data']) 
   studio().log.push({ type, at: Date.now(), data });
 }
 
+/** The run in the Studio now, as the flywheel measures it. */
+export function runState(): RunState | null {
+  const s = studio();
+  if (!s.pack) return null;
+  return {
+    pack: s.pack,
+    engine: s.engine,
+    report: s.report,
+    scenarios: s.scenarios,
+    signoffs: s.signoffs,
+    log: s.log,
+    deployed: registeredBanks().has(s.pack.config.id)
+  };
+}
+
+/** Writes the live deployment to the ledger; called after every step that changes it. */
+export function snapshotDeployment() {
+  const run = runState();
+  if (!run?.deployed) return;
+  const write = (l: DeploymentRecord[]) => saveDeployment(buildRecord(run, l));
+  if (ledgerPersisted())
+    void loadLedger()
+      .then(write)
+      .catch(() => write(ledgerNow()));
+  else write(ledgerNow());
+}
+
 export function adapterFactory(pack: BankPack) {
   return () => new MappedCoreAdapter(pack.studio.adapterMapping, pack.config.currency);
 }
@@ -187,8 +217,17 @@ export async function generate() {
   const s = studio();
   if (!s.pack) throw new Error('Compile a bank pack first');
   const gen = await generateScenarios(s.pack, s.materials, adapterFactory(s.pack)());
-  s.scenarios = [...s.scenarios.filter((x) => x.origin === 'bank'), ...gen];
+  // Approvals already given by a test team in the same market carry over (traceable, revocable).
+  const precedent = marketPack(
+    earlierBanks(await loadLedger(), s.pack.config.id),
+    s.pack.config.country
+  );
+  s.scenarios = [
+    ...s.scenarios.filter((x) => x.origin === 'bank'),
+    ...inheritApprovals(gen, precedent).scenarios
+  ];
   s.report = null;
+  snapshotDeployment();
   return s.scenarios;
 }
 
@@ -215,6 +254,8 @@ export function reviewScenario(input: {
       (input.expected && input.expected !== x.expected) || (input.says && input.says !== x.says);
     if (input.expected) x.expected = input.expected;
     if (input.says) x.says = input.says;
+    // A review by this bank replaces an inherited approval: the decision is now its own.
+    delete x.inherited;
     x.review = {
       status: edited && input.status === 'approved' ? 'edited' : input.status,
       reviewer: input.reviewer?.trim() || 'Bank QA',
@@ -222,6 +263,7 @@ export function reviewScenario(input: {
       at
     };
   }
+  snapshotDeployment();
   return s.scenarios;
 }
 
@@ -235,6 +277,7 @@ export function signoff(input: Omit<Signoff, 'at'>) {
   // Requesting changes on a live intent takes it back to shadow.
   if (input.status === 'changes_requested' && rolloutOf()[input.intent] === 'live')
     setRollout(input.intent as IntentKey, 'shadow');
+  snapshotDeployment();
   return s.signoffs;
 }
 
@@ -252,6 +295,7 @@ export async function runEvaluation() {
   };
   s.report = await evaluatePack(s.pack, m, adapterFactory(s.pack));
   logEvent('evaluated');
+  snapshotDeployment();
   return s.report;
 }
 
@@ -280,6 +324,7 @@ export function deploy() {
   if (s.pack.studio.catalog) registerCatalog(live.id, s.pack.studio.catalog);
   setActiveBank(live.id);
   logEvent('deployed');
+  snapshotDeployment();
   return { ok: true, bankId: live.id, callLink: studioState().callLink };
 }
 
@@ -309,6 +354,7 @@ export function setRollout(intent: IntentKey, mode: RolloutMode) {
     layer: 'agent',
     data: { key: intent, enabled: mode === 'live', mode }
   });
+  snapshotDeployment();
   return rolloutOf();
 }
 

@@ -46,7 +46,11 @@ export async function POST(req: Request) {
   const tuning = resolveTuning(bank.voice.tuning);
   const setup = buildGeminiSetup({
     model,
-    instructions,
+    // Google's guidance for reliable non-English replies from Live audio models.
+    instructions:
+      call.lang === 'tr'
+        ? `${instructions}\n\nRESPOND IN TURKISH. YOU MUST RESPOND UNMISTAKABLY IN TURKISH unless the customer clearly switches to English.`
+        : `${instructions}\n\nRESPOND IN ENGLISH unless the customer clearly switches to Turkish.`,
     tools,
     voice: process.env.GEMINI_LIVE_VOICE || tuning.gemini.voice || GEMINI_DEFAULT_VOICE,
     mode: call.mode,

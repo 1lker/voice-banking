@@ -15,6 +15,16 @@ interface VoiceView {
 }
 
 const OPENAI_VOICES = ['marin', 'cedar', 'coral', 'sage', 'shimmer', 'verse', 'ash', 'ballad'];
+const GEMINI_VOICES = [
+  'Sulafat',
+  'Achird',
+  'Kore',
+  'Aoede',
+  'Puck',
+  'Charon',
+  'Vindemiatrix',
+  'Zephyr'
+];
 const MODELS = ['gpt-realtime-2.1', 'gpt-realtime-2', 'gpt-realtime-2.1-mini'];
 const SPEEDS = [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2];
 const TRANSCRIBE = ['gpt-4o-mini-transcribe', 'gpt-live-transcribe', 'gpt-4o-transcribe'];
@@ -160,6 +170,14 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
             options={TRANSCRIBE}
             disabled={off}
             onChange={(model) => void save({ tuning: { transcription: { model } } })}
+          />
+        </Row>
+        <Row label='Gemini voice'>
+          <Select
+            value={t.gemini.voice ?? 'Kore'}
+            options={GEMINI_VOICES}
+            disabled={off}
+            onChange={(voice) => void save({ tuning: { gemini: { voice } } })}
           />
         </Row>
         <Row label='Barge-in'>

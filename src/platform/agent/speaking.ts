@@ -82,6 +82,11 @@ function preambles(lang: 'tr' | 'en') {
       ? '"Hemen bakıyorum.", "Bir saniye, hesabınızı açıyorum.", "Şimdi o harcamaya bakıyorum.", "Kartınızı kontrol ediyorum."'
       : '"Let me pull that up.", "One sec, checking your card now.", "Looking at that charge now."'
   }
+- A preamble says what you are looking at, never what the result will be. The bank's policy decides after the tool runs, so before a change tool returns never say you are doing it: ${
+    tr
+      ? 'not "blokluyorum", "kartınızı kapatıyorum", "hallediyorum", "iade ediyorum"; say "kartınıza bakıyorum", "talebinizi iletiyorum"'
+      : 'not "I\'m blocking it", "freezing your card now", "taking care of it"; say "let me look at your card", "let me put that request in"'
+  }.
 - Skip it for confirm_pending_action, end_call, and when you can answer directly. After the result comes back, go straight to the answer.`;
 }
 

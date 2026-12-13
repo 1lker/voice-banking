@@ -222,8 +222,8 @@ export async function handleToolCall(
         reason: verdict.reason,
         instruction: t(
           call.lang,
-          'Bu talebi bir uzmana aktardığını söyle ve human_handoff çağır.',
-          'Tell the customer a specialist will handle this and call human_handoff.'
+          'İşlem YAPILMADI. Müşteriye bunu buradan yapamadığını ve bir uzmana aktardığını tek cümleyle söyle (yaptığını ya da yapmakta olduğunu söyleme), sonra human_handoff çağır.',
+          'Nothing was changed. Tell the customer in one sentence that you cannot do this here and are passing them to a specialist (never say you are doing it or did it), then call human_handoff.'
         )
       }
     );

@@ -96,6 +96,7 @@ jobs:
             OPENAI_API_KEY=OPENAI_API_KEY:latest
             GOOGLE_AI_API_KEY=GOOGLE_AI_API_KEY:latest
             DATABASE_URL=DATABASE_URL:latest
+            ELEVENLABS_API_KEY=ELEVENLABS_API_KEY:latest
 
       - name: Smoke test
         run: |

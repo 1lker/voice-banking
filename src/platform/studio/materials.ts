@@ -14,7 +14,7 @@ function kindOf(rel: string, text = ''): MaterialFile['kind'] {
   const name = path.basename(rel).toLowerCase();
   if (rel.startsWith('transcripts/')) return 'transcript';
   if (rel.startsWith('procedures/')) return 'procedure';
-  if (/^readme/.test(name)) return 'readme';
+  if (name.startsWith('readme')) return 'readme';
   if (/\.(ya?ml|json)$/.test(name) && /["']?(openapi|swagger)["']?\s*:/.test(text.slice(0, 400)))
     return 'api_spec';
   if (name.endsWith('.json')) return 'sandbox';

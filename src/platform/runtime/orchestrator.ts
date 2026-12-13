@@ -1,8 +1,11 @@
 import 'server-only';
-import { actionByToolName } from '../actions/registry';
+import { ACTIONS, actionByToolName } from '../actions/registry';
 import type { ActionContext } from '../actions/types';
 import { t } from '../actions/format';
 import { evaluatePolicy } from '../policy/engine';
+import { tighter } from '../guards';
+import { runGuards } from '../guards/run';
+import { routeCallUtterance } from './calls';
 import { emit, getAdapter, getBank, newId, rt } from './state';
 import type { CallRecord, ExceptionItem, ToolCallRecord } from './types';
 
@@ -17,7 +20,9 @@ export async function contextFor(call: CallRecord): Promise<ActionContext> {
     customer,
     lang: call.lang,
     callId: call.id,
-    utterances: call.transcript.filter((x) => x.role === 'user').map((x) => x.text)
+    utterances: call.transcript.filter((x) => x.role === 'user').map((x) => x.text),
+    intent: call.routedIntent,
+    callFlags: call.flags
   };
 }
 
@@ -74,6 +79,46 @@ export async function handleToolCall(
         : { error: 'no pending confirmation' }
     );
   }
+  if (name === 'lookup_intent') {
+    const u = String((args as { utterance?: string })?.utterance ?? '');
+    const r = routeCallUtterance(call, u);
+    if (!r)
+      return finish(rec, started, {
+        found: false,
+        instruction: t(
+          call.lang,
+          'Bu konuda bilgim yok; uzmana aktarmayı teklif et.',
+          'No match; offer a specialist.'
+        )
+      });
+    const it = r.hits[0].intent;
+    const tool = ACTIONS[it.capability]?.name;
+    const live = it.status === 'live';
+    return finish(rec, started, {
+      found: true,
+      intent: r.routed.id,
+      label: r.routed.label,
+      status: it.status,
+      confidence: r.routed.score,
+      answer: live && it.answer ? it.answer[call.lang] : undefined,
+      tool: live && tool ? tool : undefined,
+      instruction: !live
+        ? t(
+            call.lang,
+            'Bu konu henüz canlıda değil: müşteriye bir uzmanın yardımcı olacağını söyle ve human_handoff çağır.',
+            'This topic is not live yet: tell the customer a specialist will help and call human_handoff.'
+          )
+        : tool
+          ? t(call.lang, `${tool} aracını kullan.`, `Use the ${tool} tool.`)
+          : it.answer
+            ? t(
+                call.lang,
+                'Cevabı kendi sözlerinle kısaca aktar.',
+                'Give this answer briefly in your own words.'
+              )
+            : t(call.lang, 'Uzmana aktar.', 'Offer a specialist via human_handoff.')
+    });
+  }
   if (name === 'end_call') {
     return finish(rec, started, { ok: true, hangup: true });
   }
@@ -97,7 +142,37 @@ export async function handleToolCall(
   const prep = await action.prepare(ctx, parsed.data);
   if (prep.error) return finish(rec, started, { error: prep.error });
 
-  const verdict = evaluatePolicy(action, ctx, parsed.data, prep.facts, prep.mutating);
+  let verdict = evaluatePolicy(action, ctx, parsed.data, prep.facts, prep.mutating);
+  rec.mutating = prep.mutating;
+  const guarded = runGuards(
+    bank,
+    'action.before',
+    {
+      kind: 'action',
+      action: name,
+      intent: action.intent,
+      mutating: prep.mutating,
+      params: parsed.data,
+      facts: prep.facts,
+      ctx,
+      verdict,
+      mutationsThisCall: call.toolCalls.filter(
+        (x) => x !== rec && x.mutating && (x.decision === 'allow' || x.decision === 'confirm')
+      ).length
+    },
+    callId
+  );
+  for (const h of guarded.hits) {
+    if (!h.decision) continue;
+    let d = tighter(verdict.decision, h.decision);
+    if (d === 'confirm' && !prep.card) d = verdict.decision;
+    verdict = {
+      ...verdict,
+      decision: d,
+      reason: d !== verdict.decision ? `Guard ${h.id}: ${h.detail}` : verdict.reason,
+      rules: [...verdict.rules, { id: `guard.${h.id}`, passed: false, detail: h.detail }]
+    };
+  }
   rec.decision = verdict.decision;
   rec.rules = verdict.rules;
   emit({

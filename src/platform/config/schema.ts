@@ -38,6 +38,8 @@ export const BankConfigSchema = z.object({
   }),
   /** Which of the platform's actions this bank turns on. */
   actions: z.record(z.string(), z.object({ enabled: z.boolean() })),
+  /** Optional guard chain (src/platform/guards). Missing or enabled:false = off. */
+  guards: z.record(z.string(), z.looseObject({ enabled: z.boolean().optional() })).optional(),
   policy: z.object({
     card: z.object({
       requireConfirmation: z.boolean(),

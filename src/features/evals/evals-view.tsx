@@ -69,7 +69,7 @@ export function EvalsView() {
               <CardTitle className='text-sm'>{q.t}</CardTitle>
               <CardDescription className='text-xs'>{q.d}</CardDescription>
             </CardHeader>
-            <CardContent className='text-xs font-medium text-[#2EC4B6]'>{q.s}</CardContent>
+            <CardContent className='text-xs font-medium text-brand'>{q.s}</CardContent>
           </Card>
         ))}
       </div>

@@ -26,7 +26,7 @@ function Kpi({
   accent?: boolean;
 }) {
   return (
-    <Card className={cn(accent && 'border-[#2EC4B6]')}>
+    <Card className={cn(accent && 'border-brand')}>
       <CardHeader className='pb-1'>
         <CardDescription>{label}</CardDescription>
         <CardTitle className='text-3xl tabular-nums'>{value}</CardTitle>
@@ -167,7 +167,7 @@ export function OpsConsole() {
                     <span
                       className={cn(
                         'mr-2 text-xs font-semibold uppercase',
-                        item.role === 'user' ? 'text-primary' : 'text-[#2EC4B6]'
+                        item.role === 'user' ? 'text-primary' : 'text-brand'
                       )}
                     >
                       {item.role === 'user' ? 'Customer' : 'Agent'}
@@ -228,7 +228,7 @@ export function OpsConsole() {
                   </div>
                   <div className='mt-1'>{e.summary}</div>
                   {e.recommendation && (
-                    <div className='mt-1 text-[#2EC4B6]'>Agent recommends: {e.recommendation}</div>
+                    <div className='mt-1 text-brand'>Agent recommends: {e.recommendation}</div>
                   )}
                   {e.status === 'open' && (
                     <div className='mt-2 flex gap-2'>

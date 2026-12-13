@@ -226,7 +226,7 @@ export function PlatformHome() {
             <Link
               key={p.name}
               href={p.href}
-              className='group relative rounded-lg border p-3 transition hover:border-[#2EC4B6] hover:bg-[#2EC4B6]/5'
+              className='group relative rounded-lg border p-3 transition hover:border-brand hover:bg-brand/5'
             >
               <div className='text-muted-foreground text-[10px] font-semibold uppercase'>
                 Step {i + 1}

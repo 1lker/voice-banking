@@ -1,8 +1,10 @@
+import { hydrateVoiceResults } from '@/platform/evals/voice/results';
 import { scenarioCatalog, startVoiceJob, voiceState } from '@/platform/evals/voice/store';
 export const dynamic = 'force-dynamic';
 
 /** Voice eval layers (round-trip + voice-to-voice): latest results, per-intent summary, running job. */
-export function GET() {
+export async function GET() {
+  await hydrateVoiceResults();
   return Response.json({ ...voiceState(), scenarios: scenarioCatalog() });
 }
 

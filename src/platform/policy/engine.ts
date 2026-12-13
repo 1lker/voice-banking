@@ -8,6 +8,9 @@ import type { PolicyRuleResult } from '../runtime/types';
  * config), then the action's own bank-specific rules. The LLM never sees a
  * code path that lets it skip this.
  */
+/** Below this router score the routed intent is too uncertain to gate on. */
+export const INTENT_GATE_MIN_SCORE = 0.35;
+
 export function evaluatePolicy(
   action: ActionDef,
   ctx: ActionContext,
@@ -39,6 +42,18 @@ export function evaluatePolicy(
     id: 'global.action_enabled',
     passed: true,
     detail: `${action.name} enabled for ${ctx.bank.id}`
+  });
+
+  // Per-intent go-live gate: a routed intent that is still in shadow/off cannot run its capability live.
+  const gated =
+    ctx.intent &&
+    ctx.intent.capability === action.intent &&
+    ctx.intent.status !== 'live' &&
+    ctx.intent.score >= INTENT_GATE_MIN_SCORE;
+  global.push({
+    id: 'global.intent_live',
+    passed: !gated,
+    detail: ctx.intent ? `intent ${ctx.intent.id} is ${ctx.intent.status}` : 'no routed intent'
   });
 
   if (action.name !== 'human_handoff' && global.some((r) => !r.passed)) {

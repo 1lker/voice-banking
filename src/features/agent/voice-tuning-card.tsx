@@ -47,7 +47,13 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
   }, [url]);
 
   const save = useCallback(
-    async (patch: { model?: string; voice?: string; tuning?: VoiceTuning; reset?: boolean }) => {
+    async (patch: {
+      model?: string;
+      voice?: string;
+      provider?: string;
+      tuning?: VoiceTuning;
+      reset?: boolean;
+    }) => {
       if (!url) return;
       setSaving(true);
       setError(undefined);
@@ -78,7 +84,15 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
         </CardDescription>
       </CardHeader>
       <CardContent className='flex flex-col gap-3 text-sm'>
-        <Row label='Model'>
+        <Row label='Default provider'>
+          <Select
+            value={v.provider}
+            options={['gemini-live', 'openai-realtime']}
+            disabled={off}
+            onChange={(provider) => void save({ provider })}
+          />
+        </Row>
+        <Row label='OpenAI model'>
           <Select
             value={v.model}
             options={MODELS}
@@ -170,6 +184,14 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
             options={TRANSCRIBE}
             disabled={off}
             onChange={(model) => void save({ tuning: { transcription: { model } } })}
+          />
+        </Row>
+        <Row label='Gemini model'>
+          <Select
+            value={t.gemini.model ?? 'gemini-3.8-live'}
+            options={['gemini-4-live', 'gemini-3.8-live']}
+            disabled={off}
+            onChange={(model) => void save({ tuning: { gemini: { model } } })}
           />
         </Row>
         <Row label='Gemini voice'>

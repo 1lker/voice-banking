@@ -1,0 +1,78 @@
+import 'server-only';
+import { mergeCatalogs, routeUtterance } from '../catalog/loader';
+import { routingAccuracy } from '../catalog/router';
+import { allIntents, IntentCatalogSchema, type IntentCatalog } from '../catalog/schema';
+import { seedCatalog } from '../catalog/seed';
+import { compileCatalogOverlay } from './catalog-overlay';
+import type { BankPack, CatalogStats, EvalReport, Materials } from './types';
+
+/** Compiled layer as a catalog in the platform schema. */
+export function compileCatalog(m: Materials, pack: BankPack): IntentCatalog {
+  const domains = compileCatalogOverlay(m, pack);
+  return IntentCatalogSchema.parse({
+    bankId: pack.config.id,
+    version: 1,
+    domains: domains.map((d) => ({
+      id: d.id,
+      label: d.label,
+      intents: d.intents.map(({ evidence: _e, ...i }) => i)
+    }))
+  });
+}
+
+/** Seed taxonomy specialised by the compiled layer: what the bank's agent will route over. */
+export function candidateCatalog(pack: BankPack): IntentCatalog {
+  const seed = seedCatalog({ id: pack.config.id, name: pack.config.name });
+  return pack.studio.catalog ? mergeCatalogs(seed, pack.studio.catalog) : seed;
+}
+
+export function catalogStats(full: IntentCatalog): CatalogStats {
+  const all = allIntents(full);
+  const count = (xs: typeof all) =>
+    xs.reduce<Record<string, number>>(
+      (a, i) => ((a[i.capability] = (a[i.capability] ?? 0) + 1), a),
+      {}
+    );
+  return {
+    total: all.length,
+    compiled: all.filter((i) => i.source === 'compiled').length,
+    seed: all.filter((i) => i.source !== 'compiled').length,
+    domains: full.domains
+      .map((d) => ({
+        id: d.id,
+        label: d.label,
+        total: d.intents.length,
+        compiled: d.intents.filter((i) => i.source === 'compiled').length,
+        byCapability: count(d.intents.map((i) => ({ ...i, domain: d.id })))
+      }))
+      .sort((a, b) => b.compiled - a.compiled || b.total - a.total),
+    byCapability: count(all),
+    faqAnswers: all.filter((i) => i.source === 'compiled' && i.capability === 'faq' && i.answer)
+      .length,
+    evalCases: all.reduce((n, i) => n + (i.evals?.length ?? 0), 0)
+  };
+}
+
+/** Routing accuracy over the whole catalog + every compiled intent's own eval cases. */
+export function evaluateCatalog(pack: BankPack): NonNullable<EvalReport['catalog']> {
+  const full = candidateCatalog(pack);
+  const acc = routingAccuracy(full);
+  const failures: { say: string; expect: string; got: string }[] = [];
+  let passed = 0;
+  let total = 0;
+  for (const it of allIntents(full).filter((i) => i.source === 'compiled')) {
+    for (const e of it.evals ?? []) {
+      total++;
+      const hits = routeUtterance(full, e.say, 3).hits.map((h) => h.intentId);
+      if (hits.includes(e.expect.intent ?? it.id)) passed++;
+      else failures.push({ say: e.say, expect: it.id, got: hits[0] ?? '' });
+    }
+  }
+  return {
+    intents: acc.n,
+    top1: acc.top1,
+    top3: acc.top3,
+    avgQueryMs: acc.avgQueryMs,
+    compiledEvals: { passed, total, failures: failures.slice(0, 20) }
+  };
+}

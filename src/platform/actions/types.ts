@@ -11,6 +11,10 @@ export interface ActionContext {
   lang: Lang;
   callId: string;
   utterances: string[]; // what the customer said so far (for escalation triggers)
+  /** Catalog intent the latest utterance routed to, if any. */
+  intent?: import('../runtime/types').RoutedIntent;
+  /** Flags raised on this call by guards. */
+  callFlags?: string[];
 }
 
 /** Read-only facts an action gathers before anything changes. Policy decides on these. */

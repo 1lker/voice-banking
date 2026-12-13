@@ -7,10 +7,11 @@ import type { ToolSpec } from '../agent/build';
  *  - https://ai.google.dev/api/live (WebSocket API reference)
  *  - https://ai.google.dev/gemini-api/docs/live-guide (capabilities)
  *  - https://ai.google.dev/gemini-api/docs/live-api/ephemeral-tokens
+ *  - https://ai.google.dev/gemini-api/docs/models/gemini-4-live (default since 2026-12-13)
  *  - https://ai.google.dev/gemini-api/docs/models/gemini-3.8-live
  */
 
-export const GEMINI_DEFAULT_MODEL = 'gemini-3.8-live';
+export const GEMINI_DEFAULT_MODEL = 'gemini-4-live';
 export const GEMINI_DEFAULT_VOICE = 'Kore';
 
 /** Keys of the OpenAPI-3 schema subset that Gemini's `parameters` accepts. */

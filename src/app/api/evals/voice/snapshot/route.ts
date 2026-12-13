@@ -1,3 +1,4 @@
+import { hydrateVoiceResults } from '@/platform/evals/voice/results';
 import { voiceState } from '@/platform/evals/voice/store';
 export const dynamic = 'force-dynamic';
 
@@ -5,7 +6,8 @@ export const dynamic = 'force-dynamic';
  * Results snapshot in the shared evals/results/<tier>.json shape (read by the
  * Architecture/Methodology pages). ?tier=tts_stt | voice. ?full=1 also returns raw runs.
  */
-export function GET(req: Request) {
+export async function GET(req: Request) {
+  await hydrateVoiceResults();
   const url = new URL(req.url);
   const tier = url.searchParams.get('tier') === 'voice' ? 'voice' : 'tts_stt';
   const s = voiceState();

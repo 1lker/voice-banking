@@ -1,6 +1,8 @@
 /** Deployment Studio: raw materials -> bank pack -> evals + shadow -> deploy -> live intent switch. */
 import { describe, expect, it } from 'vitest';
 import { buildTools } from '@/platform/agent/build';
+import { getCatalog } from '@/platform/catalog/loader';
+import { allIntents } from '@/platform/catalog/schema';
 import { BankConfigSchema } from '@/platform/config/schema';
 import { rt } from '@/platform/runtime/state';
 import * as cache from '@/platform/studio/cache/kapadokya';
@@ -34,6 +36,8 @@ describe('deployment studio', () => {
     expect(pack.config.id).toBe('kapadokya');
     expect(pack.config.demoCustomers[0].name).toBe('Elif Demir');
 
+    expect(pack.studio.catalogStats!.total).toBeGreaterThan(900);
+    expect(pack.studio.catalogStats!.compiled).toBeGreaterThan(30);
     const report = await runEvaluation();
     const failing = report.intents.flatMap((i) => i.suite.failures);
     expect(failing).toEqual([]);
@@ -44,6 +48,7 @@ describe('deployment studio', () => {
     expect(mismatches).toEqual([]);
 
     deploy();
+    expect(allIntents(getCatalog('kapadokya')).length).toBe(pack.studio.catalogStats!.total);
     expect(rt().banks.some((b) => b.id === 'kapadokya')).toBe(true);
     const bank = rt().banks.find((b) => b.id === 'kapadokya')!;
     expect(studioState().rollout.card_freeze).toBe('shadow');

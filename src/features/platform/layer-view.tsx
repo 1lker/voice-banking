@@ -35,13 +35,13 @@ export function LayerView({ callId, compact }: { callId?: string; compact?: bool
             key={l.id}
             className={cn(
               'flex items-center gap-3 rounded-lg border px-3 py-2 transition-all duration-300',
-              active ? 'border-[#2EC4B6] bg-[#2EC4B6]/10 shadow-[0_0_0_1px_#2EC4B6]' : 'bg-card'
+              active ? 'border-brand bg-brand/10 shadow-[0_0_0_1px_var(--brand)]' : 'bg-card'
             )}
           >
             <div
               className={cn(
                 'size-2 shrink-0 rounded-full',
-                active ? 'animate-pulse bg-[#2EC4B6]' : 'bg-muted-foreground/30'
+                active ? 'animate-pulse bg-brand' : 'bg-muted-foreground/30'
               )}
             />
             <div className='min-w-0 flex-1'>

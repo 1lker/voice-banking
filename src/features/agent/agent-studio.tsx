@@ -37,6 +37,7 @@ export function AgentStudio() {
     if (active) {
       setCustomerId(active.demoCustomers[0].id);
       setLang(active.defaultLanguage);
+      setProvider(active.voice.provider === 'gemini-live' ? 'gemini-live' : 'openai-realtime');
     }
   }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -269,8 +270,8 @@ export function AgentStudio() {
                 ? 'bg-muted-foreground/30'
                 : pressing
                   ? 'scale-110 bg-red-500'
-                  : 'bg-[#2EC4B6] hover:scale-105',
-              v.agentSpeaking && !pressing && 'ring-4 ring-[#2EC4B6]/40'
+                  : 'bg-brand hover:scale-105',
+              v.agentSpeaking && !pressing && 'ring-4 ring-brand/40'
             )}
           >
             {pressing && (

@@ -15,6 +15,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { BankPack, CompileStep, StudioState } from '@/platform/studio/types';
 import type { CompileRun } from './use-studio';
+import { CatalogTab } from './catalog-panel';
 import { CodeBlock, SectionTitle, ToneBadge, tone } from './studio-ui';
 
 const STEP_ORDER: { id: CompileStep['id']; title: string; hint: string }[] = [
@@ -22,7 +23,8 @@ const STEP_ORDER: { id: CompileStep['id']; title: string; hint: string }[] = [
   { id: 'intents', title: 'Mine intents', hint: 'What customers actually call about' },
   { id: 'policy', title: 'Extract policy', hint: 'Limits, fees, escalation rules' },
   { id: 'adapter', title: 'Map core API', hint: 'Native fields to canonical model' },
-  { id: 'validate', title: 'Validate pack', hint: 'Schema + cross-checks' }
+  { id: 'validate', title: 'Validate pack', hint: 'Schema + cross-checks' },
+  { id: 'catalog', title: 'Specialise catalog', hint: '~1,000 intents, bank evidence on top' }
 ];
 
 /** Loose view of the adapter mapping, so the UI survives small contract changes. */
@@ -46,7 +48,7 @@ function StepRow({ step, index }: { step: CompileStep | undefined; index: number
     <div
       className={cn(
         'flex flex-col gap-2 rounded-lg border p-3 transition-colors',
-        status === 'running' && 'border-[#2EC4B6] bg-[#2EC4B6]/5',
+        status === 'running' && 'border-brand bg-brand/5',
         status === 'done' && tone.success.box,
         status === 'fallback' && tone.warning.box,
         status === 'error' && tone.danger.box,
@@ -55,7 +57,7 @@ function StepRow({ step, index }: { step: CompileStep | undefined; index: number
     >
       <div className='flex items-center gap-2'>
         {status === 'running' ? (
-          <Icons.spinner className='size-5 shrink-0 animate-spin text-[#2EC4B6]' />
+          <Icons.spinner className='size-5 shrink-0 animate-spin text-brand' />
         ) : status === 'done' ? (
           <Icons.circleCheck className={cn('size-5 shrink-0', tone.success.text)} />
         ) : status === 'fallback' ? (
@@ -139,7 +141,7 @@ export function CompilePanel({
         />
       </CardHeader>
       <CardContent className='flex flex-col gap-6'>
-        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-5'>
+        <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
           {steps.map((s, i) => (
             <StepRow key={STEP_ORDER[i].id} step={s} index={i} />
           ))}
@@ -168,7 +170,16 @@ function PackTabs({ pack }: { pack: BankPack }) {
         <TabsTrigger value='intents'>Intents ({intents.length})</TabsTrigger>
         <TabsTrigger value='provenance'>Provenance ({citations.length})</TabsTrigger>
         <TabsTrigger value='mapping'>Adapter mapping</TabsTrigger>
+        {pack.studio.catalogStats && (
+          <TabsTrigger value='catalog'>
+            Catalog ({pack.studio.catalogStats.total.toLocaleString('en-US')})
+          </TabsTrigger>
+        )}
       </TabsList>
+
+      <TabsContent value='catalog' className='mt-4'>
+        <CatalogTab pack={pack} />
+      </TabsContent>
 
       <TabsContent value='intents' className='mt-4 flex flex-col gap-4'>
         <div className='overflow-x-auto rounded-lg border'>

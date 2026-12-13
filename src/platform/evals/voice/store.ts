@@ -2,7 +2,7 @@ import 'server-only';
 import { rt } from '../../runtime/state';
 import { studio } from '../../studio/store';
 import { voiceEvalsAvailable } from './openai';
-import { voiceStore, voiceSummary } from './results';
+import { persistVoiceResults, voiceStore, voiceSummary } from './results';
 import { roundTripTasks } from './roundtrip';
 import { sampleScenarios, V2V_SCENARIOS } from './scenarios';
 import type { VoiceEvalState, VoiceJob, VoiceLayer } from './types';
@@ -106,6 +106,7 @@ export function startVoiceJob(opts: {
         }
         job.done++;
       });
+      await persistVoiceResults();
     } else {
       const picks: { sc: (typeof V2V_SCENARIOS)[number]; bankId: string }[] = [];
       for (const b of banks) {
@@ -125,6 +126,7 @@ export function startVoiceJob(opts: {
         const { run, wav } = await runV2V(sc, bankId);
         if (wav) s.recordings.set(run.id, wav);
         s.v2v.push(run);
+        await persistVoiceResults(wav ? { bankId, id: run.id, wav } : undefined);
         if (s.v2v.length > 60) {
           const dropped = s.v2v.splice(0, s.v2v.length - 60);
           for (const d of dropped) s.recordings.delete(d.id);

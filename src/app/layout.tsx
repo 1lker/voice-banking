@@ -5,7 +5,7 @@ import { DEFAULT_THEME, THEMES } from '@/components/themes/theme.config';
 import ThemeProvider from '@/components/themes/theme-provider';
 import { cn } from '@/lib/utils';
 import type { Metadata, Viewport } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import NextTopLoader from 'nextjs-toploader';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import '../styles/globals.css';
@@ -15,34 +15,44 @@ const META_THEME_COLORS = {
   dark: '#09090b'
 };
 
-export const metadata: Metadata = {
-  ...(process.env.NEXT_PUBLIC_APP_URL
-    ? { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL) }
-    : {}),
+const DESCRIPTION =
+  "One voice agent, deployed to any bank in days: compiled from the bank's own calls, procedures and APIs, gated by evals and shadow mode.";
+
+// Absolute OG/Twitter image URLs need a base. NEXT_PUBLIC_APP_URL isn't set on Cloud Run, so
+// fall back to the host the request came in on (dev URL, voice.secoa.ai, <bank>.bank.secoa.ai)
+// instead of Next's localhost default, which breaks link previews.
+async function siteUrl() {
+  if (process.env.NEXT_PUBLIC_APP_URL) return new URL(process.env.NEXT_PUBLIC_APP_URL);
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host');
+  if (!host) return undefined;
+  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
+  return new URL(`${proto}://${host}`);
+}
+
+// Icons, the OG/Twitter image and the manifest come from file conventions in src/app
+// (favicon.ico, icon.svg, apple-icon.png, opengraph-image.png, manifest.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  return { metadataBase: await siteUrl(), ...metadata };
+}
+
+const metadata: Metadata = {
   title: {
-    default: 'Mindra Voice',
-    template: '%s | Mindra Voice'
+    default: 'Freya Voice Banking',
+    template: '%s · Freya'
   },
-  description: 'Real-time voice agents for banks: one platform, a config pack per bank.',
+  description: DESCRIPTION,
+  applicationName: 'Freya Voice Banking',
   openGraph: {
-    title: 'Mindra Voice',
-    description: 'Real-time voice agents for banks: one platform, a config pack per bank.',
-    siteName: 'Mindra Voice',
-    type: 'website',
-    images: [
-      {
-        url: '/shadcn-dashboard.png',
-        width: 3200,
-        height: 1600,
-        alt: 'Mindra Voice'
-      }
-    ]
+    title: 'Freya Voice Banking',
+    description: DESCRIPTION,
+    siteName: 'Freya',
+    type: 'website'
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Mindra Voice',
-    description: 'Real-time voice agents for banks: one platform, a config pack per bank.',
-    images: ['/shadcn-dashboard.png']
+    title: 'Freya Voice Banking',
+    description: DESCRIPTION
   }
 };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +19,7 @@ import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { StudioState } from '@/platform/studio/types';
 import { CompilePanel } from './compile-panel';
+import { CatalogEvalCard } from './catalog-panel';
 import { EvalPanel } from './eval-panel';
 import { MaterialsPanel } from './materials-panel';
 import { DeployBanner, RolloutPanel } from './rollout-panel';
@@ -64,7 +65,7 @@ function Stepper({ state, busyIndex }: { state: StudioState | undefined; busyInd
               className={cn(
                 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors',
                 reachable && 'hover:bg-muted/60',
-                isCurrent && 'bg-[#2EC4B6]/10',
+                isCurrent && 'bg-brand/10',
                 !reachable && 'opacity-50'
               )}
             >
@@ -72,7 +73,7 @@ function Stepper({ state, busyIndex }: { state: StudioState | undefined; busyInd
                 className={cn(
                   'flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold',
                   isDone && 'border-call-accept bg-call-accept text-white',
-                  !isDone && (isCurrent || isBusy) && 'border-[#2EC4B6] text-[#2EC4B6]',
+                  !isDone && (isCurrent || isBusy) && 'border-brand text-brand',
                   !isDone && !isCurrent && !isBusy && 'text-muted-foreground'
                 )}
               >
@@ -131,8 +132,31 @@ function LockedHint({ n, title, text }: { n: number; title: string; text: string
   );
 }
 
+/** Pipeline nav links (#sources, #compile, #shadow, #live) map onto this page's sections. */
+const HASH_TO_SECTION: Record<string, string> = {
+  sources: 'studio-materials',
+  compile: 'studio-compile',
+  evals: 'studio-evaluate',
+  shadow: 'studio-evaluate',
+  live: 'studio-deploy'
+};
+
+function useHashScroll(ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    const go = () => {
+      const id = HASH_TO_SECTION[window.location.hash.slice(1)];
+      if (id) scrollTo(id);
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [ready]);
+}
+
 export function StudioView() {
   const { data: state, isPending, isError, error, refetch } = useStudioState();
+  useHashScroll(!!state);
   const run = useCompileRun();
   const compile = useCompile();
   const evaluate = useEvaluate();
@@ -190,7 +214,7 @@ export function StudioView() {
             )}
           </section>
 
-          <section id='studio-evaluate' className='scroll-mt-20'>
+          <section id='studio-evaluate' className='flex scroll-mt-20 flex-col gap-4'>
             {state.pack && state.report ? (
               <EvalPanel
                 report={state.report}
@@ -203,7 +227,7 @@ export function StudioView() {
             ) : evaluate.isPending ? (
               <Card>
                 <CardContent className='flex items-center gap-3 py-8'>
-                  <Icons.spinner className='size-5 animate-spin text-[#2EC4B6]' />
+                  <Icons.spinner className='size-5 animate-spin text-brand' />
                   <span className='text-sm'>
                     Running the eval suite and replaying every historical call in shadow mode…
                   </span>
@@ -214,6 +238,12 @@ export function StudioView() {
                 n={3}
                 title='Evaluate'
                 text='Run evals and shadow mode once the bank pack is compiled.'
+              />
+            )}
+            {state.pack && state.report && (
+              <CatalogEvalCard
+                report={state.report}
+                total={state.pack.studio.catalogStats?.total}
               />
             )}
           </section>

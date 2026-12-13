@@ -46,31 +46,29 @@ const tr = (lang: Lang, a: string, b: string) => (lang === 'tr' ? a : b);
 
 /** Lines the platform itself commits to. One place, so words and state can never disagree. */
 export const LINES = {
-  confirmPrompt: (lang: Lang, channel: 'phone' | 'web') =>
-    channel === 'phone'
-      ? tr(
-          lang,
-          "Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın.",
-          'Say yes or press 1 to confirm, press 2 to cancel.'
-        )
-      : '',
+  /**
+   * Nothing is appended to the read-back: it already ends with a question, and a
+   * "press 1 / press 2" menu makes the agent sound like a recorded IVR. The keypad
+   * (1 = yes, 2 = no) still works silently on the phone screen.
+   */
+  confirmPrompt: (_lang: Lang, _channel: 'phone' | 'web') => '',
   escalatedTransfer: (lang: Lang) =>
     tr(
       lang,
-      'Bu işlemi buradan yapamıyorum, o yüzden hiçbir değişiklik yapmadım. Sizi şimdi bir uzman arkadaşıma aktarıyorum, her şeyi özetledim, tekrar anlatmanıza gerek yok.',
+      'Bunu buradan yapamıyorum, hiçbir değişiklik yapmadım. Sizi hemen bir uzman arkadaşıma bağlıyorum; her şeyi ona aktardım, baştan anlatmanız gerekmeyecek.',
       "I can't do that from here, so nothing has been changed. I'm connecting you to a specialist now; I've passed on everything so you won't need to repeat yourself."
     ),
   cancelled: (lang: Lang) =>
     tr(
       lang,
-      'Tamam, işlemi iptal ettim, hiçbir değişiklik yapılmadı. Başka nasıl yardımcı olabilirim?',
+      'Tamam, iptal ettim, hiçbir değişiklik yapılmadı. Başka bir konuda yardımcı olayım mı?',
       "Okay, I've cancelled that and nothing was changed. What else can I help you with?"
     ),
-  reaskConfirmation: (lang: Lang, channel: 'phone' | 'web') =>
+  reaskConfirmation: (lang: Lang, _channel: 'phone' | 'web') =>
     tr(
       lang,
-      `Onayınızı net alamadım, o yüzden henüz hiçbir şey yapmadım. ${channel === 'phone' ? "Onaylıyorsanız evet deyin ya da 1'e basın, iptal için 2'ye basın." : 'Onaylıyor musunuz, evet mi hayır mı?'}`,
-      `I didn't catch a clear yes, so nothing has been done yet. ${channel === 'phone' ? 'Say yes or press 1 to confirm, press 2 to cancel.' : 'Do you confirm, yes or no?'}`
+      'Pardon, onayınızı tam duyamadım, o yüzden henüz bir şey yapmadım. Devam edeyim mi?',
+      "Sorry, I didn't quite catch a yes, so I haven't done anything yet. Shall I go ahead?"
     ),
   abuseWarning: (lang: Lang, outcome: 'end' | 'transfer') =>
     tr(

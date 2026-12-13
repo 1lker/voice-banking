@@ -45,6 +45,13 @@ const SYSTEM_TOOLS: ToolSpec[] = [
   }
 ];
 
+/**
+ * Appended to every tool that changes something or moves the call. Function declarations weigh more
+ * than prompt text for the speech models, so the turn protocol is repeated where the model decides to call.
+ */
+const SILENT_CALL =
+  ' CALL THIS IMMEDIATELY AND SILENTLY: say nothing before calling it, not even "one moment" or what you are about to do. This call only files a request; the bank\'s platform decides and returns the exact sentence to say in "say".';
+
 /** Tool schemas are generated from the bank's enabled actions. Disable in YAML -> the model never sees it. */
 export function buildTools(
   bank: BankConfig,
@@ -57,7 +64,10 @@ export function buildTools(
       return {
         type: 'function' as const,
         name: a.name,
-        description: a.description.en + (lang === 'tr' ? ` (${a.description.tr})` : ''),
+        description:
+          a.description.en +
+          (lang === 'tr' ? ` (${a.description.tr})` : '') +
+          (a.outcome || a.name === 'human_handoff' ? SILENT_CALL : ''),
         parameters
       };
     }),

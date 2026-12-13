@@ -239,7 +239,7 @@ export async function handleToolCall(
             {
               say:
                 heard === 'none' || heard === 'unspoken'
-                  ? `${p.card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+                  ? `${p.card.spoken ?? p.card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
                   : LINES.reaskConfirmation(call.lang, call.channel)
             }
           )
@@ -525,7 +525,7 @@ export async function handleToolCall(
           card
         },
         {
-          say: `${card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
+          say: `${card.spoken ?? card.readback} ${LINES.confirmPrompt(call.lang, call.channel)}`.trim()
         }
       )
     );

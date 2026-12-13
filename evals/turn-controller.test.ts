@@ -3,6 +3,7 @@
  * Same path for every voice provider (OpenAI Realtime, Gemini Live, ElevenLabs): handleToolCall.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sayDigits } from '@/platform/actions/format';
 import { heardConfirmation } from '@/platform/agent/turn';
 import { addTranscript, startCall } from '@/platform/runtime/calls';
 import { confirmGate, handleToolCall } from '@/platform/runtime/orchestrator';
@@ -45,8 +46,9 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       expect(r.phase).toBe('awaiting_confirmation');
       expect(r.not_done).toBe(true);
       expect(r.say_mode).toBe('verbatim');
-      expect(r.say).toContain(r.readback);
-      expect(r.say).toMatch(/1/); // phone: keypad prompt is part of the line
+      expect(r.say).toContain(r.card.spoken);
+      expect(r.say).not.toMatch(/\d{2}/); // digits are spoken as words
+      expect(r.say).toMatch(/press 1|1'e basın/); // phone: keypad prompt is part of the line
       expect(c.call.phase).toBe('awaiting_confirmation');
     }));
 
@@ -64,7 +66,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       const x = await c.tool('confirm_pending_action', { approved: true });
       expect(x.status).toBe('awaiting_confirmation');
       expect(x.not_done).toBe(true);
-      expect(x.say).toContain(r.readback);
+      expect(x.say).toContain(r.card.spoken);
       expect(await cardStatus(c, last4)).toBe('active');
       expect(c.call.toolCalls.at(-1)?.rules?.[0]).toMatchObject({
         id: 'confirm.explicit_customer_yes',
@@ -96,7 +98,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       c.user(bankId === 'harbor' ? "No, wait, that's the wrong card" : 'Hayır, o kart değil');
       const x = await c.tool('confirm_pending_action', { approved: true });
       expect(x.status).toBe('awaiting_confirmation');
-      expect(x.say).not.toContain(r.readback);
+      expect(x.say).not.toContain(r.card.spoken);
       expect(await cardStatus(c, r.card.lines[0].value.slice(-4))).toBe('active');
     }));
 
@@ -114,7 +116,7 @@ describe.each(['bogazici', 'harbor'])('turn controller: %s', (bankId) => {
       expect(x.status).toBe('done');
       expect(x.phase).toBe('open');
       expect(x.say_mode).toBe('verbatim');
-      expect(x.say).toContain(last4.split('').join(' '));
+      expect(x.say).toContain(sayDigits(last4, c.call.lang));
       expect(await cardStatus(c, last4)).toBe('blocked_lost');
     }));
 
@@ -225,6 +227,15 @@ describe('transfer lookup: code decides whether the transfer is identified', () 
       expect(wire.transfers[0].counterparty).toBe('Bayview Property Mgmt');
       expect(wire.transfers[0].status).toBe('held_for_review');
       expect(wire.transfers[0].expected).toBeUndefined();
+    }));
+
+  it("the rail comes from the customer's own words even when the model passes no filter", () =>
+    withIsolatedRuntime(async () => {
+      const c = await open('harbor');
+      c.user("I sent a wire last week and the recipient says it hasn't arrived");
+      const r = await c.tool('get_transfer_status', {});
+      expect(r.match).toBe('single');
+      expect(r.transfers[0].counterparty).toBe('Bayview Property Mgmt');
     }));
 });
 

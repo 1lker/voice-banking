@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { EmptyPanel } from '@/components/empty-panel';
+import { Button } from '@/components/ui/button';
+import { Icons } from '@/components/icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,9 +52,23 @@ export function CallsList() {
         {calls === null ? (
           <p className='text-muted-foreground text-sm'>Loading…</p>
         ) : calls.length === 0 ? (
-          <p className='text-muted-foreground text-sm'>
-            No calls yet. Start one from the voice agent or phone.
-          </p>
+          <EmptyPanel
+            icon='headset'
+            title='No recorded calls yet'
+            description='Every call is recorded with its transcript, tool calls and audit trail.'
+          >
+            <Button
+              size='sm'
+              variant='outline'
+              nativeButton={false}
+              render={<Link href='/dashboard/agent' />}
+            >
+              <Icons.mic className='size-3.5' /> Voice agent
+            </Button>
+            <Button size='sm' variant='outline' nativeButton={false} render={<Link href='/call' />}>
+              <Icons.phoneCall className='size-3.5' /> Phone call
+            </Button>
+          </EmptyPanel>
         ) : (
           <Table>
             <TableHeader>

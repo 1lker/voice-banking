@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Icons } from '@/components/icons';
+import { EmptyPanel } from '@/components/empty-panel';
 import { cn } from '@/lib/utils';
 import { ConfirmationCard } from '@/features/platform/confirmation-card';
 import { LayerView } from '@/features/platform/layer-view';
@@ -326,7 +327,11 @@ export function AgentStudio() {
           </CardHeader>
           <CardContent className='space-y-2'>
             {v.toolEvents.length === 0 && (
-              <p className='text-muted-foreground text-sm'>No tool calls yet.</p>
+              <EmptyPanel
+                icon='shield'
+                title='No tool calls yet'
+                description='Each action the model proposes appears here with the policy rules that allowed or blocked it.'
+              />
             )}
             {v.toolEvents.map((t) => (
               <details key={t.id} className='rounded-md border p-2 text-xs'>

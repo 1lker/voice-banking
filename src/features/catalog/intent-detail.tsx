@@ -111,7 +111,7 @@ export function IntentDetail({
 
   return (
     <Sheet open={!!intentId} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className='w-full overflow-y-auto sm:max-w-xl'>
+      <SheetContent className='overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-xl'>
         <SheetHeader>
           <SheetTitle>{it ? lbl(it.label) : 'Loading…'}</SheetTitle>
           <SheetDescription>

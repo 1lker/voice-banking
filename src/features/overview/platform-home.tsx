@@ -206,7 +206,7 @@ export function PlatformHome() {
                   has ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
                   has && m.humanCostPerCallUsd > 0
                     ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
-                    : ''
+                    : 'Human cost minus AI cost'
                 ],
                 ['Open exceptions', m ? String(m.openExceptions) : '–', 'for a person']
               ].map(([k, v, sub], i) => (

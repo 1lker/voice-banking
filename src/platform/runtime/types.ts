@@ -173,6 +173,8 @@ export interface ConfirmationCard {
 export interface PendingAction {
   /** When the read-back was issued: only a customer turn after this can confirm. */
   requestedAt?: string;
+  /** The gate already waited once for a late transcript on this read-back. */
+  waited?: boolean;
   confirmationId: string;
   callId: string;
   action: string;

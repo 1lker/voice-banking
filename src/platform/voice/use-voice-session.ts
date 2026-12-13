@@ -226,7 +226,8 @@ export function useVoiceSession(opts: UseVoiceSessionOptions) {
         setToolEvents((p) => p.map((e) => (e.id === fc.call_id ? { ...e, result, decision } : e)));
         if (result?.status === 'awaiting_confirmation' && result.card)
           setPending(result.card as ConfirmationCard);
-        if (fc.name === 'confirm_pending_action') setPending(null);
+        if (fc.name === 'confirm_pending_action' && result?.status !== 'awaiting_confirmation')
+          setPending(null);
         if (fc.name === 'end_call' || result?.hangup === true) {
           endRequested.current = true;
           // The AI leg is closing (handoff / ended): the caller can no longer start a new model turn.

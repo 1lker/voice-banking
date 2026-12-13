@@ -103,6 +103,12 @@ const VERBATIM = (lang: Lang, then: 'listen' | 'hangup') =>
     lang,
     `"say" alanındaki cümleyi bir kez, aynen söyle; önüne ya da arkasına hiçbir şey ekleme. ${then === 'hangup' ? 'Ardından sus: görüşme senden çıkıyor.' : 'Ardından sus ve müşteriyi bekle.'}`,
     `Say the "say" line once, word for word; add nothing before or after it. ${then === 'hangup' ? 'Then stop: the call is leaving you.' : 'Then stop and wait for the customer.'}`
+  ) +
+  // Some LLMs read a parked change as a failure and hand the call off. Say what it is.
+  tr(
+    lang,
+    ' Bu normal bir adım; bir hata ya da sorun yok, hata oldu deme ve bu yüzden human_handoff çağırma.',
+    ' This is the normal next step; nothing failed, so do not say there was an issue and do not call human_handoff because of it.'
   );
 
 /** Put the code-written line first so the model reads it before any raw fact. */

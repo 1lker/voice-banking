@@ -47,6 +47,8 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
   optsRef.current = opts;
   const endRequested = useRef(false);
   const greeted = useRef(false);
+  /** After a hangup result: the closing line has started playing. */
+  const spokeAfterEnd = useRef(false);
   const volume = useRef(1);
   const outMuted = useRef(false);
   const seq = useRef(0);
@@ -128,15 +130,18 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
       setToolEvents((p) => p.map((e) => (e.id === toolCallId ? { ...e, result, decision } : e)));
       if (result?.status === 'awaiting_confirmation' && result.card)
         setPending(result.card as ConfirmationCard);
-      if (name === 'confirm_pending_action') setPending(null);
+      if (name === 'confirm_pending_action' && result?.status !== 'awaiting_confirmation')
+        setPending(null);
       if (name === 'end_call' || result?.hangup === true) {
         endRequested.current = true;
         // The AI leg is closing (handoff / ended): the caller can no longer start a new model turn.
         conv.current?.setMicMuted(true);
-        // Let the goodbye play out, then hang up (the phone UI watches the end_call tool event).
+        // Hang up once the closing line has been spoken (see onModeChange). The line is produced after
+        // this result returns and takes several seconds; a fixed 2.5 s cut it off or skipped it.
+        spokeAfterEnd.current = false;
         setTimeout(() => {
-          if (optsRef.current.channel === 'web') stop();
-        }, 2500);
+          if (endRequested.current && optsRef.current.channel === 'web') stop();
+        }, 15_000);
       }
       return JSON.stringify(result ?? { error: 'no result' });
     },
@@ -216,8 +221,15 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
           console.warn('[elevenlabs]', message);
           setError(String(message));
         },
-        onModeChange: ({ mode }: { mode: 'speaking' | 'listening' }) =>
-          setAgentSpeaking(mode === 'speaking'),
+        onModeChange: ({ mode }: { mode: 'speaking' | 'listening' }) => {
+          setAgentSpeaking(mode === 'speaking');
+          if (!endRequested.current) return;
+          if (mode === 'speaking') spokeAfterEnd.current = true;
+          else if (spokeAfterEnd.current)
+            setTimeout(() => {
+              if (optsRef.current.channel === 'web') stop();
+            }, 600);
+        },
         onVadScore: ({ vadScore }: { vadScore: number }) => setUserSpeaking(vadScore > 0.6),
         onMessage: (m: { message: string; role?: 'user' | 'agent'; source?: 'user' | 'ai' }) => {
           const role = m.role ?? (m.source === 'ai' ? 'agent' : 'user');

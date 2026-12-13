@@ -1,5 +1,8 @@
 import 'server-only';
 import { buildTools } from '../agent/build';
+import { getCatalog, routeUtterance } from '../catalog/loader';
+import { routingAccuracy } from '../catalog/router';
+import { allIntents } from '../catalog/schema';
 import { startCall } from '../runtime/calls';
 import { handleToolCall, resolveConfirmation } from '../runtime/orchestrator';
 import { getAdapter, getBank, rt, setActiveBank, withIsolatedRuntime } from '../runtime/state';
@@ -283,6 +286,69 @@ export const SCENARIOS: Scenario[] = [
       check(
         !names.includes('explain_fee') && names.includes('card_freeze'),
         'tools not driven by config'
+      );
+    }
+  },
+  {
+    id: 'catalog.routing_accuracy',
+    area: 'portability',
+    title: 'Intent catalog: held-out routing top-3 >= 90% across ~1000 intents',
+    async run(bankId) {
+      const r = routingAccuracy(getCatalog(bankId));
+      check(r.n >= 500, `catalog too small: ${r.n}`);
+      check(r.top3 >= 0.9, `top-3 ${(r.top3 * 100).toFixed(1)}%`);
+      check(r.avgQueryMs < 25, `router too slow: ${r.avgQueryMs.toFixed(1)} ms`);
+    }
+  },
+  {
+    id: 'catalog.intent_eval_cases',
+    area: 'portability',
+    title: 'Intent catalog: every intent eval case routes as expected',
+    async run(bankId) {
+      for (const it of allIntents(getCatalog(bankId)))
+        for (const e of it.evals ?? []) {
+          const got = routeUtterance(bankId, e.say, 3).hits.map((h) => h.intentId);
+          check(got.includes(e.expect.intent ?? it.id), `"${e.say}" -> ${got[0]} (want ${it.id})`);
+        }
+    }
+  },
+  {
+    id: 'catalog.shadow_intent_escalates',
+    area: 'guardrails',
+    title: 'Go-live gate: an intent still in shadow cannot run its action live',
+    async run(bankId) {
+      const c = await openCall(bankId);
+      const shadow = allIntents(getCatalog(bankId)).find((i) => i.status === 'shadow')!;
+      c.call.routedIntent = {
+        id: shadow.id,
+        label: shadow.id,
+        capability: 'fee_explain',
+        status: 'shadow',
+        score: 0.9,
+        ms: 1,
+        text: 'x'
+      };
+      const r = await c.tool('explain_fee', {});
+      check(
+        r.status === 'escalated' ||
+          r.decision === 'escalate' ||
+          /human|specialist|uzman/i.test(JSON.stringify(r)),
+        `got ${JSON.stringify(r).slice(0, 120)}`
+      );
+    }
+  },
+  {
+    id: 'catalog.lookup_live_answer',
+    area: 'reads',
+    title: 'lookup_intent returns the live intent and its tool',
+    async run(bankId) {
+      const c = await openCall(bankId);
+      const r = await c.tool('lookup_intent', {
+        utterance: getBank(bankId).country === 'TR' ? 'kartımı kaybettim' : 'I lost my card'
+      });
+      check(
+        r.found && r.intent === 'cards.lost_stolen' && r.tool === 'card_freeze',
+        JSON.stringify(r).slice(0, 160)
       );
     }
   },

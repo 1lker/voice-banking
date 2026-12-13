@@ -1,0 +1,310 @@
+'use client';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Icons } from '@/components/icons';
+import { cn } from '@/lib/utils';
+import { useBanks } from '@/features/platform/use-platform';
+import { useCallback, useEffect, useState } from 'react';
+
+type Status = 'live' | 'shadow' | 'off';
+type L = { tr?: string; en?: string };
+interface Row {
+  id: string;
+  domain: string;
+  label: L;
+  capability: string;
+  status: Status;
+  risk: string;
+  source: string;
+  examples: string[];
+  routed: boolean | null;
+}
+interface Data {
+  bankId: string;
+  stats: {
+    total: number;
+    live: number;
+    shadow: number;
+    off: number;
+    domains: number;
+    routing: { top1: number; top3: number; avgQueryMs: number; n: number };
+  };
+  domains: { id: string; label: L; n: number; live: number }[];
+  total: number;
+  page: number;
+  size: number;
+  rows: Row[];
+}
+interface Hit {
+  id: string;
+  score: number;
+  label: L;
+  status: Status;
+  capability: string;
+}
+
+const STATUS_STYLE: Record<Status, string> = {
+  live: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  shadow: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  off: 'bg-muted text-muted-foreground'
+};
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+export function CatalogView() {
+  const { data: banks } = useBanks();
+  const bankId = banks?.activeId;
+  const lang = banks?.banks.find((b) => b.id === bankId)?.country === 'US' ? 'en' : 'tr';
+  const [data, setData] = useState<Data | null>(null);
+  const [q, setQ] = useState('');
+  const [domain, setDomain] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(0);
+  const [probe, setProbe] = useState('');
+  const [hits, setHits] = useState<{ ms: number; hits: Hit[] } | null>(null);
+
+  const load = useCallback(async () => {
+    if (!bankId) return;
+    const p = new URLSearchParams({ bankId, q, domain, status, page: String(page), size: '50' });
+    setData(await (await fetch(`/api/catalog?${p}`)).json());
+  }, [bankId, q, domain, status, page]);
+  useEffect(() => {
+    const id = setTimeout(load, 150);
+    return () => clearTimeout(id);
+  }, [load]);
+
+  const setIntent = async (intentId: string, s: Status) => {
+    setData(
+      (d) => d && { ...d, rows: d.rows.map((r) => (r.id === intentId ? { ...r, status: s } : r)) }
+    );
+    await fetch('/api/catalog/status', {
+      method: 'POST',
+      body: JSON.stringify({ bankId, intentId, status: s })
+    });
+    void load();
+  };
+  const tryRoute = async () => {
+    if (!probe.trim()) return;
+    setHits(
+      await (
+        await fetch('/api/catalog/route-test', {
+          method: 'POST',
+          body: JSON.stringify({ bankId, text: probe })
+        })
+      ).json()
+    );
+  };
+
+  const st = data?.stats;
+  const pages = data ? Math.ceil(data.total / data.size) : 0;
+  const lbl = (l: L) => l[lang] ?? l.en ?? l.tr ?? '';
+
+  return (
+    <div className='flex flex-col gap-4'>
+      <div className='grid gap-4 md:grid-cols-5'>
+        {[
+          { t: 'Intents', v: st?.total ?? '…', d: `${st?.domains ?? '…'} domains` },
+          { t: 'Live', v: st?.live ?? '…', d: 'agent resolves end to end' },
+          { t: 'Shadow', v: st?.shadow ?? '…', d: 'agent drafts, human handles' },
+          {
+            t: 'Routing accuracy',
+            v: st ? pct(st.routing.top1) : '…',
+            d: st ? `top-3 ${pct(st.routing.top3)} · held-out examples` : ''
+          },
+          {
+            t: 'Router latency',
+            v: st ? `${st.routing.avgQueryMs.toFixed(1)} ms` : '…',
+            d: 'per utterance, no LLM call'
+          }
+        ].map((k) => (
+          <Card key={k.t}>
+            <CardHeader className='pb-2'>
+              <CardDescription className='text-xs'>{k.t}</CardDescription>
+              <CardTitle className='text-2xl tabular-nums'>{k.v}</CardTitle>
+            </CardHeader>
+            <CardContent className='text-muted-foreground text-xs'>{k.d}</CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className='text-base'>Try the router</CardTitle>
+          <CardDescription>
+            Every caller utterance is routed against the whole catalog on the server, in parallel
+            with the voice model. The agent only loads the tool the intent needs, and the policy
+            engine refuses to run an intent that is not live yet.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className='flex flex-col gap-3'>
+          <div className='flex gap-2'>
+            <Input
+              value={probe}
+              onChange={(e) => setProbe(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && tryRoute()}
+              placeholder={
+                lang === 'tr'
+                  ? 'ör. kredi kartımın yıllık ücretini iade eder misiniz'
+                  : 'e.g. can you waive my card annual fee'
+              }
+            />
+            <Button onClick={tryRoute}>
+              <Icons.route className='size-4' /> Route
+            </Button>
+          </div>
+          {hits && (
+            <div className='flex flex-col gap-1 text-sm'>
+              <span className='text-muted-foreground text-xs'>{hits.ms} ms</span>
+              {hits.hits.map((h, i) => (
+                <div
+                  key={h.id}
+                  className={cn(
+                    'flex items-center gap-3 rounded-md border px-3 py-2',
+                    i === 0 && 'border-[#2EC4B6]'
+                  )}
+                >
+                  <span className='w-12 tabular-nums text-xs'>{h.score.toFixed(2)}</span>
+                  <span className='flex-1'>{lbl(h.label)}</span>
+                  <code className='text-muted-foreground text-[11px]'>{h.id}</code>
+                  <Badge variant='outline'>{h.capability}</Badge>
+                  <span className={cn('rounded px-2 py-0.5 text-xs', STATUS_STYLE[h.status])}>
+                    {h.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className='flex flex-col gap-3 md:flex-row md:items-center md:justify-between'>
+          <div>
+            <CardTitle className='text-base'>Catalog</CardTitle>
+            <CardDescription>
+              {data ? `${data.total} of ${st?.total} intents` : 'Loading…'} · shipped core intents
+              plus intents compiled from the bank’s calls and procedures
+            </CardDescription>
+          </div>
+          <div className='flex flex-wrap gap-2'>
+            <Input
+              className='w-56'
+              placeholder='Search intents or examples'
+              value={q}
+              onChange={(e) => (setQ(e.target.value), setPage(0))}
+            />
+            <select
+              className='border-input bg-background h-9 rounded-md border px-2 text-sm'
+              value={domain}
+              onChange={(e) => (setDomain(e.target.value), setPage(0))}
+            >
+              <option value=''>All domains</option>
+              {data?.domains.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {lbl(d.label)} ({d.live}/{d.n} live)
+                </option>
+              ))}
+            </select>
+            <select
+              className='border-input bg-background h-9 rounded-md border px-2 text-sm'
+              value={status}
+              onChange={(e) => (setStatus(e.target.value), setPage(0))}
+            >
+              <option value=''>Any status</option>
+              <option value='live'>Live</option>
+              <option value='shadow'>Shadow</option>
+              <option value='off'>Off</option>
+            </select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <table className='w-full text-sm'>
+            <thead>
+              <tr className='text-muted-foreground border-b text-left text-xs'>
+                <th className='py-2'>Intent</th>
+                <th>Capability</th>
+                <th>Risk</th>
+                <th>Source</th>
+                <th title='Held-out example routes back to this intent'>Eval</th>
+                <th className='w-56'>Go-live</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data?.rows.map((r) => (
+                <tr key={r.id} className='border-b last:border-0'>
+                  <td className='py-2'>
+                    <div>{lbl(r.label)}</div>
+                    <code className='text-muted-foreground text-[10px]'>{r.id}</code>
+                    <div className='text-muted-foreground truncate text-[11px] italic'>
+                      “{r.examples[0]}”
+                    </div>
+                  </td>
+                  <td>
+                    <Badge variant='outline'>{r.capability}</Badge>
+                  </td>
+                  <td className={cn('text-xs', r.risk === 'high' && 'text-destructive')}>
+                    {r.risk}
+                  </td>
+                  <td className='text-muted-foreground text-xs'>{r.source}</td>
+                  <td className='text-xs'>
+                    {r.routed == null ? (
+                      '–'
+                    ) : r.routed ? (
+                      <span className='text-emerald-600'>✓</span>
+                    ) : (
+                      <span className='text-destructive'>✗</span>
+                    )}
+                  </td>
+                  <td>
+                    <div className='inline-flex overflow-hidden rounded-md border'>
+                      {(['live', 'shadow', 'off'] as Status[]).map((s) => (
+                        <button
+                          key={s}
+                          type='button'
+                          onClick={() => setIntent(r.id, s)}
+                          className={cn(
+                            'px-2.5 py-1 text-xs capitalize',
+                            r.status === s
+                              ? STATUS_STYLE[s] + ' font-semibold'
+                              : 'text-muted-foreground hover:bg-muted'
+                          )}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {pages > 1 && (
+            <div className='mt-3 flex items-center justify-end gap-2 text-sm'>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={page === 0}
+                onClick={() => setPage(page - 1)}
+              >
+                <Icons.chevronLeft className='size-4' />
+              </Button>
+              <span className='tabular-nums'>
+                {page + 1} / {pages}
+              </span>
+              <Button
+                variant='outline'
+                size='sm'
+                disabled={page + 1 >= pages}
+                onClick={() => setPage(page + 1)}
+              >
+                <Icons.chevronRight className='size-4' />
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

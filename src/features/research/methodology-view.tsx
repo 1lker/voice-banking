@@ -1,12 +1,12 @@
 'use client';
 
+import { PlainExplainer } from './components/plain-explainer';
 import { shadowWords } from './components/shadow-words';
 import { useQuery } from '@tanstack/react-query';
 import { BankCollaboration } from './components/bank-collaboration';
 import {
   Figure,
   Hero,
-  KeyPoints,
   Prose,
   ResearchShell,
   Section,
@@ -93,35 +93,7 @@ export function MethodologyView() {
         }
       />
 
-      <KeyPoints
-        points={[
-          {
-            href: '#bank',
-            title: 'The bank brings the scenarios',
-            body: 'Their experts and test team work with us at every step, and sign off before go-live.'
-          },
-          {
-            href: '#compiler',
-            title: 'Documents become settings',
-            body: s
-              ? `${s.materials.files} source files became ${s.intents.length} intents, each rule citing its document.`
-              : 'Documents are compiled into a reviewed settings file.'
-          },
-          {
-            href: '#shadow',
-            title: 'Checked in shadow first',
-            body:
-              s && w
-                ? `The agent reached ${w.ref} on ${s.agree} of ${s.calls} ${w.unit}, without acting.`
-                : 'The agent re-decides the bank’s cases without acting.'
-          },
-          {
-            href: '#gate',
-            title: 'Live one call reason at a time',
-            body: 'Anything not proven stays in shadow while humans keep handling it.'
-          }
-        ]}
-      />
+      <PlainExplainer />
 
       <Section
         id='bank'

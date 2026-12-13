@@ -17,6 +17,7 @@ describe('page guide', () => {
   });
   it.each(navUrls)('%s says where its data comes from and what to say in the demo', (url) => {
     const x = PAGE_EXTRAS[url];
+    expect(x?.plain.length).toBeGreaterThan(10);
     expect(x?.data.length).toBeGreaterThan(0);
     expect(x?.demo.length).toBeGreaterThan(20);
   });

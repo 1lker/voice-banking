@@ -36,6 +36,7 @@ interface Decision {
   confidence: number;
   decidedBy: StageName;
   reason: string;
+  signal?: 'abuse' | null;
   stages: Stage[];
   hits: Hit[];
 }
@@ -137,6 +138,7 @@ export function RouterPanel({
   const [err, setErr] = useState<string | null>(null);
   const [ev, setEv] = useState<EvalState | null>(null);
   const [evBusy, setEvBusy] = useState(false);
+  const [showCands, setShowCands] = useState(false);
   const lbl = (l: L) => l[lang] ?? l.en ?? l.tr ?? '';
 
   const loadEval = useCallback(async () => {
@@ -159,6 +161,7 @@ export function RouterPanel({
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       setRes(await r.json());
+      setShowCands(false);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -262,7 +265,11 @@ export function RouterPanel({
               <p className='text-xs'>
                 {res.reason}
                 {!routed &&
+                  res.signal !== 'abuse' &&
                   ' The agent answers from its instructions or hands off; nothing is gated on a guess.'}
+                {routed &&
+                  res.signal === 'abuse' &&
+                  ' Profanity was set aside before routing and the call is flagged for the conduct policy.'}
               </p>
             </div>
 
@@ -310,19 +317,30 @@ export function RouterPanel({
                 ))}
             </div>
 
-            {res.hits.length > 0 && (
+            {routed && res.hits.length > 0 && (
               <span className='text-muted-foreground text-xs'>
-                {routed ? 'Chosen intent and the runners-up' : 'Closest candidates (not acted on)'}
+                Chosen intent and the runners-up
               </span>
             )}
-            {res.hits.map((h) => (
+            {!routed && res.hits.length > 0 && (
+              <button
+                type='button'
+                onClick={() => setShowCands((v) => !v)}
+                className='text-muted-foreground hover:text-foreground self-start text-xs underline-offset-2 hover:underline'
+              >
+                {showCands ? 'Hide' : 'Show'} the {res.hits.length} nearest catalog entries the
+                router looked at and rejected
+              </button>
+            )}
+            {(routed || showCands ? res.hits : []).map((h) => (
               <button
                 type='button'
                 key={h.id}
                 onClick={() => onOpenIntent(h.id)}
                 className={cn(
                   'hover:bg-muted/50 flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-left',
-                  routed && h.id === res.intentId && 'border-[#2EC4B6]'
+                  routed && h.id === res.intentId && 'border-[#2EC4B6]',
+                  !routed && 'opacity-60'
                 )}
               >
                 <span className='text-muted-foreground w-28 shrink-0 text-[11px] tabular-nums'>

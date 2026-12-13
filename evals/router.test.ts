@@ -53,6 +53,31 @@ describe('lexical stage', () => {
       expect(d).toMatchObject({ decision: 'abstain', decidedBy: 'gate' });
     }
   });
+  test('profanity is caught at the gate, and set aside when there is a real request', () => {
+    for (const say of [
+      'siktir git',
+      'amk',
+      'fuck you',
+      'you are a fucking idiot',
+      'şerefsizler',
+      'salak mısın'
+    ]) {
+      const d = decideFast(deps, say);
+      expect(d, say).toMatchObject({ decision: 'abstain', decidedBy: 'gate', signal: 'abuse' });
+      expect(d.candidates).toHaveLength(0);
+    }
+    const d = decideFast(deps, 'kartımı kaybettim lan şerefsizler');
+    expect(d).toMatchObject({ decision: 'route', intentId: 'cards.lost_stolen', signal: 'abuse' });
+    // "sık sık" (often) and "mal" (goods) are not swearing
+    expect(decideFast(deps, 'sık sık kartım reddediliyor').signal).toBeUndefined();
+  });
+  test('digits only and empty input stop at the gate', () => {
+    for (const say of ['', '   ', '1234 5678', '500', '...', '😀'])
+      expect(decideFast(deps, say), JSON.stringify(say)).toMatchObject({
+        decision: 'abstain',
+        decidedBy: 'gate'
+      });
+  });
   test('in-catalog recall holds and the fast path is fast', () => {
     const acc = routingAccuracy(catalog);
     expect(acc.top3).toBeGreaterThanOrEqual(0.9);

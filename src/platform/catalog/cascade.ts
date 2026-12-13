@@ -8,6 +8,7 @@ import {
 } from './calibration';
 import { lexicalRoute, type LexResult, type RouterIndex } from './router';
 import type { Intent } from './schema';
+import { splitAbuse, STOPWORDS } from './text';
 
 /**
  * The router cascade. Each stage either decides or passes the utterance on:
@@ -51,6 +52,12 @@ export interface RouteDecision {
   ms: number;
   stages: StageTrace[];
   candidates: Candidate[];
+  /**
+   * What the gate noticed besides the intent. 'abuse': profanity or insults;
+   * the turn belongs to the bank's conduct policy (calm redirect, warning,
+   * then transfer or end), not to a catalog intent.
+   */
+  signal?: 'abuse';
 }
 
 export interface SemanticStage {
@@ -104,12 +111,19 @@ interface LexStageOut {
   confidence: number;
   traces: StageTrace[];
   done?: RouteDecision;
+  /** Profanity was set aside before routing. */
+  abuse?: boolean;
+  /** The utterance as the later stages should see it (profanity removed). */
+  text?: string;
 }
 
 /** Gate + lexical, synchronous. `done` is set when one of them decided. */
-export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
+export function runFastStages(deps: CascadeDeps, rawText: string): LexStageOut {
   const cal = deps.calibration ?? CALIBRATION;
   const t0 = performance.now();
+  // Profanity is never routing evidence: it is set aside, and what is left (if anything) is routed.
+  const { abusive, rest } = splitAbuse(rawText);
+  const text = abusive.length ? rest.join(' ') : rawText;
   const lex = lexicalRoute(deps.index, text, 10);
   const features = lexFeatures(lex);
   const ms = r3(performance.now() - t0);
@@ -118,30 +132,53 @@ export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
     lexical: h.score,
     coverage: h.coverage
   }));
-
-  if (lex.contentTokens === 0) {
-    const gate: StageTrace = {
-      stage: 'gate',
-      verdict: 'abstain',
-      ms,
-      note: 'Only filler, greeting or acknowledgement words: nothing to route.'
-    };
+  const gateStop = (note: string, reason: string, signal?: 'abuse'): LexStageOut => {
+    const gate: StageTrace = { stage: 'gate', verdict: 'abstain', ms, note };
     return {
       lex,
       features,
       confidence: 0,
       traces: [gate],
+      abuse: !!signal,
       done: {
         decision: 'abstain',
         confidence: 0,
         decidedBy: 'gate',
-        reason: 'No request in this utterance (back-channel or greeting).',
+        reason,
         ms,
         stages: [gate],
-        candidates: []
+        candidates: [],
+        signal
       }
     };
+  };
+
+  const content = rest.filter((w) => !STOPWORDS.has(w));
+  if (abusive.length) {
+    // Abuse with no real request behind it (or only a word or two the catalog does not know): stop here.
+    const hasRequest =
+      content.length >= 3 ||
+      (content.length >= 2 &&
+        lex.hits.length > 0 &&
+        features.coverage >= 0.5 &&
+        features.score >= 0.3);
+    if (!hasRequest)
+      return gateStop(
+        'Profanity or insult with no banking request in it.',
+        'Abusive language: handled by the bank’s conduct policy (calm redirect, one warning, then transfer or end), not by a catalog intent.',
+        'abuse'
+      );
   }
+  if (lex.contentTokens === 0)
+    return gateStop(
+      'Only filler, greeting or acknowledgement words: nothing to route.',
+      'No request in this utterance (back-channel or greeting).'
+    );
+  if (content.every((w) => /^[0-9]+$/.test(w)))
+    return gateStop(
+      'Digits only: an answer to something the agent asked, not a new request.',
+      'Only numbers in this utterance (an amount, a code or a card number being read out).'
+    );
 
   const confidence = lex.hits.length ? lexConfidence(features, cal) : 0;
   const top = lex.hits[0];
@@ -161,13 +198,22 @@ export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
     features: { ...features },
     note: `${bits.join(' · ')}${accept ? '' : ` · below accept threshold ${cal.lexical.accept}`}`
   };
-  const gate: StageTrace = { stage: 'gate', verdict: 'pass', ms: 0, note: 'Has content words.' };
+  const gate: StageTrace = {
+    stage: 'gate',
+    verdict: 'pass',
+    ms: 0,
+    note: abusive.length
+      ? `Has a request; profanity set aside (${abusive.length} word${abusive.length > 1 ? 's' : ''}).`
+      : 'Has content words.'
+  };
   const traces = [gate, trace];
   return {
     lex,
     features,
     confidence,
     traces,
+    abuse: abusive.length > 0,
+    text,
     done: accept
       ? {
           decision: 'route',
@@ -177,7 +223,8 @@ export function runFastStages(deps: CascadeDeps, text: string): LexStageOut {
           reason: `Words match this intent directly (${bits[0]}).`,
           ms,
           stages: traces,
-          candidates
+          candidates,
+          signal: abusive.length ? 'abuse' : undefined
         }
       : undefined
   };
@@ -196,6 +243,7 @@ export function abstainAfter(
     confidence: r2(fast.confidence),
     decidedBy: stage,
     reason,
+    signal: fast.abuse ? 'abuse' : undefined,
     ms: r3(stages.reduce((a, s) => a + s.ms, 0)),
     stages,
     candidates:
@@ -217,10 +265,12 @@ export function decideFast(deps: CascadeDeps, text: string): RouteDecision {
   );
 }
 
-export async function routeCascade(deps: CascadeDeps, text: string): Promise<RouteDecision> {
+export async function routeCascade(deps: CascadeDeps, rawText: string): Promise<RouteDecision> {
   const cal = deps.calibration ?? CALIBRATION;
-  const fast = runFastStages(deps, text);
+  const fast = runFastStages(deps, rawText);
   if (fast.done) return fast.done;
+  const text = fast.text ?? rawText;
+  const signal = fast.abuse ? ('abuse' as const) : undefined;
   if (deps.maxStage === 'gate' || deps.maxStage === 'lexical')
     return abstainAfter(fast, 'lexical', 'Lexical match is not confident enough.');
 
@@ -290,6 +340,7 @@ export async function routeCascade(deps: CascadeDeps, text: string): Promise<Rou
             intentId: top.intentId,
             confidence: r2(conf),
             decidedBy: 'semantic',
+            signal,
             reason: f.agree
               ? 'Meaning and wording both point to this intent.'
               : 'Closest intent by meaning, although the wording differs from its examples.',
@@ -352,6 +403,7 @@ export async function routeCascade(deps: CascadeDeps, text: string): Promise<Rou
           intentId: v.intentId,
           confidence: r2(v.confidence),
           decidedBy: 'llm',
+          signal,
           reason: v.why,
           ms: total(),
           stages: [...fast.traces, ...extra],

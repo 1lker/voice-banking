@@ -73,6 +73,17 @@ export function seedTrCollections() {
       SEGMENT_KODU: 'B',
       MUSTERI_BASLANGIC: '05.11.2020',
       UYARI_KODLARI: []
+    },
+    {
+      // Lives in Germany: his registered address is in Berlin, so the call window
+      // is checked against Berlin time (two hours behind Istanbul in winter).
+      MUSTERI_NO: '10835517',
+      AD_SOYAD: 'Kemal Öztürk',
+      GSM: '+4915112345678',
+      DIL_KODU: 'TR',
+      SEGMENT_KODU: 'B',
+      MUSTERI_BASLANGIC: '17.08.2016',
+      UYARI_KODLARI: []
     }
   ];
   const hesaplar: HesapKaydi[] = [
@@ -95,6 +106,16 @@ export function seedTrCollections() {
       BAKIYE_KURUS: -1874500,
       KULLANILABILIR_KURUS: 0,
       DOVIZ: 'TL'
+    },
+    {
+      HESAP_NO: '7797340',
+      MUSTERI_NO: '10835517',
+      IBAN: 'TR210010009999907788001133',
+      HESAP_TURU: 'KREDI',
+      ACIKLAMA: 'Kredi Kartı',
+      BAKIYE_KURUS: -2196000,
+      KULLANILABILIR_KURUS: 0,
+      DOVIZ: 'TL'
     }
   ];
   const kartlar: KartKaydi[] = [
@@ -113,6 +134,15 @@ export function seedTrCollections() {
       HESAP_NO: '7796120',
       KART_NO_SON4: '1185',
       MARKA: 'MC',
+      TIP: 'KREDI',
+      DURUM: 'G'
+    },
+    {
+      KART_ID: 'K-794',
+      MUSTERI_NO: '10835517',
+      HESAP_NO: '7797340',
+      KART_NO_SON4: '3352',
+      MARKA: 'TROY',
       TIP: 'KREDI',
       DURUM: 'G'
     }
@@ -153,6 +183,23 @@ export function seedTrCollections() {
       ARAMA_DENEMELERI: [],
       ITIRAZ_ACIK: false,
       SAAT_DILIMI: 'Europe/Istanbul'
+    },
+    {
+      DOSYA_NO: 'THS-24046',
+      MUSTERI_NO: '10835517',
+      HESAP_NO: '7797340',
+      KART_ID: 'K-794',
+      URUN: 'Kredi Kartı',
+      GECIKEN_TUTAR_KURUS: 520000,
+      ASGARI_ODEME_KURUS: 520000,
+      TOPLAM_BORC_KURUS: 2196000,
+      SON_ODEME_TARIHI: day(22),
+      GECIKME_GUN: 22,
+      DOGUM_YILI: '1979',
+      ARANMAMA_TALEBI: false,
+      ARAMA_DENEMELERI: [],
+      ITIRAZ_ACIK: false,
+      SAAT_DILIMI: 'Europe/Berlin'
     }
   ];
   return { musteriler, hesaplar, kartlar, dosyalar };

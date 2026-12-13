@@ -1,0 +1,91 @@
+name: Promote to demo
+
+# The demo service (voice-banking-demo) is never touched by merges to main.
+# Run this by hand to pin the demo to a known-good image:
+#   Actions -> Promote to demo -> Run workflow
+# Leave "image_tag" empty to promote whatever the dev service runs right now,
+# or paste a commit SHA from main to pin that exact build (also used to roll back).
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Commit SHA to promote (empty = what dev runs now)'
+        required: false
+        default: ''
+
+concurrency:
+  group: promote-demo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  SERVICE: voice-banking-demo
+  IMAGE_REPO: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/voice-banking/app
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Resolve image
+        id: image
+        run: |
+          if [ -n "${{ inputs.image_tag }}" ]; then
+            IMAGE="${IMAGE_REPO}:${{ inputs.image_tag }}"
+          else
+            IMAGE=$(gcloud run services describe voice-banking --region "$REGION" --project "$PROJECT_ID" \
+              --format='value(spec.template.spec.containers[0].image)')
+          fi
+          echo "Promoting $IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy demo
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE }}
+          region: ${{ env.REGION }}
+          image: ${{ steps.image.outputs.image }}
+          flags: >-
+            --no-invoker-iam-check
+            --port=8080
+            --cpu=4
+            --memory=8Gi
+            --min-instances=1
+            --max-instances=1
+            --concurrency=250
+            --timeout=3600
+            --cpu-boost
+            --no-cpu-throttling
+            --session-affinity
+          env_vars: |
+            GCS_BUCKET=ilker-yoru-testing-voice-banking
+            PUBLIC_BASE_DOMAIN=bank.secoa.ai
+            PLATFORM_HOST=voice.secoa.ai
+          secrets: |
+            OPENAI_API_KEY=OPENAI_API_KEY:latest
+            GOOGLE_AI_API_KEY=GOOGLE_AI_API_KEY:latest
+
+      - name: Smoke test
+        run: |
+          URL="${{ steps.deploy.outputs.url }}"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/health" || true)
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          [ "$code" = "200" ] || { echo "Health check failed ($code)"; exit 1; }
+          echo "### Demo live at $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Image: ${{ steps.image.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"

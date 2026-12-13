@@ -253,7 +253,7 @@ export function AgentStudio() {
                 <p className='text-muted-foreground text-xs'>
                   {live
                     ? 'Hold the button and talk, or tap a line to send it:'
-                    : 'Start the session, then talk or tap a line:'}
+                    : 'Tap the microphone below to start, then talk or tap a line:'}
                 </p>
                 <div className='flex flex-wrap justify-center gap-2'>
                   {(lang === 'tr'
@@ -314,17 +314,24 @@ export function AgentStudio() {
         </div>
         <div className='flex flex-col items-center gap-3 border-t p-4'>
           <button
-            disabled={!live}
+            // Before the session the big button starts it, so there is one obvious thing to press
+            disabled={!live && (!customerId || v.state === 'connecting')}
+            aria-label={live ? 'Hold to talk' : 'Start session'}
+            onClick={() => {
+              if (!live) void v.start();
+            }}
             onPointerDown={() => {
+              if (!live) return;
               setPressing(true);
               v.pttDown();
             }}
             onPointerUp={() => {
+              if (!live) return;
               setPressing(false);
               v.pttUp();
             }}
             onPointerLeave={() => {
-              if (pressing) {
+              if (live && pressing) {
                 setPressing(false);
                 v.pttUp();
               }
@@ -332,7 +339,9 @@ export function AgentStudio() {
             className={cn(
               'relative flex size-20 select-none items-center justify-center rounded-full text-white shadow-lg transition-all',
               !live
-                ? 'bg-muted-foreground/30'
+                ? v.state === 'connecting'
+                  ? 'bg-muted-foreground/40 animate-pulse'
+                  : 'bg-brand hover:scale-105'
                 : pressing
                   ? 'scale-110 bg-red-500'
                   : 'bg-brand hover:scale-105',
@@ -346,7 +355,9 @@ export function AgentStudio() {
           </button>
           <div className='text-muted-foreground text-xs'>
             {!live
-              ? 'Not connected'
+              ? v.state === 'connecting'
+                ? 'Connecting…'
+                : 'Tap to start the session'
               : pressing
                 ? 'Listening… release to send'
                 : v.agentSpeaking

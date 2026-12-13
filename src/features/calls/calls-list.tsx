@@ -22,6 +22,13 @@ import type { CallRecord } from '@/platform/runtime/types';
 import { callCost, durationMs, fmtDuration, usd } from './format';
 import { callerName, orderCalls, SimBadge, useWho, WhoToggle } from './call-filter';
 
+// Show vendors by name, not by internal id
+const PROVIDER_LABEL: Record<string, string> = {
+  'openai-realtime': 'OpenAI Realtime',
+  'gemini-live': 'Gemini Live',
+  elevenlabs: 'ElevenLabs'
+};
+
 export function CallsList() {
   const router = useRouter();
   const { active } = useBanks();
@@ -128,7 +135,9 @@ export function CallsList() {
                       <TableCell className='text-xs'>
                         {c.channel} · {c.lang}
                       </TableCell>
-                      <TableCell className='text-xs'>{c.provider}</TableCell>
+                      <TableCell className='text-xs'>
+                        {PROVIDER_LABEL[c.provider] ?? c.provider}
+                      </TableCell>
                       <TableCell>
                         {!c.endedAt ? (
                           <Badge className='bg-emerald-600 text-[10px]'>LIVE</Badge>

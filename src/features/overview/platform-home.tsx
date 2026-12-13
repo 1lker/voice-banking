@@ -199,30 +199,30 @@ export function PlatformHome() {
             <dl className='grid grid-cols-2 overflow-hidden rounded-lg bg-white/10 ring-1 ring-white/10 [&>div]:bg-zinc-950'>
               {[
                 [
-                  'Human handoff · requests it covers',
+                  'Sent to a person · calls it can handle',
                   mix?.covered.calls ? p100(mix.covered.handoffRate) : '–',
                   mix?.covered.calls
-                    ? `${p100(mix.covered.resolutionRate)} resolved by the agent · ${mix.covered.calls} calls`
+                    ? `${p100(mix.covered.resolutionRate)} solved by the agent alone · ${mix.covered.calls} calls`
                     : m
                       ? 'No production-mix calls yet'
                       : ''
                 ],
                 [
-                  'Human handoff · not covered yet',
+                  'Sent to a person · no tool yet',
                   mix?.outOfScope.calls ? p100(mix.outOfScope.handoffRate) : '–',
                   mix?.outOfScope.calls
-                    ? `${mix.outOfScope.calls} calls, ${p100(mix.outOfScope.calls / mix.calls)} of the mix: no tool yet`
+                    ? `${mix.outOfScope.calls} calls (${p100(mix.outOfScope.calls / mix.calls)} of traffic) ask for something the agent can't do yet; a clean handoff is right`
                     : ''
                 ],
                 [
-                  'Human handoff · stress test',
+                  'Sent to a person · hostile callers',
                   stress?.calls ? p100(stress.handoffRate) : '–',
                   stress?.calls
-                    ? `${p100(stress.resolutionRate)} resolved · ${p100(stress.abandonedRate ?? 0)} caller hung up · ${stress.calls} calls`
+                    ? `abuse, fraud panic, prompt injection · ${p100(stress.resolutionRate)} solved · ${stress.calls} calls`
                     : ''
                 ],
                 [
-                  'Cost per call',
+                  'AI cost per call',
                   has ? `$${m.avgCostUsd.toFixed(2)}` : '–',
                   has && m.humanCostPerCallUsd > 0
                     ? `vs $${m.humanCostPerCallUsd.toFixed(2)} human (assumed), ${p100(1 - m.avgCostUsd / m.humanCostPerCallUsd)} cheaper`
@@ -244,7 +244,7 @@ export function PlatformHome() {
               {active ? `${active.adapter} · ${active.currency}` : ''}
               {m
                 ? has
-                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Handoff = share of calls that ended with a person; banks watch it most. Production mix = simulated callers drawn by a bank's real call-reason volumes; a request is covered when the router matched a live intent the agent has a tool for. ${m.openExceptions} open exceptions. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
+                  ? ` · From ${m.calls} real completed calls on this bank (${cap!.who}). "Sent to a person" is the handoff rate, the number banks watch most. Simulated callers follow the bank's real call-reason mix. Nothing is seeded; the human cost is an assumption in the bank pack.`
                   : ' · No completed calls on this bank yet. Make a call and these KPIs fill in from it.'
                 : ''}
             </div>

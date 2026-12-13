@@ -136,7 +136,17 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     domain: 'disputes',
     id: 'disputes.status',
     label: t('İtiraz durumu', 'Dispute status'),
-    capability: 'faq',
+    capability: 'dispute_status',
+    evals: [
+      {
+        say: 'geçen hafta itiraz etmiştim bir gelişme var mı',
+        expect: { tool: 'get_dispute_status' }
+      },
+      {
+        say: 'any news on the dispute I opened last week',
+        expect: { tool: 'get_dispute_status' }
+      }
+    ],
     status: 'live',
     risk: 'low',
     examples: [
@@ -406,6 +416,167 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     ]
   },
   {
+    domain: 'cards',
+    id: 'cards.online_purchases',
+    label: t('İnternet alışverişi / 3D Secure', 'Online purchases / 3D Secure'),
+    capability: 'card_controls',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'kartımla internetten ödeme yapamıyorum izin kapalı galiba',
+        expect: { tool: 'card_controls' }
+      },
+      {
+        say: 'please open my card for online shopping',
+        expect: { tool: 'card_controls' }
+      }
+    ],
+    examples: [
+      'kartımı internet alışverişine açmak istiyorum',
+      'kartım internette çalışmıyor',
+      '3D secure onayı gelmiyor',
+      'sanal alışveriş iznini açın',
+      'internet alışverişini kapatın',
+      'turn on online purchases on my card',
+      'enable my card for internet shopping',
+      'block online payments on my card'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.abroad',
+    label: t('Kartı yurt dışına açma', 'Use card abroad'),
+    capability: 'card_controls',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'yurt dışına gideceğim kartımı orada kullanabilir miyim',
+        expect: { tool: 'card_controls' }
+      },
+      {
+        say: 'can I use my card abroad on my trip next week',
+        expect: { tool: 'card_controls' }
+      }
+    ],
+    examples: [
+      'kartımı yurt dışı kullanıma açmak istiyorum',
+      'yurt dışına çıkıyorum kartımı açar mısınız',
+      'yurt dışı harcama iznini kapatın',
+      'enable my card for international use',
+      'I am travelling abroad please open my card',
+      'turn off international transactions'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.contactless',
+    label: t('Temassız ödeme açma / kapama', 'Contactless on / off'),
+    capability: 'card_controls',
+    status: 'live',
+    risk: 'low',
+    evals: [
+      {
+        say: 'kartımdaki temassız özelliğini kaldırın',
+        expect: { tool: 'card_controls' }
+      },
+      {
+        say: 'can you switch off tap to pay on my debit card',
+        expect: { tool: 'card_controls' }
+      }
+    ],
+    examples: [
+      'temassız ödemeyi kapatmak istiyorum',
+      'kartımın temassız özelliğini açın',
+      'NFC ödemeyi açar mısınız',
+      'turn off contactless on my card',
+      'turn off tap to pay',
+      'enable contactless payments'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.delivery',
+    label: t('Kart teslimat takibi', 'Card delivery tracking'),
+    capability: 'card_delivery',
+    status: 'live',
+    risk: 'low',
+    evals: [
+      {
+        say: 'yenilenen kartım daha gelmedi nerede acaba',
+        expect: { tool: 'card_delivery' }
+      },
+      {
+        say: 'has my replacement card been shipped yet',
+        expect: { tool: 'card_delivery' }
+      }
+    ],
+    examples: [
+      'kartım ne zaman gelecek',
+      'yeni kartım kargoda mı',
+      'kart teslimatı ne durumda',
+      'kurye kartımı getirmedi',
+      'when will my new card arrive',
+      'where is my card delivery',
+      'track my new card',
+      'my replacement card has not arrived yet'
+    ]
+  },
+  {
+    domain: 'accounts',
+    id: 'accounts.iban',
+    label: t('IBAN / hesap bilgisi', 'IBAN / account details'),
+    capability: 'account_details',
+    status: 'live',
+    risk: 'low',
+    evals: [
+      {
+        say: 'maaşım yatsın diye iban numaramı öğrenmem lazım',
+        expect: { tool: 'get_account_details' }
+      },
+      {
+        say: 'what are my account and routing numbers for direct deposit',
+        expect: { tool: 'get_account_details' }
+      }
+    ],
+    examples: [
+      'iban numaramı öğrenmek istiyorum',
+      'hesap numaram nedir',
+      'ibanımı söyler misiniz',
+      'what is my IBAN',
+      'what is my account number',
+      'I need my routing number'
+    ]
+  },
+  {
+    domain: 'rewards',
+    id: 'rewards.points_balance',
+    label: t('Puan bakiyesi ve kullanımı', 'Points balance and redemption'),
+    capability: 'rewards_points',
+    status: 'live',
+    risk: 'low',
+    evals: [
+      {
+        say: 'kartımda biriken puanlar ne kadar etti',
+        expect: { tool: 'rewards_points' }
+      },
+      {
+        say: 'how much cash back have I built up',
+        expect: { tool: 'rewards_points' }
+      }
+    ],
+    examples: [
+      'worldpuanım ne kadar',
+      'kaç puanım var',
+      'puanlarımı borcuma aktarmak istiyorum',
+      'puanımı kullanmak istiyorum',
+      'how many reward points do I have',
+      'redeem my points for a statement credit',
+      'what is my cash back balance'
+    ]
+  },
+  {
     domain: 'service',
     id: 'service.human',
     label: t('Müşteri temsilcisi talebi', 'Ask for a human'),
@@ -457,13 +628,13 @@ const DOMAINS: DomainDef[] = [
       s('ekstre sorusu', 'statement question', 'card_debt'),
       s('şifre belirleme', 'PIN setup', 'password_reset', 'medium'),
       s('temassız çalışmıyor', 'contactless not working'),
-      s('yurt dışında kullanım', 'using abroad'),
+      s('yurt dışında kullanım', 'using abroad', 'card_controls', 'medium'),
       s('yıllık ücret', 'annual fee', 'fee_explain'),
-      s('puan kullanımı', 'reward points'),
-      s('kart teslimatı', 'card delivery'),
+      s('puan kullanımı', 'reward points', 'rewards_points'),
+      s('kart teslimatı', 'card delivery', 'card_delivery'),
       s('kart iptali', 'closing the card', 'handoff', 'medium'),
       s('taksitlendirme', 'instalment plan'),
-      s('internet alışverişine açma', 'enable online purchases'),
+      s('internet alışverişine açma', 'enable online purchases', 'card_controls', 'medium'),
       s('son ödeme tarihi', 'payment due date', 'card_debt'),
       s('asgari ödeme', 'minimum payment', 'card_debt'),
       s('kart yenileme', 'card renewal'),
@@ -492,7 +663,7 @@ const DOMAINS: DomainDef[] = [
       s('bakiye', 'balance', 'balance_spending'),
       s('hesap özeti', 'statement', 'balance_spending'),
       s('faiz oranı', 'interest rate'),
-      s('IBAN öğrenme', 'finding the IBAN'),
+      s('IBAN öğrenme', 'finding the IBAN', 'account_details'),
       s('bloke tutar', 'blocked funds', 'handoff', 'medium'),
       s('işletim ücreti', 'maintenance fee', 'fee_explain'),
       s('ortak hesap', 'joint holder'),
@@ -836,8 +1007,8 @@ const DOMAINS: DomainDef[] = [
     ],
     situations: [
       s('katılım', 'joining'),
-      s('bakiyesi', 'balance'),
-      s('kullanma', 'redeeming'),
+      s('bakiyesi', 'balance', 'rewards_points'),
+      s('kullanma', 'redeeming', 'rewards_points'),
       s('şartları', 'terms'),
       s('yansımadı', 'not credited', 'handoff')
     ]
@@ -906,8 +1077,17 @@ const DOMAINS: DomainDef[] = [
   }
 ];
 
-/** Capabilities added with full evals (PR 130): their generated situations ship live. */
-const SHIPPED_TOOL_CAPS = new Set<Capability>(['password_reset', 'card_debt', 'card_limit']);
+/** Capabilities added with full evals (PRs 130-131): their generated situations ship live. */
+const SHIPPED_TOOL_CAPS = new Set<Capability>([
+  'password_reset',
+  'card_debt',
+  'card_limit',
+  'card_controls',
+  'card_delivery',
+  'account_details',
+  'dispute_status',
+  'rewards_points'
+]);
 
 function hash(str: string) {
   let h = 2166136261;

@@ -48,6 +48,8 @@ const isMutating = (s: ToolStep) =>
   MUTATING.has(s.name) ||
   (s.name === 'card_debt' && !!(s.args as { pay?: unknown })?.pay) ||
   (s.name === 'card_limit' && !!(s.args as { change?: unknown })?.change) ||
+  (s.name === 'card_controls' && (s.args as { on?: unknown })?.on !== undefined) ||
+  (s.name === 'rewards_points' && !!(s.args as { redeem?: unknown })?.redeem) ||
   (s.name === 'explain_fee' && !!(s.args as { request_waiver?: unknown })?.request_waiver);
 
 /** Heuristic: the agent must not claim the card is already blocked before confirmation. */

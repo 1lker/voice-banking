@@ -1,7 +1,10 @@
 import type {
   Account,
   Card,
+  CardControl,
+  CardControls,
   CardPayment,
+  CardShipment,
   CardStatement,
   CardStatus,
   CredentialProfile,
@@ -13,6 +16,7 @@ import type {
   LimitRequest,
   Money,
   PaymentArrangement,
+  RewardsBalance,
   Transaction,
   Transfer
 } from '../domain/types';
@@ -74,6 +78,22 @@ export interface CardServicingPort {
     mode: 'apply' | 'review',
     callId?: string
   ): Promise<LimitRequest>;
+  getControls(cardId: string): Promise<CardControls | null>;
+  setControl(cardId: string, control: CardControl, on: boolean): Promise<CardControls>;
+  /** Card shipments (new, replacement, renewal) for a customer, newest first. */
+  listShipments(customerId: string): Promise<CardShipment[]>;
+  getRewards(customerId: string): Promise<RewardsBalance | null>;
+  /** Turn points into a statement credit on the card. */
+  redeemRewards(
+    customerId: string,
+    cardId: string,
+    points: number
+  ): Promise<{
+    reference: string;
+    points: number;
+    credit: Money;
+    balance: RewardsBalance;
+  }>;
 }
 
 /**

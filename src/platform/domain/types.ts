@@ -238,3 +238,42 @@ export interface CredentialReset {
   validMinutes: number;
   unlocked: boolean;
 }
+
+/* ---------- Card settings, deliveries, rewards ---------- */
+
+export type CardControl = 'online' | 'abroad' | 'contactless';
+
+/** Usage permissions on a card (internet/3D Secure purchases, use abroad, contactless). */
+export interface CardControls {
+  cardId: string;
+  online: boolean;
+  abroad: boolean;
+  contactless: boolean;
+}
+
+export interface CardShipment {
+  id: string;
+  cardId?: string;
+  last4: string;
+  product: string;
+  reason: 'new' | 'replacement' | 'renewal';
+  status: 'preparing' | 'shipped' | 'out_for_delivery' | 'delivered' | 'returned';
+  carrier: string;
+  trackingNo: string;
+  createdAt: string; // ISO
+  etaDate?: string; // ISO date
+  deliveredAt?: string; // ISO
+  /** Delivery city/area only (never the full address on a call). */
+  area: string;
+}
+
+export interface RewardsBalance {
+  program: string;
+  points: number;
+  /** What the points are worth as a statement credit. */
+  value: Money;
+  expiringPoints?: number;
+  expiringOn?: string; // ISO date
+  /** Smallest redemption the program allows. */
+  minRedeemPoints: number;
+}

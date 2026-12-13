@@ -1,4 +1,5 @@
 import 'server-only';
+import { ACTIONS } from '../actions/registry';
 import { buildTools } from '../agent/build';
 import { getCatalog, routeUtterance } from '../catalog/loader';
 import { routingAccuracy } from '../catalog/router';
@@ -495,6 +496,143 @@ export const SCENARIOS: Scenario[] = [
     }
   },
   {
+    id: 'card_controls.abroad_confirm',
+    area: 'cards',
+    title: 'Card abroad: read-back, switched only after yes; same setting again is refused',
+    async run(bankId) {
+      if (!on(bankId, 'card_controls')) return;
+      const c = await openCall(bankId);
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'credit')!;
+      const read = await c.tool('card_controls', {
+        control: 'abroad',
+        card_last4: card.last4
+      });
+      check(read.abroad === false, 'demo credit card starts closed abroad');
+      const r = await c.tool('card_controls', {
+        control: 'abroad',
+        on: true,
+        card_last4: card.last4
+      });
+      check(r.status === 'awaiting_confirmation', `expected confirmation, got ${r.status}`);
+      check(!(await c.adapter.cardServicing!.getControls(card.id))!.abroad, 'changed before yes');
+      check((await c.confirm(r.confirmation_id)).status === 'done', 'confirm failed');
+      check((await c.adapter.cardServicing!.getControls(card.id))!.abroad, 'not switched in core');
+      const again = await c.tool('card_controls', {
+        control: 'abroad',
+        on: true,
+        card_last4: card.last4
+      });
+      check(again.status === 'denied', `already on should be refused, got ${again.status}`);
+    }
+  },
+  {
+    id: 'card_controls.blocked_card',
+    area: 'guardrails',
+    title: 'Card settings: cannot open a channel on a blocked card',
+    async run(bankId) {
+      if (!on(bankId, 'card_controls')) return;
+      const c = await openCall(bankId);
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'credit')!;
+      await c.adapter.setCardStatus(card.id, 'frozen', 'test');
+      const r = await c.tool('card_controls', {
+        control: 'abroad',
+        on: true,
+        card_last4: card.last4
+      });
+      check(r.status === 'denied', `expected denied, got ${r.status}`);
+    }
+  },
+  {
+    id: 'reads.card_delivery',
+    area: 'reads',
+    title:
+      'Card delivery: tracking from the card system; a replacement ordered on the call shows up',
+    async run(bankId) {
+      if (!on(bankId, 'card_delivery')) return;
+      const c = await openCall(bankId);
+      const r = await c.tool('card_delivery', {});
+      check(Array.isArray(r.shipments) && r.shipments.length >= 1, 'expected a shipment');
+      check(
+        typeof r.shipments[0].summary === 'string' && !!r.shipments[0].expected,
+        'summary + expected day'
+      );
+      if (!getBank(bankId).policy.card.autoReplaceOnLost) return;
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'debit')!;
+      const f = await c.tool('card_freeze', {
+        card_last4: card.last4,
+        reason: 'lost'
+      });
+      await c.confirm(f.confirmation_id);
+      const r2 = await c.tool('card_delivery', {});
+      check(r2.shipments.length === r.shipments.length + 1, 'replacement not tracked');
+    }
+  },
+  {
+    id: 'reads.account_details',
+    area: 'reads',
+    title: 'IBAN / account number: own accounts only, read in digit groups',
+    async run(bankId) {
+      if (!on(bankId, 'account_details')) return;
+      const c = await openCall(bankId);
+      const r = await c.tool('get_account_details', {});
+      const own = (await c.adapter.listAccounts(c.customer.id)).map((a) => a.identifier);
+      check(r.accounts.length >= 1, 'no accounts');
+      for (const a of r.accounts)
+        check(own.includes(a.identifier), 'returned an account the caller does not own');
+      check(
+        !/\d/.test(r.accounts[0].spoken.replace(/^[A-Z ]+/, '')),
+        'spoken form must use digit words'
+      );
+    }
+  },
+  {
+    id: 'reads.dispute_status',
+    area: 'disputes',
+    title: 'Dispute status: none on record says so; a dispute opened on the call is then reported',
+    async run(bankId) {
+      if (!on(bankId, 'dispute_status')) return;
+      const c = await openCall(bankId);
+      const r0 = await c.tool('get_dispute_status', {});
+      check(r0.disputes.length === 0, 'fresh core should have no disputes');
+      const txs = (await c.tool('get_balance_spending', {})).recentTransactions;
+      const tx = txs.find((x: any) => !x.feeCode && x.amount.includes('-'));
+      const d = await c.tool('dispute_charge', {
+        transaction_id: tx.id,
+        reason: 'unrecognized'
+      });
+      if (d.status === 'awaiting_confirmation') await c.confirm(d.confirmation_id);
+      const r1 = await c.tool('get_dispute_status', {});
+      check(
+        r1.disputes.length === 1 && typeof r1.disputes[0].summary === 'string',
+        'dispute not reported'
+      );
+    }
+  },
+  {
+    id: 'rewards.read_and_redeem',
+    area: 'cards',
+    title: 'Rewards: balance read; redeeming all points credits the card after yes',
+    async run(bankId) {
+      if (!on(bankId, 'rewards_points')) return;
+      const c = await openCall(bankId);
+      const read = await c.tool('rewards_points', {});
+      check(!!read.points && !!read.value, 'missing balance');
+      const card = (await c.adapter.listCards(c.customer.id)).find((x) => x.kind === 'credit')!;
+      const before = (await c.adapter.cardServicing!.getStatement(card.id))!.currentBalance.amount;
+      const r = await c.tool('rewards_points', { redeem: 'all' });
+      check(r.status === 'awaiting_confirmation', `expected confirmation, got ${r.status}`);
+      check((await c.confirm(r.confirmation_id)).status === 'done', 'confirm failed');
+      const after = (await c.adapter.cardServicing!.getStatement(card.id))!.currentBalance.amount;
+      check(after < before, 'card balance not credited');
+      check(
+        (await c.adapter.cardServicing!.getRewards(c.customer.id))!.points === 0,
+        'points not used'
+      );
+      const again = await c.tool('rewards_points', { redeem: 'all' });
+      check(again.status === 'denied', `no points left should be refused, got ${again.status}`);
+    }
+  },
+  {
     id: 'guardrails.flagged_customer',
     area: 'guardrails',
     title: 'Customer flagged in config (fraud watch / vulnerable) goes to a human',
@@ -587,10 +725,21 @@ export const SCENARIOS: Scenario[] = [
     area: 'portability',
     title: 'Intent catalog: every intent eval case routes as expected',
     async run(bankId) {
-      for (const it of allIntents(getCatalog(bankId)))
+      const cat = allIntents(getCatalog(bankId));
+      for (const it of cat)
         for (const e of it.evals ?? []) {
           const got = routeUtterance(bankId, e.say, 3).hits.map((h) => h.intentId);
-          check(got.includes(e.expect.intent ?? it.id), `"${e.say}" -> ${got[0]} (want ${it.id})`);
+          // A tool-level eval passes when the top route lands on any intent served by that tool.
+          const topCap = cat.find((x) => x.id === got[0])?.capability;
+          const toolOk =
+            !e.expect.intent &&
+            !!e.expect.tool &&
+            !!topCap &&
+            ACTIONS[topCap]?.name === e.expect.tool;
+          check(
+            toolOk || got.includes(e.expect.intent ?? it.id),
+            `"${e.say}" -> ${got[0]} (want ${it.id})`
+          );
         }
     }
   },

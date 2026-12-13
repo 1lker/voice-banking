@@ -138,7 +138,12 @@ describe('intent catalog routes the new call reasons', () => {
     ['son ödeme tarihi ne zaman', 'card_debt'],
     ['what is my minimum payment', 'card_debt'],
     ['limitimi artırmak istiyorum', 'card_limit'],
-    ['increase my credit limit', 'card_limit']
+    ['increase my credit limit', 'card_limit'],
+    ['kartımı yurt dışına açın', 'card_controls'],
+    ['kartım ne zaman gelecek', 'card_delivery'],
+    ['iban numaram nedir', 'account_details'],
+    ['itirazım ne oldu', 'dispute_status'],
+    ['kaç puanım var', 'rewards_points']
   ];
   it.each(cases)('"%s" -> %s', (say, cap) => {
     const top = routeUtterance('bogazici', say, 3).hits[0];
@@ -148,7 +153,7 @@ describe('intent catalog routes the new call reasons', () => {
 });
 
 describe('coverage of the production-like call mix', () => {
-  it('volume share with a tool rises from ~26% to ~47%', () => {
+  it('volume share with a tool rises from ~26% to ~56%', () => {
     const rs = callReasons();
     const total = rs.reduce((s, r) => s + r.monthlyVolume, 0);
     const before = new Set([
@@ -179,12 +184,31 @@ describe('coverage of the production-like call mix', () => {
       rs.filter((r) => codes.has(r.code)).reduce((s, r) => s + r.monthlyVolume, 0) / total;
     expect(share(before)).toBeCloseTo(0.265, 2);
     expect(share(new Set([...before, ...added]))).toBeGreaterThan(0.46);
+    const batch2 = [
+      'KRT-3DS',
+      'KRT-YURTDISI',
+      'KRT-TEMASSIZ',
+      'KRT-TESLIMAT',
+      'HSP-IBAN',
+      'ITZ-DURUM',
+      'WPN-SORGU'
+    ];
+    expect(share(new Set([...before, ...added, ...batch2]))).toBeGreaterThan(0.555);
   });
 });
 
 describe('catalog go-live gate does not block the new tools', () => {
   it.each(['bogazici', 'harbor'])('%s: every intent routed to a new tool is live', (bankId) => {
-    const caps = new Set(['password_reset', 'card_debt', 'card_limit']);
+    const caps = new Set([
+      'password_reset',
+      'card_debt',
+      'card_limit',
+      'card_controls',
+      'card_delivery',
+      'account_details',
+      'dispute_status',
+      'rewards_points'
+    ]);
     const off = allIntents(getCatalog(bankId)).filter(
       (x) => caps.has(x.capability) && x.status !== 'live'
     );

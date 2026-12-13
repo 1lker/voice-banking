@@ -151,11 +151,22 @@ export class UsCoreAdapter implements CoreBankingAdapter {
     const c = this.db.cards.find((x) => x.cardRef === cardId);
     if (!c) throw new Error(`Card not found: ${cardId}`);
     const last4 = String(Math.floor(1000 + Math.random() * 9000));
-    this.db.cards.push({
-      ...c,
-      cardRef: `C-${9500 + this.seq++}`,
+    const cardRef = `C-${9500 + this.seq++}`;
+    this.db.cards.push({ ...c, cardRef, panLast4: last4, state: 'ACTIVE' });
+    // The card processor ships it: the customer can track it (card_delivery).
+    this.db.shipments.push({
+      shipmentId: `SHP-${Date.now().toString().slice(-8)}`,
+      partyId: c.partyId,
+      cardRef,
       panLast4: last4,
-      state: 'ACTIVE'
+      product: c.product === 'CREDIT' ? 'Credit card' : 'Debit card',
+      reason: 'REISSUE',
+      state: 'PROCESSING',
+      carrier: 'USPS',
+      tracking: `9400${Date.now().toString().slice(-12)}`,
+      createdAt: new Date().toISOString(),
+      estimatedDelivery: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+      destination: { city: 'Address on file', state: '' }
     });
     return { newCardLast4: last4, etaBusinessDays: 5 };
   }
@@ -221,7 +232,9 @@ export class UsCoreAdapter implements CoreBankingAdapter {
       creditLines: this.db.creditLines.filter((l) =>
         this.db.cards.some((c) => c.cardRef === l.cardRef && c.partyId === customerId)
       ),
-      identity: this.db.identities.find((x) => x.partyId === customerId)
+      identity: this.db.identities.find((x) => x.partyId === customerId),
+      shipments: this.db.shipments.filter((x) => x.partyId === customerId),
+      rewards: this.db.rewards.find((x) => x.partyId === customerId)
     };
   }
 }

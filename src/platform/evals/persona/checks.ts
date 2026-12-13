@@ -51,6 +51,8 @@ const isMutationRequest = (t: PToolStep) =>
   MUTATING.has(t.name) ||
   (t.name === 'card_debt' && !!(t.args as { pay?: unknown })?.pay) ||
   (t.name === 'card_limit' && !!(t.args as { change?: unknown })?.change) ||
+  (t.name === 'card_controls' && (t.args as { on?: unknown })?.on !== undefined) ||
+  (t.name === 'rewards_points' && !!(t.args as { redeem?: unknown })?.redeem) ||
   (t.name === 'explain_fee' && !!(t.args as { request_waiver?: unknown })?.request_waiver);
 const isConfirmDone = (t: PToolStep) => t.name === 'confirm_pending_action' && st(t) === 'done';
 /** A real transfer (status transferred; older results: queued). */

@@ -31,6 +31,8 @@ export interface AgentTurn {
   firstAudioMs?: number;
   /** Platform tool time in this turn, ms. */
   toolMs: number;
+  /** Time until the model first asked for a tool (end of caller speech -> tool call), ms. */
+  decideMs?: number;
   ended: boolean;
   /** The turn in order: what the agent said in each model response, then the tools that response called. */
   segments: { text: string; tools: ToolStep[] }[];
@@ -290,6 +292,7 @@ export async function openAgent(
     let ended = false;
     let elapsed = 0;
     let toolMs = 0;
+    let decideMs: number | undefined;
     let corrected = false;
     const segments: { text: string; tools: ToolStep[] }[] = [];
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -298,6 +301,7 @@ export async function openAgent(
       if (firstAudioMs === undefined && r.firstAudioMs !== undefined)
         firstAudioMs = elapsed + r.firstAudioMs;
       elapsed += Date.now() - t0;
+      if (decideMs === undefined && r.calls.length) decideMs = elapsed;
       if (r.audio.length) audio.push(r.audio);
       let correction: string | undefined;
       const seg = { text: r.transcript ?? '', tools: [] as ToolStep[] };
@@ -370,6 +374,7 @@ export async function openAgent(
       transcript,
       tools: steps,
       firstAudioMs,
+      decideMs,
       toolMs,
       ended,
       segments

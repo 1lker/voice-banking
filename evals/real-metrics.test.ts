@@ -37,3 +37,31 @@ describe('real metrics', () => {
     expect(m.storedCalls).toBe(1);
   });
 });
+
+describe('run history', () => {
+  it('keeps every run, newest first, with detail only on the newest', async () => {
+    const { listRuns, recordRun } = await import('@/platform/audit/runs');
+    recordRun({
+      kind: 'suite',
+      trigger: 'deploy',
+      bankIds: ['bogazici'],
+      ms: 5,
+      passed: 9,
+      total: 10,
+      detail: [1]
+    });
+    recordRun({
+      kind: 'suite',
+      trigger: 'manual',
+      bankIds: ['bogazici'],
+      ms: 4,
+      passed: 10,
+      total: 10,
+      detail: [2]
+    });
+    const runs = await listRuns('suite');
+    expect(runs.map((r) => r.trigger)).toEqual(['manual', 'deploy']);
+    expect(runs[0].detail).toEqual([2]);
+    expect(runs[1].detail).toBeUndefined();
+  });
+});

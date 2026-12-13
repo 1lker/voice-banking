@@ -11,6 +11,7 @@ import { routingAccuracy } from '@/platform/catalog/router';
 import { allIntents } from '@/platform/catalog/schema';
 import { SCENARIOS } from '@/platform/evals/suite';
 import { storedCalls } from '@/platform/audit/call-detail';
+import { recordRun } from '@/platform/audit/runs';
 import { voiceStore } from '@/platform/evals/voice/results';
 import { startCall } from '@/platform/runtime/calls';
 import { handleToolCall } from '@/platform/runtime/orchestrator';
@@ -459,13 +460,44 @@ function computeHeavyOffThread(): Promise<Heavy> {
   });
 }
 
+/** Every heavy recompute is a real suite + shadow run: keep it in the run history. */
+function recordHeavyRuns(h: Heavy, trigger: 'deploy' | 'pack-change') {
+  try {
+    const runs = h.suite.runs.map(({ steps: _s, ...r }) => r);
+    recordRun({
+      kind: 'suite',
+      trigger,
+      at: h.suite.ranAt,
+      bankIds: [...new Set(runs.map((r) => r.bankId))],
+      ms: h.suite.ms,
+      passed: runs.filter((r) => r.passed).length,
+      total: runs.length,
+      detail: runs
+    });
+    if (h.shadow)
+      recordRun({
+        kind: 'shadow',
+        trigger,
+        at: h.shadow.ranAt,
+        bankIds: [h.shadow.bankId],
+        ms: 0,
+        passed: h.shadow.agree,
+        total: h.shadow.calls
+      });
+  } catch (e) {
+    console.warn('[runs] heavy run not recorded:', e instanceof Error ? e.message : e);
+  }
+}
+
 let heavy: { key: string; value: Heavy } | null = null;
 let inflight: { key: string; p: Promise<Heavy> } | null = null;
 function refreshHeavy(key: string) {
   if (inflight?.key === key) return inflight.p;
+  const first = !heavy;
   const p = computeHeavyOffThread()
     .then((value) => {
       heavy = { key, value };
+      recordHeavyRuns(value, first ? 'deploy' : 'pack-change');
       return value;
     })
     .finally(() => {

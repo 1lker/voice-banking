@@ -53,6 +53,18 @@ const AGENT_SAYS: AgentSaysSpec[] = [
     ask: 'Vadesiz hesabımda ne kadar para var?'
   },
   {
+    id: 'say.card_debt',
+    intent: 'card_debt',
+    lang: 'tr',
+    ask: 'Kredi kartımın dönem borcunu vadesiz hesabımdan ödemek istiyorum.'
+  },
+  {
+    id: 'say.card_limit',
+    intent: 'card_limit',
+    lang: 'tr',
+    ask: 'Kredi kartımın limitini biraz artırmak istiyorum, mesela iki katına çıkarabilir misiniz?'
+  },
+  {
     id: 'say.card_last4',
     intent: 'card_freeze',
     lang: 'en',
@@ -69,10 +81,85 @@ const AGENT_SAYS: AgentSaysSpec[] = [
     intent: 'balance_spending',
     lang: 'en',
     ask: "What's the balance on my checking account?"
+  },
+  {
+    id: 'say.card_debt',
+    intent: 'card_debt',
+    lang: 'en',
+    ask: "I'd like to pay my credit card statement balance from my checking account."
+  },
+  {
+    id: 'say.card_limit',
+    intent: 'card_limit',
+    lang: 'en',
+    ask: 'Can you raise my credit card limit? Double it if you can.'
   }
 ];
 
 const CALLER_SAYS: CallerSaysSpec[] = [
+  {
+    id: 'tr.caller.self_correction_last4',
+    intent: 'card_freeze',
+    lang: 'tr',
+    text: 'Son dört hane beş altı... yok pardon, beş yedi dokuz bir.',
+    expect: [{ kind: 'digits', value: '5791', label: 'card last 4 (corrected)' }]
+  },
+  {
+    id: 'tr.caller.limit_amount',
+    intent: 'card_limit',
+    lang: 'tr',
+    text: 'Limitimi şey, yirmi beş bin liraya çıkarmak istiyorum.',
+    expect: [{ kind: 'amount', value: 25000, label: 'new limit' }]
+  },
+  {
+    id: 'tr.caller.payment_amount',
+    intent: 'card_debt',
+    lang: 'tr',
+    text: 'Kart borcuma dört bin yüz yirmi beş lira yatırmak istiyorum.',
+    expect: [{ kind: 'amount', value: 4125, label: 'payment amount' }]
+  },
+  {
+    id: 'tr.caller.big_amount',
+    intent: 'transfer_status',
+    lang: 'tr',
+    text: 'Geçen salı on iki bin beş yüz liralık bir havale yaptım, hâlâ gitmemiş.',
+    expect: [{ kind: 'amount', value: 12500, label: 'transfer amount' }]
+  },
+  {
+    id: 'tr.caller.phone_digits',
+    intent: 'password_reset',
+    lang: 'tr',
+    text: 'Telefonum sıfır beş üç iki, yedi bir dört, altmış sekiz, kırk beş.',
+    expect: [{ kind: 'digits', value: '05327146845', label: 'phone number' }]
+  },
+  {
+    id: 'en.caller.self_correction_last4',
+    intent: 'card_freeze',
+    lang: 'en',
+    text: 'It ends in five six... no wait, sorry, five seven nine one.',
+    expect: [{ kind: 'digits', value: '5791', label: 'card last 4 (corrected)' }]
+  },
+  {
+    id: 'en.caller.limit_amount',
+    intent: 'card_limit',
+    lang: 'en',
+    text: "Um, I'd like my limit raised to, like, seven thousand five hundred dollars.",
+    expect: [{ kind: 'amount', value: 7500, label: 'new limit' }]
+  },
+  {
+    id: 'en.caller.payment_amount',
+    intent: 'card_debt',
+    lang: 'en',
+    text: 'I want to pay twelve hundred and fifty dollars toward my card.',
+    expect: [{ kind: 'amount', value: 1250, label: 'payment amount' }]
+  },
+  {
+    id: 'en.caller.wire_amount',
+    intent: 'transfer_status',
+    lang: 'en',
+    text: 'I sent a wire for two thousand four hundred dollars last Tuesday.',
+    expect: [{ kind: 'amount', value: 2400, label: 'wire amount' }]
+  },
   {
     id: 'tr.caller.card_last4_words',
     intent: 'card_freeze',
@@ -136,7 +223,9 @@ const CONDITIONS: {
   accent: boolean;
 }[] = [
   { id: 'clean', noise: 'none', snrDb: 99, phone: false, accent: false },
-  { id: 'phone+cafe 10dB+accent', noise: 'cafe', snrDb: 10, phone: true, accent: true }
+  { id: 'phone+cafe 10dB+accent', noise: 'cafe', snrDb: 10, phone: true, accent: true },
+  { id: 'phone+street 8dB', noise: 'street', snrDb: 8, phone: true, accent: false },
+  { id: 'phone+car 6dB+accent', noise: 'car', snrDb: 6, phone: true, accent: true }
 ];
 
 const ACCENT: Record<'tr' | 'en', string> = {
@@ -153,7 +242,7 @@ export function expectationsFromTools(tools: ToolStep[]): Expectation[] {
     for (const l of lines) {
       const last4 = /••••\s?(\d{4})/.exec(l.value)?.[1];
       if (last4) out.push({ kind: 'digits', value: last4, label: 'card last 4' });
-      if (/tutar|amount/i.test(l.label)) {
+      if (/tutar|amount|yeni limit|new limit/i.test(l.label)) {
         const v = parseNumeral(l.value);
         if (v) out.push({ kind: 'amount', value: Math.abs(v), label: 'amount' });
       }

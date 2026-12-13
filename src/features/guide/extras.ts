@@ -14,6 +14,8 @@ export interface DataSource {
 }
 
 export interface PageExtra {
+  /** What the page is for, in one plain sentence anyone can follow. */
+  plain: string;
   data: DataSource[];
   /** One or two sentences to say on stage. */
   demo: string;
@@ -30,6 +32,7 @@ export const SOURCE_KINDS: Record<SourceKind, { label: string; hint: string }> =
 
 export const PAGE_EXTRAS: Record<string, PageExtra> = {
   '/dashboard/overview': {
+    plain: 'The front door: what the platform does and how the live bank is doing.',
     data: [
       {
         what: 'Resolution, cost and saving tiles',
@@ -46,6 +49,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Agents do the work, people handle the exceptions. Every tile here comes from calls that really happened on this bank; the human cost is the bank’s own assumption.'
   },
   '/dashboard/studio#sources': {
+    plain: 'What the bank gave us to learn from.',
     data: [
       {
         what: 'Source tiles and file viewer',
@@ -61,6 +65,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Banks will not hand us transcripts, so the Studio runs inside the bank and reads what they can share. Only the pack and metrics leave.'
   },
   '/dashboard/studio#compile': {
+    plain: 'Turns the bank’s documents into the agent’s settings.',
     data: [
       {
         what: 'Compiled parts (intents, policies, persona, adapter mapping)',
@@ -76,6 +81,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'This is the forward-deployed engineer’s week, done by the compiler in about a minute, with every value citing the document it came from.'
   },
   '/dashboard/banks': {
+    plain: 'The finished settings for each bank, side by side.',
     data: [
       { what: 'Bank cards and config file', kind: 'config', from: 'banks/<id>.yaml' },
       {
@@ -92,6 +98,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Same code, two banks in two countries. Switching bank changes the persona, rails, limits and core format; no code changes.'
   },
   '/dashboard/catalog': {
+    plain: 'Every reason a customer might call, and whether the agent may handle it yet.',
     data: [
       {
         what: 'Intent counts and dials',
@@ -112,6 +119,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Every reason a customer calls, each with its own go-live dial. This is call steering: the router decides in under a millisecond and abstains when unsure.'
   },
   '/dashboard/evals': {
+    plain: 'The tests that prove the agent works before a customer hears it.',
     data: [
       {
         what: 'Bank-pack suite',
@@ -132,6 +140,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Four layers, cheapest first. The bank’s test team runs these with us, and nothing goes live until its gate is green.'
   },
   '/dashboard/studio#shadow': {
+    plain: 'The agent decides real cases without acting, and we check it.',
     data: [
       {
         what: 'Agree / deviation / mismatch per call',
@@ -142,6 +151,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Banks keep their transcripts, so before go-live the agent re-decides the bank’s own test scenarios without acting. Inside the bank, the same check runs in place on live calls. Every disagreement goes to the bank’s test team.'
   },
   '/dashboard/studio#live': {
+    plain: 'Switch the agent on, one call reason at a time.',
     data: [
       {
         what: 'Per-intent rollout state',
@@ -153,6 +163,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Go-live is per call reason, not a big bang. Anything not proven stays in shadow, and one click rolls an intent back.'
   },
   '/dashboard/talk': {
+    plain: 'Bank staff change a rule by saying it out loud.',
     data: [
       {
         what: 'Pack diff and the sentence it cites',
@@ -168,6 +179,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'The scarce input is what the bank’s staff know. Their ops lead says a rule; it becomes a tested pack change that a person approves.'
   },
   '/dashboard/agent': {
+    plain: 'Talk to the agent yourself and watch every decision.',
     data: [
       {
         what: 'Conversation',
@@ -188,6 +200,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'The model proposes, code decides. Watch the right panel: every action the model asks for is checked against the bank’s rules before anything changes.'
   },
   '/call': {
+    plain: 'What the customer sees: a normal phone call.',
     data: [
       {
         what: 'The call',
@@ -198,6 +211,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'This is what the customer experiences: a phone call, with the bank’s persona, in Turkish or English.'
   },
   '?film=1': {
+    plain: 'A 16-second intro film of the product.',
     data: [
       {
         what: 'The film',
@@ -208,6 +222,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Play it before the cover: one call, four words, and why every bank we compile makes the next one faster.'
   },
   '/dashboard/voice-lab': {
+    plain: 'How we chose the voice: blind listening plus measurements.',
     data: [
       {
         what: 'Samples',
@@ -224,6 +239,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'We picked the voice by listening blind and measuring, not by vendor claims. Vote on a pair and the names appear.'
   },
   '/dashboard/console': {
+    plain: 'What the bank’s supervisors see during the day.',
     data: [
       {
         what: 'Calls, transcripts, tool calls',
@@ -244,6 +260,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'What the bank’s operations team sees: every decision with the rule that allowed it, and a queue that holds only the exceptions.'
   },
   '/dashboard/calls': {
+    plain: 'Every call, with recording, transcript and why each decision was made.',
     data: [
       {
         what: 'Call list, recordings, transcripts',
@@ -254,6 +271,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Every call keeps its recording, transcript and audit trail, so QA and the regulator can replay exactly what was said and decided.'
   },
   '/dashboard/collections': {
+    plain: 'The bank calls the customer about a late payment.',
     data: [
       { what: 'Overdue cases', kind: 'sandbox', from: 'the simulated core’s collections module' },
       {
@@ -266,6 +284,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'Freya told us collections is the top ask after inbound. Same platform, the bank calls first: compliance checks in code, verify before disclosing, promises written back to the core.'
   },
   '/dashboard/disputes': {
+    plain: 'After the call, the back-office work gets done too.',
     data: [
       {
         what: 'Cases and evidence',
@@ -277,6 +296,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'The call ends and the back-office work gets done too: evidence, decision, credit and chargeback. Humans only see the cases above the bank’s limit.'
   },
   '/dashboard/architecture': {
+    plain: 'How the system is built, explained with live numbers.',
     data: [
       {
         what: 'Suite, timings, routing, guards',
@@ -292,6 +312,7 @@ export const PAGE_EXTRAS: Record<string, PageExtra> = {
     demo: 'A system card for the platform. Every number on it is read from the running system, so it cannot drift from the code.'
   },
   '/dashboard/methodology': {
+    plain: 'How we prove it is safe, step by step.',
     data: [
       { what: 'Shadow, suite, gate', kind: 'live', from: '/api/research/live' },
       {

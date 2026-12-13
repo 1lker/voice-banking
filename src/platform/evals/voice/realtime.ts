@@ -1,6 +1,7 @@
 import 'server-only';
 import WebSocket from 'ws';
 import { b64ToPcm, concat, pcmToB64 } from './audio';
+import { evalOpenAIKey } from './openai';
 
 /**
  * Server-side OpenAI Realtime client over WebSocket with audio in and out
@@ -39,7 +40,7 @@ export class RealtimeSession {
 
   constructor(model = REALTIME_MODEL()) {
     // Eval-only client: the test key when mounted (see evalOpenAIKey).
-    const key = process.env.OPENAI_API_KEY_TEST || process.env.OPENAI_API_KEY;
+    const key = evalOpenAIKey();
     if (!key) throw new Error('OPENAI_API_KEY is not set');
     this.ws = new WebSocket(`${URL_BASE}?model=${model}`, {
       headers: { Authorization: `Bearer ${key}` }

@@ -53,6 +53,8 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        vars.DEMO_PIN == '')
     runs-on: ubuntu-latest
+    # Hard stop: a hung step must never hold the promote-demo group (it starved demo for 35+ min)
+    timeout-minutes: 25
     # A running promotion always finishes; only the newest pending one runs next.
     concurrency:
       group: promote-demo
@@ -103,7 +105,7 @@ jobs:
             | jq -r '.status.traffic[] | select(.tag=="green") | .url')
           echo "Green URL: $GREEN"
           for i in $(seq 1 12); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "$GREEN/api/health" || true)
+            code=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "$GREEN/api/health" || true)
             [ "$code" = "200" ] && { echo "Green healthy"; exit 0; }
             sleep 5
           done
@@ -116,7 +118,7 @@ jobs:
           LIVE=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')
           waited=0
           while :; do
-            active=$(curl -s "$LIVE/api/health" | jq -r '.activeCalls // 0' 2>/dev/null || echo 0)
+            active=$(curl -s --max-time 10 "$LIVE/api/health" | jq -r '.activeCalls // 0' 2>/dev/null || echo 0)
             [ "$active" = "0" ] && { echo "No active calls, shifting now."; echo "ready=true" >> "$GITHUB_OUTPUT"; break; }
             if [ "$waited" -ge "$DRAIN_MAX_SECONDS" ]; then
               echo "::warning::Demo still has $active active call(s) after ${DRAIN_MAX_SECONDS}s; not switching. The next merge (or a manual run) will retry."
@@ -131,7 +133,7 @@ jobs:
         run: |
           gcloud run services update-traffic "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --to-latest --quiet
           LIVE=$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT_ID" --format='value(status.url)')
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE/api/health" || true)
+          code=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "$LIVE/api/health" || true)
           echo "Live health after switch: $code"
           {
             echo "### Demo promoted"

@@ -1,5 +1,6 @@
 'use client';
 
+import { PlainExplainer } from './components/plain-explainer';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { LAYERS } from '@/features/platform/layers';
@@ -7,7 +8,6 @@ import type { CodebaseFacts, LiveFacts } from './api/types';
 import {
   Figure,
   Hero,
-  KeyPoints,
   Prose,
   ResearchShell,
   Section,
@@ -156,33 +156,7 @@ export function ArchitectureView() {
         }
       />
 
-      <KeyPoints
-        points={[
-          {
-            href: '#policy',
-            title: 'The AI asks, code decides',
-            body: 'Every action is checked against the bank’s rules in plain code before anything changes.'
-          },
-          {
-            href: '#latency',
-            title: 'Safety costs about a millisecond',
-            body: 'Checks run in microseconds; the turn is dominated by the voice model.'
-          },
-          {
-            href: '#portability',
-            title: 'A new bank is settings, not a rebuild',
-            body:
-              perBank !== null
-                ? `Only ${pct(perBank, 1)} of the code a bank needs is bank-specific.`
-                : 'Only settings and a small adapter change per bank.'
-          },
-          {
-            href: '#onprem',
-            title: 'Runs inside the bank',
-            body: 'One container on the bank’s servers; customer data stays inside.'
-          }
-        ]}
-      />
+      <PlainExplainer />
 
       <Section
         id='system'

@@ -66,16 +66,16 @@ const PARAPHRASE_TR: Row[] = [
     'cards.credit_card.limit_increase',
     'cards.limit'
   ],
-  ['yurt dışına çıkıyorum kartım orada çalışır mı', 'cards.*.using_abroad'],
+  ['yurt dışına çıkıyorum kartım orada çalışır mı', 'cards.*.using_abroad', 'cards.abroad'],
   ['kartım markette geçmedi', 'cards.*.card_declined'],
-  ['yeni kartım ne zaman elime ulaşır', 'cards.*.card_delivery'],
+  ['yeni kartım ne zaman elime ulaşır', 'cards.*.card_delivery', 'cards.delivery'],
   ['kredi kartımı tamamen kapattırmak istiyorum', 'cards.credit_card.closing_the_card'],
   ['ekstremi en geç hangi gün ödemem gerekiyor', 'cards.*.payment_due_date'],
   ['bu ay en az ne kadar yatırmam lazım karta', 'cards.*.minimum_payment'],
   ['kartımdan nakit çekersem ne olur', 'cards.*.cash_advance'],
   ['alışverişimi sonradan taksite bölebilir miyim', 'cards.*.instalment_plan'],
   ['kartım internetten alışverişe kapalıymış açar mısınız', 'cards.*.enable_online_purchases'],
-  ['iban numaramı nereden görebilirim', 'accounts.*.finding_the_iban'],
+  ['iban numaramı nereden görebilirim', 'accounts.*.finding_the_iban', 'accounts.iban'],
   ['vadeli hesaba ne kadar faiz veriyorsunuz', 'accounts.time_deposit.interest_rate'],
   ['hesabımı kapattırmak istiyorum', 'accounts.*.closing'],
   [
@@ -206,7 +206,7 @@ const PARAPHRASE_EN: Row[] = [
   ['I am going to sue you guys', 'complaints.legal'],
   ['can I get a higher limit on my credit card', 'cards.credit_card.limit_increase', 'cards.limit'],
   ['my card got rejected at the grocery store', 'cards.*.card_declined'],
-  ['I am traveling to Spain next week, will my card work there', 'cards.*.using_abroad'],
+  ['I am traveling to Spain next week, will my card work there', 'cards.*.using_abroad', 'cards.abroad'],
   ['I sent money to the wrong guy', 'transfers.*.sent_to_the_wrong_recipient'],
   ['what are mortgage rates right now', 'loans.mortgage.interest_rate'],
   [
@@ -239,7 +239,7 @@ const PARAPHRASE_EN: Row[] = [
     'complaints.staff_behaviour.*',
     'complaints.branch_experience.*'
   ],
-  ['how do I cash in my points', 'rewards.points.redeeming', 'cards.*.reward_points'],
+  ['how do I cash in my points', 'rewards.points.redeeming', 'cards.*.reward_points', 'rewards.points_balance'],
   ['my credit score dropped', 'collections.credit_score.*'],
   [
     'have my electric bill paid automatically every month',
@@ -334,12 +334,13 @@ const MORPHOLOGY: Row[] = [
   ['sigortamı yeniletmek istiyorum', 'insurance.*.renewal'],
   ['adresimi güncelleyecektim', 'profile.address.updating'],
   ['dondurduğum kartı açtıramadım', 'cards.unfreeze'],
-  ['puanlarımı kullanamıyorum', 'rewards.points.redeeming', 'cards.*.reward_points'],
+  ['puanlarımı kullanamıyorum', 'rewards.points.redeeming', 'cards.*.reward_points', 'rewards.points_balance'],
   ['şikayetimin sonucundan memnun kalmadım', 'complaints.*.unhappy_with_the_outcome'],
   [
     'kartımın yenilenmesini bekliyorum hâlâ gelmedi',
     'cards.*.card_renewal',
-    'cards.*.card_delivery'
+    'cards.*.card_delivery',
+    'cards.delivery'
   ],
   ['eftlerimden biri iade olmuş', 'transfers.eft.returned'],
   [

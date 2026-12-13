@@ -73,7 +73,7 @@ export interface KartGonderiKaydi {
   KART_ID?: string;
   KART_SON4: string;
   URUN: string;
-  NEDEN: 'YENI' | 'YENILEME' | 'KAYIP_YENI';
+  NEDEN: 'YENI' | 'YENILEME' | 'KAYIP_YENI' | 'HASAR_YENI';
   DURUM: 'HAZIRLANIYOR' | 'KURYEDE' | 'DAGITIMDA' | 'TESLIM' | 'IADE';
   KURYE: string;
   TAKIP_NO: string;
@@ -359,7 +359,8 @@ export class TrCardServicing implements CardServicingPort {
     const why = {
       YENI: 'new',
       YENILEME: 'renewal',
-      KAYIP_YENI: 'replacement'
+      KAYIP_YENI: 'replacement',
+      HASAR_YENI: 'replacement'
     } as const;
     return this.db.gonderiler
       .filter((g) => g.MUSTERI_NO === customerId)

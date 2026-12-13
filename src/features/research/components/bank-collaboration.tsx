@@ -3,6 +3,7 @@ import { shadowWords } from './shadow-words';
 
 import type { LiveFacts } from '../api/types';
 import { Legend, VIZ } from './editorial';
+import { useLang } from '../lang';
 
 /**
  * Who does what at each stage of onboarding a bank. Banks bring the scenarios
@@ -11,39 +12,72 @@ import { Legend, VIZ } from './editorial';
  */
 export function BankCollaboration({ live }: { live: LiveFacts }) {
   const s = live.shadow;
+  const lang = useLang();
+  const t = (en: string, tr: string) => (lang === 'tr' ? tr : en);
   const stages = [
     {
-      title: 'Bring materials',
-      bank: 'Test scenarios, procedures, call reasons, core API or sandbox; transcripts stay inside',
+      title: t('Bring materials', 'Materyal getir'),
+      bank: t(
+        'Test scenarios, procedures, call reasons, core API or sandbox; transcripts stay inside',
+        'Test senaryoları, prosedürler, arama nedenleri, core API ya da sandbox; transkriptler içeride kalır'
+      ),
       us: s
-        ? `Read ${s.materials.files} files and list what is missing`
-        : 'Read the materials and list what is missing'
+        ? t(
+            `Read ${s.materials.files} files and list what is missing`,
+            `${s.materials.files} dosyayı oku, eksikleri listele`
+          )
+        : t('Read the materials and list what is missing', 'Materyalleri oku, eksikleri listele')
     },
     {
-      title: 'Compile',
-      bank: 'Experts check each rule against the document it cites',
+      title: t('Compile', 'Derle'),
+      bank: t(
+        'Experts check each rule against the document it cites',
+        'Uzmanlar her kuralı dayandığı dokümanla karşılaştırır'
+      ),
       us: s
-        ? `Turn them into a bank pack: ${s.intents.length} intents, every limit cited`
-        : 'Turn them into a bank pack with every limit cited'
+        ? t(
+            `Turn them into a bank pack: ${s.intents.length} intents, every limit cited`,
+            `Bank pack’e dönüştür: ${s.intents.length} intent, her limit kaynaklı`
+          )
+        : t(
+            'Turn them into a bank pack with every limit cited',
+            'Her limiti kaynaklı bir bank pack’e dönüştür'
+          )
     },
     {
-      title: 'Test',
-      bank: 'Add their own test scenarios',
-      us: live
-        ? `Run the platform suite: ${live.suite.scenarios} scenarios on every bank`
-        : 'Run the platform suite on every bank'
+      title: t('Test', 'Test'),
+      bank: t('Add their own test scenarios', 'Kendi test senaryolarını ekler'),
+      us: t(
+        `Run the platform suite: ${live.suite.scenarios} scenarios on every bank`,
+        `Platform suite’ini çalıştır: her bankada ${live.suite.scenarios} senaryo`
+      )
     },
     {
       title: 'Shadow',
-      bank: 'Test team reviews every disagreement; shadow on live calls runs inside the bank',
+      bank: t(
+        'Test team reviews every disagreement; shadow on live calls runs inside the bank',
+        'Test ekibi her uyuşmazlığı inceler; canlı çağrılarda shadow bankanın içinde çalışır'
+      ),
       us: s
-        ? `Replay ${s.calls} ${shadowWords(s).unit} and compare decisions`
-        : 'Replay the bank’s scenarios and compare decisions'
+        ? t(
+            `Replay ${s.calls} ${shadowWords(s).unit} and compare decisions`,
+            `${s.calls} ${shadowWords(s, 'tr').unit} yeniden oynat, kararları karşılaştır`
+          )
+        : t(
+            'Replay the bank’s scenarios and compare decisions',
+            'Bankanın senaryolarını yeniden oynat, kararları karşılaştır'
+          )
     },
     {
-      title: 'Go live',
-      bank: 'Their test team signs off, one call reason at a time',
-      us: 'Switch the intent live, watch every call, roll back instantly'
+      title: t('Go live', 'Canlıya al'),
+      bank: t(
+        'Their test team signs off, one call reason at a time',
+        'Test ekibi her seferinde bir arama nedeni için onay verir'
+      ),
+      us: t(
+        'Switch the intent live, watch every call, roll back instantly',
+        'Intent’i canlıya al, her çağrıyı izle, anında geri al'
+      )
     }
   ];
   const lane = 'grid grid-cols-[88px_repeat(5,minmax(0,1fr))] gap-2';
@@ -67,7 +101,7 @@ export function BankCollaboration({ live }: { live: LiveFacts }) {
                   className='size-2 rounded-full'
                   style={{ background: who === 'bank' ? VIZ.human : VIZ.agent }}
                 />
-                {who === 'bank' ? 'The bank' : 'Our team'}
+                {who === 'bank' ? t('The bank', 'Banka') : t('Our team', 'Ekibimiz')}
               </div>
               {stages.map((st) => (
                 <div
@@ -86,31 +120,61 @@ export function BankCollaboration({ live }: { live: LiveFacts }) {
       </div>
       <Legend
         items={[
-          { color: VIZ.human, label: 'The bank: brings scenarios, reviews, signs off' },
-          { color: VIZ.agent, label: 'Our team: compiles, tests, operates' }
+          {
+            color: VIZ.human,
+            label: t(
+              'The bank: brings scenarios, reviews, signs off',
+              'Banka: senaryoları getirir, inceler, onaylar'
+            )
+          },
+          {
+            color: VIZ.agent,
+            label: t('Our team: compiles, tests, operates', 'Ekibimiz: derler, test eder, işletir')
+          }
         ]}
       />
       <div className='rounded-lg border p-4'>
-        <div className='text-sm font-semibold'>When data can’t leave the bank</div>
+        <div className='text-sm font-semibold'>
+          {t('When data can’t leave the bank', 'Veri bankadan çıkamadığında')}
+        </div>
         <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>
-          Some useful data stays internal, for privacy law (KVKK) or for internal policy. We don’t
-          need it to leave:
+          {t(
+            'Some useful data stays internal, for privacy law (KVKK) or for internal policy. We don’t need it to leave:',
+            'Bazı faydalı veriler KVKK ya da iç politika nedeniyle içeride kalır. Dışarı çıkmasına gerek yok:'
+          )}
         </p>
         <ul className='text-muted-foreground mt-2 grid gap-2 text-xs sm:grid-cols-3'>
           <li className='rounded-md border p-2.5'>
-            <span className='text-foreground font-medium'>Run the compiler inside the bank.</span>{' '}
-            It ships in the same container as the agent, so transcripts never leave their servers.
+            <span className='text-foreground font-medium'>
+              {t('Run the compiler inside the bank.', 'Compiler’ı bankanın içinde çalıştır.')}
+            </span>{' '}
+            {t(
+              'It ships in the same container as the agent, so transcripts never leave their servers.',
+              'Agent ile aynı container’da gelir; transkriptler bankanın sunucularından hiç çıkmaz.'
+            )}
           </li>
           <li className='rounded-md border p-2.5'>
-            <span className='text-foreground font-medium'>Mask what is shared.</span> The same
-            masking the agent uses for card numbers, IBANs and ID numbers can clean transcripts
-            before anyone outside reads them.
+            <span className='text-foreground font-medium'>
+              {t('Mask what is shared.', 'Paylaşılanı maskele.')}
+            </span>{' '}
+            {t(
+              'The same masking the agent uses for card numbers, IBANs and ID numbers can clean transcripts before anyone outside reads them.',
+              'Agent’ın kart numarası, IBAN ve kimlik numarası için kullandığı maskeleme, transkriptleri dışarıdan biri okumadan önce temizleyebilir.'
+            )}
           </li>
           <li className='rounded-md border p-2.5'>
-            <span className='text-foreground font-medium'>Show the gaps.</span>{' '}
+            <span className='text-foreground font-medium'>
+              {t('Show the gaps.', 'Eksikleri göster.')}
+            </span>{' '}
             {s && s.gaps
-              ? `${s.gaps} call reason${s.gaps > 1 ? 's' : ''} the materials did not cover ${s.gaps > 1 ? 'go' : 'goes'} to a human until the bank fills the gap.`
-              : 'Anything the materials do not cover goes to a human until the bank fills the gap.'}
+              ? t(
+                  `${s.gaps} call reason${s.gaps > 1 ? 's' : ''} the materials did not cover ${s.gaps > 1 ? 'go' : 'goes'} to a human until the bank fills the gap.`,
+                  `Materyallerin kapsamadığı ${s.gaps} arama nedeni, banka eksiği tamamlayana kadar insana gider.`
+                )
+              : t(
+                  'Anything the materials do not cover goes to a human until the bank fills the gap.',
+                  'Materyallerin kapsamadığı her şey, banka eksiği tamamlayana kadar insana gider.'
+                )}
           </li>
         </ul>
       </div>

@@ -14,8 +14,59 @@ const P = z.object({
   ]),
   summary: z
     .string()
-    .describe('One or two sentence summary so the human does not have to re-ask anything')
+    .describe('One or two sentence summary so the human does not have to re-ask anything'),
+  topic: z
+    .string()
+    .max(60)
+    .optional()
+    .describe(
+      'For out_of_scope: the request in 2-5 words in the call language, as a noun phrase (e.g. "konut kredisi başvurusu", "a mortgage application")'
+    )
 });
+
+/** One sentence telling the caller WHY they are being transferred (written by code, never improvised). */
+function whyLine(lang: 'tr' | 'en', reason: z.infer<typeof P>['reason'], topic?: string) {
+  const raw = topic?.trim().replace(/[.!?]+$/, '');
+  const tp = raw && lang === 'tr' ? raw[0].toLocaleUpperCase('tr-TR') + raw.slice(1) : raw;
+  switch (reason) {
+    case 'customer_request':
+      return t(lang, 'İsteğiniz üzerine', 'As you asked,');
+    case 'complaint':
+      return t(
+        lang,
+        'Şikayetinizle bir yetkilinin ilgilenmesi için',
+        'So that a supervisor can take up your complaint,'
+      );
+    case 'fraud_suspected':
+      return t(
+        lang,
+        'Güvenliğiniz için bu konuya dolandırıcılık ekibimizin bakması gerekiyor;',
+        'For your security our fraud team needs to look at this, so'
+      );
+    case 'vulnerable_customer':
+      return t(
+        lang,
+        'Size en iyi şekilde yardımcı olabilmesi için',
+        'So that you get the best help with this,'
+      );
+    case 'policy_escalation':
+      return t(
+        lang,
+        'Bu işlem için bir uzmanın onayı gerekiyor;',
+        'This needs a specialist’s approval, so'
+      );
+    case 'out_of_scope':
+      return tp
+        ? t(
+            lang,
+            `${tp} konusunda buradan işlem yapamıyorum;`,
+            `I can't handle ${tp} from here, so`
+          )
+        : t(lang, 'Bu konuda buradan işlem yapamıyorum;', "I can't handle this from here, so");
+    default:
+      return '';
+  }
+}
 
 export const humanHandoff: ActionDef<z.infer<typeof P>, null> = {
   name: 'human_handoff',
@@ -59,11 +110,13 @@ export const humanHandoff: ActionDef<z.infer<typeof P>, null> = {
       status: 'transferred',
       queue,
       hangup: true,
-      say: t(
+      say: `${whyLine(ctx.lang, p.reason, p.topic)} ${t(
         ctx.lang,
-        'Sizi şimdi bir arkadaşıma aktarıyorum, her şeyi özetledim, tekrar anlatmanıza gerek yok.',
+        'sizi şimdi bir arkadaşıma aktarıyorum, her şeyi özetledim, tekrar anlatmanıza gerek yok.',
         "I'm connecting you to a colleague now; I've passed on everything so you won't need to repeat yourself."
-      ),
+      )}`
+        .trim()
+        .replace(/^s/, (c) => (whyLine(ctx.lang, p.reason, p.topic) ? c : c.toUpperCase())),
       instruction: t(
         ctx.lang,
         'Aktarım yapıldı. "say" cümlesini bir kez aynen söyle, başka bir şey ekleme; ardından görüşme temsilciye geçer.',

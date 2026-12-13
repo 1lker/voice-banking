@@ -138,24 +138,27 @@ export async function runV2V(
     const agent = await openAgent(bankId, sc.customerIndex, sc.lang, provider);
     base.provider = agent.provider;
     base.model = agent.model;
-    const caller = new RealtimeSession();
+    let caller: RealtimeSession | null = null;
     try {
-      await caller.ready;
-      caller.configure({
-        instructions: callerInstructions(sc, agent.bank.name),
-        voice: sc.persona.voice,
-        tools: [HANG_UP],
-        language: sc.lang
-      });
-
       // The agent answers the phone first (same as the /call screen's greet()).
+      const g0 = Date.now();
       const greet = await agent.greet();
       agentTurns.push(greet);
       turns.push({
         speaker: 'agent',
         text: greet.transcript,
         atMs: place('agent', greet.audio, 600),
-        durationMs: durationMs(greet.audio)
+        durationMs: durationMs(greet.audio),
+        wallMs: Date.now() - g0
+      });
+      // Open the caller only now, so its socket never idles through a slow greeting.
+      caller = new RealtimeSession();
+      await caller.ready;
+      caller.configure({
+        instructions: callerInstructions(sc, agent.bank.name),
+        voice: sc.persona.voice,
+        tools: [HANG_UP],
+        language: sc.lang
       });
       let lastAgentAudio = greet.audio;
 
@@ -169,7 +172,9 @@ export async function runV2V(
           const at = place('caller', heardByAgent);
           const itemId = await agent.hear(heardByAgent);
           // Agent replies; latency = its time to first audio after the caller stopped.
+          const a0 = Date.now();
           const a = await agent.turn();
+          const wallMs = Date.now() - a0;
           agentTurns.push(a);
           tools.push(...a.tools);
           const heard = await agent.heardText(itemId, 4000);
@@ -189,6 +194,7 @@ export async function runV2V(
             atMs: place('agent', a.audio, gap),
             durationMs: durationMs(a.audio),
             latencyMs: a.firstAudioMs,
+            wallMs,
             toolMs: a.tools.length ? a.toolMs : undefined,
             tools: a.tools.map((t) => ({ name: t.name, status: String(toolStatus(t.result)) }))
           });
@@ -213,7 +219,7 @@ export async function runV2V(
       endedBy = 'error';
     } finally {
       agent.close();
-      caller.close();
+      caller?.close();
     }
 
     const hard = sc.hard(tools, agentTurns);

@@ -64,6 +64,8 @@ export interface V2VTurn {
   /** Agent turns: ms from the end of the caller's audio to the agent's first audio. */
   latencyMs?: number;
   toolMs?: number;
+  /** Wall-clock time to produce the whole agent turn (incl. streaming), ms. */
+  wallMs?: number;
   tools?: { name: string; status: string }[];
 }
 

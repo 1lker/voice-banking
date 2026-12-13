@@ -1,5 +1,4 @@
 import 'server-only';
-import { lastActivity } from '../runtime/calls';
 import { auditFor, rt } from '../runtime/state';
 import type { AuditEvent, CallRecord } from '../runtime/types';
 import { loadCall, loadRecentCalls } from './persist';
@@ -11,17 +10,7 @@ export async function getCallDetail(
   const call = rt().calls.get(id);
   if (call) return { call, events: auditFor(id), source: 'memory' };
   const stored = await loadCall(id);
-  return stored ? { ...stored, call: closedIfOrphaned(stored.call), source: 'db' } : null;
-}
-
-/** A stored call not open on this instance can't be live: it was cut off by a restart or a closed tab. */
-function closedIfOrphaned(c: CallRecord): CallRecord {
-  if (c.endedAt) return c;
-  return {
-    ...c,
-    endedAt: new Date(lastActivity(c)).toISOString(),
-    outcome: c.outcome === 'in_progress' ? 'abandoned' : c.outcome
-  };
+  return stored ? { ...stored, call: settleOrphan(stored.call), source: 'db' } : null;
 }
 
 /** Recent calls for a bank: live memory merged with Postgres (when configured). */
@@ -32,6 +21,21 @@ export async function listCalls(bankId: string, includeSeeded = false): Promise<
   const seen = new Set(mem.map((c) => c.id));
   const stored = (await loadRecentCalls(bankId))
     .filter((c) => !seen.has(c.id) && !c.synthetic)
-    .map(closedIfOrphaned);
+    .map(settleOrphan);
   return [...mem, ...stored].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+/** A stored call still "in progress" that no running server holds and is long past any real call length
+ * was cut off (tab closed, instance restarted). Show it as abandoned, not as a live call. */
+const ORPHAN_AFTER_MS = 20 * 60_000;
+function settleOrphan(c: CallRecord): CallRecord {
+  if (c.endedAt || Date.now() - Date.parse(c.startedAt) < ORPHAN_AFTER_MS) return c;
+  const last = [...(c.transcript ?? [])].reverse().find((t) => (t as { at?: string }).at) as
+    | { at?: string }
+    | undefined;
+  return {
+    ...c,
+    endedAt: last?.at ?? c.startedAt,
+    outcome: c.outcome === 'in_progress' ? 'abandoned' : c.outcome
+  };
 }

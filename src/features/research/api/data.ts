@@ -247,6 +247,7 @@ async function shadowFacts(): Promise<ShadowFact | null> {
     bankName: pack.config.name,
     ranAt: report.ranAt,
     calls: cases.length,
+    fromScenarios: cases.filter((c) => c.source === 'bank_scenario').length,
     agree: cases.filter((c) => c.agree).length,
     deviations: cases.filter((c) => c.humanDeviation).length,
     mismatches: cases.filter((c) => !c.agree && !c.humanDeviation).length,

@@ -14,7 +14,11 @@ const key = () => {
  * runs) goes on the separate test key when it is mounted, so test volume never eats the rate limit
  * of live demo calls, which keep OPENAI_API_KEY.
  */
-export const evalOpenAIKey = () => process.env.OPENAI_API_KEY_TEST || process.env.OPENAI_API_KEY;
+// Trimmed: a secret saved with a trailing newline makes an invalid Authorization header.
+export const evalOpenAIKey = () =>
+  (process.env.OPENAI_API_KEY_TEST || '').trim() ||
+  (process.env.OPENAI_API_KEY || '').trim() ||
+  undefined;
 export const voiceEvalsAvailable = () => !!evalOpenAIKey();
 
 /** Speech-to-text with a model different from the agent's own transcriber (a stand-in for the human ear). */

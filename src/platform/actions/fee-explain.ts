@@ -30,6 +30,13 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
     const txs = (
       await Promise.all(accounts.map((a) => ctx.adapter.listTransactions(a.id, { days: 90 })))
     ).flat();
+    // Waivers already granted in the last 12 months (refund credits the agent posts as "FEE REFUND <code>").
+    const yearTxs = (
+      await Promise.all(accounts.map((a) => ctx.adapter.listTransactions(a.id, { days: 365 })))
+    ).flat();
+    const waivedThisYear = yearTxs.filter(
+      (x) => x.amount.amount > 0 && /^FEE REFUND/i.test(x.merchant)
+    ).length;
     const fee =
       txs.find((x) => x.feeCode && (x.id === p.transaction_id || x.feeCode === p.fee_code)) ??
       (p.fee_code || p.transaction_id ? undefined : txs.find((x) => x.feeCode));
@@ -51,7 +58,7 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
             )
           }
         : undefined;
-    return { facts: { fee, waivedThisYear: 0 }, mutating: !!p.request_waiver, card };
+    return { facts: { fee, waivedThisYear }, mutating: !!p.request_waiver, card };
   },
   policy(ctx, p, f) {
     if (!p.request_waiver)
@@ -76,7 +83,7 @@ export const feeExplain: ActionDef<z.infer<typeof P>, F> = {
       {
         id: 'fee.yearly_limit',
         passed: f.waivedThisYear < ctx.bank.policy.fees.waiveMaxPerYear,
-        detail: `${f.waivedThisYear}/${ctx.bank.policy.fees.waiveMaxPerYear} this year`
+        detail: `${f.waivedThisYear} already refunded in the last 12 months; limit ${ctx.bank.policy.fees.waiveMaxPerYear} per year`
       }
     ];
     if (rules.every((r) => r.passed)) return { decision: 'confirm', rules };

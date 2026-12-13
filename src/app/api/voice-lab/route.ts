@@ -1,7 +1,8 @@
-import { LAB_CANDIDATES, LAB_LINES, voteSummary } from '@/platform/voice/lab';
+import { LAB_CANDIDATES, LAB_LINES, loadVotes, voteSummary } from '@/platform/voice/lab';
 export const dynamic = 'force-dynamic';
 
-export function GET() {
+export async function GET() {
+  await loadVotes();
   return Response.json({
     candidates: LAB_CANDIDATES,
     lines: LAB_LINES,

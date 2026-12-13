@@ -77,8 +77,9 @@ export function PhoneCallApp({
 function pickProvider(param?: string, pack?: string): VoiceProvider {
   const p = (param ?? '').toLowerCase();
   if (p.startsWith('gemini')) return 'gemini-live';
+  if (p.startsWith('eleven')) return 'elevenlabs';
   if (p.startsWith('openai')) return 'openai-realtime';
-  return pack === 'gemini-live' ? 'gemini-live' : 'openai-realtime';
+  return pack === 'gemini-live' || pack === 'elevenlabs' ? pack : 'openai-realtime';
 }
 
 function Shell({

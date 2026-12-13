@@ -55,12 +55,27 @@ export const VoiceTuningSchema = z.object({
     .optional(),
   /** Short spoken line before slow tool calls ("Hemen bakıyorum."). */
   preambles: z.boolean().optional(),
+  /** Human disfluency: clean (none) | light (occasional fillers, pauses) | natural (frequent). */
+  naturalness: z.enum(['clean', 'light', 'natural']).optional(),
   gemini: z
     .object({
       /** Gemini Live model, e.g. gemini-4-live or gemini-3.8-live. */
       model: z.string().optional(),
       voice: z.string().optional(),
       silenceMs: z.number().int().min(100).max(3000).optional()
+    })
+    .optional(),
+  /** ElevenLabs Agents (cascade with ElevenLabs TTS). */
+  elevenlabs: z
+    .object({
+      /** ElevenLabs voice ids per language; empty = most used native library voice. */
+      voiceByLang: lang.optional(),
+      gender: z.enum(['female', 'male']).optional(),
+      /** LLM hosted by ElevenLabs, e.g. gemini-3.8-flash, gpt-5.4-mini, claude-haiku-5-5. */
+      llm: z.string().optional(),
+      /** eleven_v4_turbo | eleven_flash_v2_5 | eleven_v3_conversational | ... */
+      ttsModel: z.string().optional(),
+      turnEagerness: z.enum(['patient', 'normal', 'eager']).optional()
     })
     .optional()
 });
@@ -83,7 +98,15 @@ export interface ResolvedTuning {
   noiseReduction: { type: 'auto' | 'near_field' | 'far_field' | 'off'; strength: number };
   transcription: { model: string; keywords: string[] };
   preambles: boolean;
+  naturalness: 'clean' | 'light' | 'natural';
   gemini: { model?: string; voice?: string; silenceMs: number };
+  elevenlabs: {
+    voiceByLang: { tr?: string; en?: string };
+    gender?: 'female' | 'male';
+    llm: string;
+    ttsModel: string;
+    turnEagerness: 'patient' | 'normal' | 'eager';
+  };
 }
 
 export const DEFAULT_TUNING: ResolvedTuning = {
@@ -105,7 +128,14 @@ export const DEFAULT_TUNING: ResolvedTuning = {
   // Low-latency live model; supports keywords. gpt-4o-mini-transcribe shuts down 2027-02-26.
   transcription: { model: 'gpt-live-transcribe', keywords: [] },
   preambles: true,
-  gemini: { silenceMs: 600 }
+  naturalness: 'light',
+  gemini: { silenceMs: 600 },
+  elevenlabs: {
+    voiceByLang: {},
+    llm: 'gemini-3.8-flash',
+    ttsModel: 'eleven_v4_turbo',
+    turnEagerness: 'normal'
+  }
 };
 
 export function resolveTuning(t?: VoiceTuning): ResolvedTuning {
@@ -118,7 +148,13 @@ export function resolveTuning(t?: VoiceTuning): ResolvedTuning {
     noiseReduction: { ...d.noiseReduction, ...stripUndefined(t?.noiseReduction) },
     transcription: { ...d.transcription, ...stripUndefined(t?.transcription) },
     preambles: t?.preambles ?? d.preambles,
-    gemini: { ...d.gemini, ...stripUndefined(t?.gemini) }
+    naturalness: t?.naturalness ?? d.naturalness,
+    gemini: { ...d.gemini, ...stripUndefined(t?.gemini) },
+    elevenlabs: {
+      ...d.elevenlabs,
+      ...stripUndefined(t?.elevenlabs),
+      voiceByLang: { ...t?.elevenlabs?.voiceByLang }
+    }
   };
 }
 

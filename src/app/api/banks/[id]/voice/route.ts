@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const PatchSchema = z.object({
   model: z.string().min(1).optional(),
   voice: z.string().min(1).optional(),
-  provider: z.enum(['openai-realtime', 'gemini-live']).optional(),
+  provider: z.enum(['openai-realtime', 'gemini-live', 'elevenlabs']).optional(),
   tuning: VoiceTuningSchema.optional(),
   /** Drop live edits and go back to what the bank pack says. */
   reset: z.boolean().optional()

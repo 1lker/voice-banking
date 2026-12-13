@@ -36,7 +36,9 @@ voice:
       model: gpt-live-transcribe  # low latency, supports keywords
       keywords: [Boğaziçi Bank, Deniz, FAST, EFT, IBAN, BKM, Troy]
     preambles: true              # short "let me check" line before tool calls
+    naturalness: natural         # clean | light | natural: fillers ("şey", "hmm"), breaths, backchannels
     gemini: { model: gemini-4-live, voice: Sulafat, silenceMs: 600 }   # Gemini voices: Sulafat warm, Achird friendly, Kore firm, Aoede breezy
+    elevenlabs: { gender: female, llm: gemini-3.8-flash, ttsModel: eleven_v4_turbo, turnEagerness: normal }
 
 persona:
   name: Deniz

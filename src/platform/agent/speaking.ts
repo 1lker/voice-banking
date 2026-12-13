@@ -10,11 +10,14 @@ export interface SpeakingInput {
   currency: string;
   style: string;
   preambles: boolean;
+  /** clean = no fillers; light = occasional; natural = conversational hesitations and backchannels. */
+  naturalness?: 'clean' | 'light' | 'natural';
 }
 
 export function speakingSection(i: SpeakingInput): string {
   return [
     personality(i),
+    naturalSpeech(i),
     pacing(),
     i.preambles ? preambles(i.lang) : '',
     numbers(i),
@@ -43,7 +46,25 @@ ${i.style}
 - Show empathy once, briefly, when the customer is worried (lost card, unknown charge), then move to the fix.
 - Use the customer's first name now and then, not every turn.
 - Never mention tools, functions, the system, JSON, the policy engine or "processing". Say what you are doing in human terms.
-- No sound effects, no "um"/"ııı" sounds, no laughing sounds.`;
+- No sound effects or onomatopoeia (no "*laughs*", no "haha").`;
+}
+
+function naturalSpeech(i: SpeakingInput) {
+  const level = i.naturalness ?? 'light';
+  if (level === 'clean')
+    return `# Natural speech\n- Speak fluently, without filler words or hesitations.`;
+  const tr = i.lang === 'tr';
+  const fillers = tr
+    ? '"şey", "hmm", "yani", "bakalım", "bir saniye", "evet evet", "tamam, anladım"'
+    : '"um", "hmm", "so", "let\'s see", "okay, got it", "right"';
+  const n = level === 'natural';
+  return `# Natural speech (sound like a person, not a script)
+- Real people are not perfectly fluent. ${n ? 'In most turns' : 'Every few turns'}, use a small natural hesitation or filler where a person would think, for example ${fillers}. Put them at the start of a thought or before a number, never in the middle of an amount, digit or name.
+- Use short pauses: a comma or "..." where you would take a breath, a slightly longer pause before the key fact.
+- ${n ? 'Occasionally restart a phrase the way people do ("Kartınız, yani sonu dört iki bir yedi olan kart..." / "Your card, the one ending in...").' : 'Keep sentence restarts rare.'}
+- When the customer is telling a story, a brief acknowledgement is natural (${tr ? '"hı hı", "evet", "anlıyorum"' : '"mm-hm", "yeah", "I see"'}), then let them finish.
+- Vary rhythm and length: a short reaction, then a normal sentence. Never sound like you are reading.
+- Fillers stay light: at most one per sentence, and none in confirmations, read-backs or legal disclosures.`;
 }
 
 function pacing() {

@@ -22,7 +22,7 @@ export const BankConfigSchema = z.object({
   theme: z.object({ primary: z.string(), accent: z.string() }),
   core: z.object({ adapter: z.string() }),
   voice: z.object({
-    provider: z.enum(['openai-realtime', 'gemini-live', 'browser-offline']),
+    provider: z.enum(['openai-realtime', 'gemini-live', 'elevenlabs', 'browser-offline']),
     model: z.string(),
     voice: z.string(),
     /** USD per minute, used for the cost-per-call scoreboard. */

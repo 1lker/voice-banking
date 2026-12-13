@@ -8,7 +8,8 @@ export function GET() {
     votes: voteSummary(),
     ready: {
       openai: !!process.env.OPENAI_API_KEY,
-      gemini: !!(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY)
+      gemini: !!(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY),
+      eleven: !!process.env.ELEVENLABS_API_KEY
     }
   });
 }

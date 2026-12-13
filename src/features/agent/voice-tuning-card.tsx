@@ -87,7 +87,7 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
         <Row label='Default provider'>
           <Select
             value={v.provider}
-            options={['gemini-live', 'openai-realtime']}
+            options={['gemini-live', 'openai-realtime', 'elevenlabs']}
             disabled={off}
             onChange={(provider) => void save({ provider })}
           />
@@ -200,6 +200,16 @@ export function VoiceTuningCard({ bankId, disabled }: { bankId?: string; disable
             options={GEMINI_VOICES}
             disabled={off}
             onChange={(voice) => void save({ tuning: { gemini: { voice } } })}
+          />
+        </Row>
+        <Row label='Naturalness'>
+          <Select
+            value={t.naturalness}
+            options={['clean', 'light', 'natural']}
+            disabled={off}
+            onChange={(n) =>
+              void save({ tuning: { naturalness: n as ResolvedTuning['naturalness'] } })
+            }
           />
         </Row>
         <Row label='Barge-in'>

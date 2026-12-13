@@ -38,7 +38,11 @@ export function AgentStudio() {
     if (active) {
       setCustomerId(active.demoCustomers[0].id);
       setLang(active.defaultLanguage);
-      setProvider(active.voice.provider === 'gemini-live' ? 'gemini-live' : 'openai-realtime');
+      setProvider(
+        active.voice.provider === 'gemini-live' || active.voice.provider === 'elevenlabs'
+          ? active.voice.provider
+          : 'openai-realtime'
+      );
     }
   }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 

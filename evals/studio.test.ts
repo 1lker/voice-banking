@@ -6,6 +6,7 @@ import { allIntents } from '@/platform/catalog/schema';
 import { BankConfigSchema } from '@/platform/config/schema';
 import { rt } from '@/platform/runtime/state';
 import * as kapadokya from '@/platform/studio/cache/kapadokya';
+import * as isbank from '@/platform/studio/cache/isbank';
 import * as yapikredi from '@/platform/studio/cache/yapikredi';
 import { checkCitations, checkIntentRouting, compileBankPack } from '@/platform/studio/compile';
 import {
@@ -46,7 +47,8 @@ describe('deployment studio', () => {
   it('reviewed caches pass the same compiler tests as model output', () => {
     for (const [id, cache] of [
       ['kapadokya', kapadokya],
-      ['yapikredi', yapikredi]
+      ['yapikredi', yapikredi],
+      ['isbank', isbank]
     ] as const) {
       const m = loadSample(id);
       expect(() => checkIntentRouting(cache.intentPart, m)).not.toThrow();
@@ -63,6 +65,18 @@ describe('deployment studio', () => {
     const deviations = report.shadowCases.filter((c) => c.humanDeviation).map((c) => c.callId);
     expect(deviations.sort()).toEqual(['KK-2026-11-015', 'KKB-QA-029']);
     expect(pack.studio.coverage!.pct).toBeGreaterThan(0.3);
+    resetStudio();
+  }, 60000);
+
+  it('İş Bankası (default): compiles offline from the reviewed cache', async () => {
+    resetStudio();
+    expect(studio().materials.id).toBe('isbank');
+    const { pack, report } = await compileAndEvaluate('isbank');
+    expect(pack.config.name).toBe('Türkiye İş Bankası');
+    expect(pack.config.logo).toBe('/banks/isbank/logo.svg');
+    expect(report.shadowCases.length).toBeGreaterThan(90);
+    const deviations = report.shadowCases.filter((c) => c.humanDeviation).map((c) => c.callId);
+    expect(deviations).toEqual(['ISB-QA-081']);
     resetStudio();
   }, 60000);
 

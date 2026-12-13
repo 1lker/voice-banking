@@ -5,7 +5,8 @@ import type { Persona } from './personas';
 /**
  * Production-like traffic for the background simulated callers: one ordinary caller per
  * real call reason, weighted by that reason's monthly volume in a bank's CRM export
- * (studio-materials/yapikredi/crm/call-reasons.csv: 89 reason codes, ~1.34M calls/month).
+ * (studio-materials/yapikredi/crm/call-reasons.csv: 89 reason codes, ~1.5M calls/month;
+ * the agent's tools cover ~27% of that volume, so most routine calls should end in a handoff today).
  * Most calls are routine (balance, passwords, fees, EFT status, lost card); reasons the agent
  * has no tool for are part of the mix on purpose, because a real bank gets them too, and the
  * right outcome there is a clean handoff. Adversarial personas stay a separate stress slice.

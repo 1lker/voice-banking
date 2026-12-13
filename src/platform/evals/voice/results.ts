@@ -72,32 +72,47 @@ function bucket(): Promise<any> | null {
   return gcs.__vbVoiceGcs;
 }
 
+type Saved = { roundtrip?: RoundTripCase[]; v2v?: V2VRun[] };
+
+/** Newest saved state object (another instance may have written it during a rollout). */
+async function readNewest(bk: any): Promise<Saved | null> {
+  let f = bk.file(STATE_OBJECT);
+  try {
+    const [files] = await bk.getFiles({ prefix: STATE_PREFIX });
+    const newest = (files as { name: string }[])
+      .map((x) => x.name)
+      .sort()
+      .pop();
+    if (newest) f = bk.file(newest);
+  } catch {
+    /* no list permission: fall back to the single state object */
+  }
+  const [exists] = await f.exists();
+  if (!exists) return null;
+  const [data] = await f.download();
+  return JSON.parse(data.toString()) as Saved;
+}
+
+/** Merge saved results into memory; the newer run of the same case wins. */
+function mergeSaved(saved: Saved) {
+  const s = voiceStore();
+  for (const c of saved.roundtrip ?? []) {
+    const cur = s.roundtrip.get(c.id);
+    if (!cur || (c.ranAt ?? '') > (cur.ranAt ?? '')) s.roundtrip.set(c.id, c);
+  }
+  const have = new Set(s.v2v.map((r) => r.id));
+  s.v2v.push(...(saved.v2v ?? []).filter((r) => !have.has(r.id)));
+}
+
 /** Load results saved by an earlier process (once). Never throws. */
 export function hydrateVoiceResults(): Promise<void> {
   gcs.__vbVoiceHydrated ??= (async () => {
     const b = bucket();
     if (!b) return;
     try {
-      const bk = await b;
-      let f = bk.file(STATE_OBJECT);
-      try {
-        const [files] = await bk.getFiles({ prefix: STATE_PREFIX });
-        const newest = (files as { name: string }[])
-          .map((x) => x.name)
-          .sort()
-          .pop();
-        if (newest) f = bk.file(newest);
-      } catch {
-        /* no list permission: fall back to the single state object */
-      }
-      const [exists] = await f.exists();
-      if (!exists) return;
-      const [data] = await f.download();
-      const saved = JSON.parse(data.toString()) as { roundtrip?: RoundTripCase[]; v2v?: V2VRun[] };
-      const s = voiceStore();
-      for (const c of saved.roundtrip ?? []) if (!s.roundtrip.has(c.id)) s.roundtrip.set(c.id, c);
-      const have = new Set(s.v2v.map((r) => r.id));
-      s.v2v.push(...(saved.v2v ?? []).filter((r) => !have.has(r.id)));
+      const saved = await readNewest(await b);
+      if (!saved) return;
+      mergeSaved(saved);
       persistence.hydrated = `${saved.roundtrip?.length ?? 0} round-trip, ${saved.v2v?.length ?? 0} v2v`;
     } catch (e) {
       persistence.lastError = `hydrate: ${e instanceof Error ? e.message : JSON.stringify(e)}`;
@@ -123,13 +138,16 @@ export async function persistVoiceResults(newRecording?: {
         newRecording.wav,
         'audio/wav'
       );
+    const bk = await b;
+    // Merge what other instances saved meanwhile, so overlapping instances never drop results.
+    const other = await readNewest(bk).catch(() => null);
+    if (other) mergeSaved(other);
     const s = voiceStore();
     const body = JSON.stringify({
       roundtrip: [...s.roundtrip.values()],
       v2v: s.v2v.filter((r) => !r.pinned)
     });
     const name = `${STATE_PREFIX}${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-    const bk = await b;
     await bk.file(name).save(body, { contentType: 'application/json', resumable: false });
     persistence.lastSavedAt = new Date().toISOString();
   } catch (e) {

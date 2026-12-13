@@ -101,7 +101,7 @@ function applyDecision(call: CallRecord, text: string, d: RouteDecision) {
       callId: call.id,
       type: 'intent.abstained',
       layer: 'agent',
-      data: { text, stage: d.decidedBy, reason: d.reason, ms: d.ms, stages }
+      data: { text, stage: d.decidedBy, reason: d.reason, signal: d.signal, ms: d.ms, stages }
     });
     return undefined;
   }

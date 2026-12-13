@@ -7,4 +7,7 @@ export async function register() {
   // Background simulated callers: real runs of the agent stack, persisted and labelled.
   const { startAccumulator } = await import('@/platform/ops/accumulator');
   startAccumulator();
+  // Intent router: embedding index and model connections ready before the first utterance.
+  const { keepRouterWarm } = await import('@/platform/catalog/loader');
+  setTimeout(() => void keepRouterWarm(), 2_000);
 }

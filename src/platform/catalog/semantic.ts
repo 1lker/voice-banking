@@ -1,5 +1,5 @@
 import 'server-only';
-import { embedBatch, EMBED_DIM, routerLlmAvailable } from './llm';
+import { embedBatch, EMBED_DIM, routerLlmAvailable, routerModelState } from './llm';
 import type { Intent } from './schema';
 
 /**
@@ -43,8 +43,83 @@ function intentTexts(it: Intent): string[] {
   return out;
 }
 
+/**
+ * Vector cache in the bank's bucket (GCS_BUCKET), one object per embedding
+ * model. A fresh instance loads it in well under a second instead of
+ * re-embedding ~2000 texts, so the semantic stage is warm right after a deploy.
+ */
+const gcs = globalThis as unknown as {
+  __vbRouterBucket?: Promise<any>;
+  __vbRouterHydrated?: Promise<void>;
+};
+export const vectorCache: {
+  bucket: boolean;
+  loaded: number;
+  savedAt?: string;
+  lastError?: string;
+} = { bucket: !!process.env.GCS_BUCKET, loaded: 0 };
+
+function bucket(): Promise<any> | null {
+  if (!process.env.GCS_BUCKET) return null;
+  gcs.__vbRouterBucket ??= import('@google-cloud/storage').then(({ Storage }) =>
+    new Storage().bucket(process.env.GCS_BUCKET!)
+  );
+  return gcs.__vbRouterBucket;
+}
+const cacheObject = (model: string) =>
+  `router/vectors-${model.replace(/[^a-z0-9.-]/gi, '_')}-${EMBED_DIM}.json`;
+
+function hydrate(model: string): Promise<void> {
+  gcs.__vbRouterHydrated ??= (async () => {
+    const b = bucket();
+    if (!b) return;
+    try {
+      const f = (await b).file(cacheObject(model));
+      const [exists] = await f.exists();
+      if (!exists) return;
+      const [data] = await f.download();
+      const j = JSON.parse(data.toString()) as { keys: string[]; b64: string };
+      const buf = Buffer.from(j.b64, 'base64');
+      const all = new Float32Array(buf.buffer, buf.byteOffset, buf.byteLength / 4);
+      if (all.length !== j.keys.length * EMBED_DIM) throw new Error('vector cache size mismatch');
+      j.keys.forEach((k, i) => {
+        if (!textVecs.has(k)) textVecs.set(k, all.slice(i * EMBED_DIM, (i + 1) * EMBED_DIM));
+      });
+      vectorCache.loaded = j.keys.length;
+    } catch (e) {
+      vectorCache.lastError = `load: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
+    }
+  })();
+  return gcs.__vbRouterHydrated;
+}
+
+async function persist(model: string) {
+  const b = bucket();
+  if (!b) return;
+  try {
+    const keys = [...textVecs.keys()];
+    const all = new Float32Array(keys.length * EMBED_DIM);
+    keys.forEach((k, i) => all.set(textVecs.get(k)!, i * EMBED_DIM));
+    const b64 = Buffer.from(all.buffer, all.byteOffset, all.byteLength).toString('base64');
+    await (
+      await b
+    )
+      .file(cacheObject(model))
+      .save(JSON.stringify({ keys, b64 }), { resumable: false, contentType: 'application/json' });
+    vectorCache.savedAt = new Date().toISOString();
+    vectorCache.lastError = undefined;
+  } catch (e) {
+    vectorCache.lastError = `save: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
+  }
+}
+
 async function embedAll(texts: string[]) {
+  // One tiny call resolves the embedding model, which names the cache object to load.
+  if (!routerModelState().embedModel) await embedBatch(['merhaba'], 8000);
+  const model = routerModelState().embedModel ?? process.env.ROUTER_EMBED_MODEL ?? 'default';
+  await hydrate(model);
   const missing = [...new Set(texts.filter((t) => !textVecs.has(t)))];
+  if (!missing.length) return;
   const batches: string[][] = [];
   for (let i = 0; i < missing.length; i += 100) batches.push(missing.slice(i, i + 100));
   let next = 0;
@@ -62,7 +137,8 @@ async function embedAll(texts: string[]) {
       b.forEach((t, i) => textVecs.set(t, vecs[i]));
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  void persist(model);
 }
 
 /** Builds (once) the vectors for a catalog. Resolves to null when no embedding model is reachable. */

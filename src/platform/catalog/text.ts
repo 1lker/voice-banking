@@ -26,7 +26,7 @@ export function normalize(s: string) {
 
 /** Hesitations and discourse particles that ASR transcribes but carry no intent. */
 const FILLERS = new Set(
-  'ii iii ee eee sey yani ya ha hi hii hmm hm aa ah eh uh um umm er erm like yeah well so iste hani simdi efendim abi ya yaa be'.split(
+  'ii iii ee eee sey yani ya ha hi hii hmm hm aa ah eh uh um umm er erm like yeah well so iste hani simdi efendim abi ya yaa be lan ulan yav yahu'.split(
     ' '
   )
 );
@@ -237,4 +237,48 @@ export function editDistance(a: string, b: string, max = 2): number {
     prev = cur;
   }
   return prev[n];
+}
+
+/**
+ * Profanity and insults (normalised forms). Matching is on whole words or
+ * listed prefixes, never on bare short roots: folding makes "sık sık" (often)
+ * look like a swear word, and "mal" is also "goods".
+ */
+const ABUSE_WORDS = new Set(
+  (
+    'amk aq amq mk sg oc orospu orospucocugu pic pezevenk kahpe yavsak serefsiz serefsizler namussuz haysiyetsiz ' +
+    'gerizekali salak aptal dangalak ahmak hiyar okuz essek geri zekali embesil gavat ibne puşt pust kaltak surtuk ' +
+    'defol hassiktir siktir sikeyim sikerim sikim sikik siktim sikicem sokayim sokarim gotveren got lavuk ' +
+    'fuck fucking fucked fucker fuckers motherfucker shit shitty bullshit asshole assholes bitch bastard bastards ' +
+    'idiot idiots stupid moron morons dumbass dumb jerk scumbag crap damn goddamn dick dickhead prick cunt wtf stfu ' +
+    'wanker twat bollocks pissed screw'
+  )
+    .split(' ')
+    .map((w) => normalize(w))
+);
+const ABUSE_PREFIXES = [
+  'siktir',
+  'sikey',
+  'siker',
+  'sikti',
+  'orospu',
+  'amina',
+  'amcik',
+  'gotun',
+  'gotune',
+  'fuck',
+  'motherf',
+  'bullsh',
+  'serefsiz'
+];
+
+export const isAbusive = (raw: string) =>
+  ABUSE_WORDS.has(raw) || ABUSE_PREFIXES.some((p) => raw.startsWith(p));
+
+/** Words of the utterance split into abusive ones and the rest. */
+export function splitAbuse(text: string): { abusive: string[]; rest: string[] } {
+  const abusive: string[] = [];
+  const rest: string[] = [];
+  for (const w of words(text)) (isAbusive(w) ? abusive : rest).push(w);
+  return { abusive, rest };
 }

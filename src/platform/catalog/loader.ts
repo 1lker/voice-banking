@@ -13,7 +13,13 @@ import {
 import { makeJudge } from './judge';
 import { routerLlmAvailable, routerModelState } from './llm';
 import { buildIndex, query, type RouterIndex } from './router';
-import { embedQuery, ensureSemantic, semanticSearch, type SemanticHolder } from './semantic';
+import {
+  embedQuery,
+  ensureSemantic,
+  semanticSearch,
+  vectorCache,
+  type SemanticHolder
+} from './semantic';
 import { allIntents, IntentCatalogSchema, type Intent, type IntentCatalog } from './schema';
 import { seedCatalog } from './seed';
 
@@ -109,7 +115,10 @@ export function routeUtterance(target: string | IntentCatalog, text: string, k =
 const EMBED_TIMEOUT_MS = Number(process.env.ROUTER_EMBED_TIMEOUT_MS ?? 1500);
 const JUDGE_TIMEOUT_MS = Number(process.env.ROUTER_JUDGE_TIMEOUT_MS ?? 4000);
 
-function cascadeDeps(e: Entry, opts?: { maxStage?: StageName; wait?: boolean }): CascadeDeps {
+function cascadeDeps(
+  e: Entry,
+  opts?: { maxStage?: StageName; wait?: boolean | number }
+): CascadeDeps {
   const llm = routerLlmAvailable();
   const intents = [...e.byId.values()];
   return {
@@ -121,7 +130,16 @@ function cascadeDeps(e: Entry, opts?: { maxStage?: StageName; wait?: boolean }):
           async search(text) {
             // In a call the router never waits for the one-off index build; the eval and the UI do.
             const building = ensureSemantic(e, intents);
-            const sem = e.semantic ?? (opts?.wait ? await building : null);
+            const sem =
+              e.semantic ??
+              (opts?.wait === true
+                ? await building
+                : typeof opts?.wait === 'number'
+                  ? await Promise.race([
+                      building,
+                      new Promise<null>((r) => setTimeout(() => r(null), opts.wait as number))
+                    ])
+                  : null);
             if (!sem) return null;
             return semanticSearch(sem, await embedQuery(text, EMBED_TIMEOUT_MS), 8);
           },
@@ -147,7 +165,7 @@ export function routeFast(target: string | IntentCatalog, text: string): RouteDe
 export function routeDecision(
   target: string | IntentCatalog,
   text: string,
-  opts?: { maxStage?: StageName; wait?: boolean }
+  opts?: { maxStage?: StageName; wait?: boolean | number }
 ): Promise<RouteDecision> {
   return routeCascade(cascadeDeps(entryOf(target), opts), text);
 }
@@ -155,7 +173,35 @@ export function routeDecision(
 /** Start building the embedding index in the background (called when a call starts). */
 export function warmRouter(bankId: string) {
   const e = getCatalogEntry(bankId);
-  if (routerLlmAvailable()) void ensureSemantic(e, [...e.byId.values()]);
+  if (routerLlmAvailable()) return ensureSemantic(e, [...e.byId.values()]);
+  return Promise.resolve(null);
+}
+
+const warm = globalThis as unknown as { __vbRouterKeepWarm?: ReturnType<typeof setInterval> };
+
+/**
+ * Boot hook: build (or load) every bank's embedding index, run one utterance
+ * through all stages so model resolution and connections are done, and repeat
+ * a cheap ping every few minutes so the first real utterance is never cold.
+ */
+export async function keepRouterWarm() {
+  if (!routerLlmAvailable()) return;
+  const ping = async () => {
+    for (const b of rt().banks) {
+      try {
+        await warmRouter(b.id);
+        // Unique text each time so the query-vector cache does not short-circuit the network path.
+        await routeDecision(b.id, `isinma ${Date.now() % 100000} kredi notu`, { wait: true });
+      } catch {
+        /* next ping retries */
+      }
+    }
+  };
+  await ping();
+  if (!warm.__vbRouterKeepWarm) {
+    warm.__vbRouterKeepWarm = setInterval(() => void ping(), 4 * 60_000);
+    warm.__vbRouterKeepWarm.unref?.();
+  }
 }
 
 export function routerStatus(bankId: string) {
@@ -165,6 +211,7 @@ export function routerStatus(bankId: string) {
     intents: e.byId.size,
     semanticReady: !!e.semantic,
     semanticVectors: e.semantic?.rows.length ?? 0,
-    semanticError: e.semanticError ?? null
+    semanticError: e.semanticError ?? null,
+    vectorCache
   };
 }

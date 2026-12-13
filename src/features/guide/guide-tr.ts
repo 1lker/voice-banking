@@ -373,6 +373,28 @@ export const GUIDE_TR: Record<string, GuideTr> = {
       ['Ses ve metin eval katmanları', 'bu sunucudaki son koşu ya da kayıtlı snapshot']
     ],
     demo: 'Bir bankanın dokümanlardan canlı agent’a nasıl gittiği ve her adımdaki kanıt. Bankanın test ekibi, bir şey müşteriye ulaşmadan önce onaylar.'
+  },
+  '/dashboard/context': {
+    plain: 'Ses neden yazıdan zor ve agent ipin ucunu nasıl tutuyor.',
+    purpose:
+      'Voice agent neden text agent gibi context tutamaz, konuşmanın durumu bunun yerine nerede tutulur ve on zor vakanın dürüst durumu.',
+    use: [
+      '"Ses yazıdan nasıl farklı, context’i nasıl tutuyorsunuz?" sorusunu cevaplamak için kullanın.',
+      'İki kartlı çağrının dört adımına tıklayın, sonra zor vakaları duruma göre filtreleyin.'
+    ],
+    watch:
+      'Yalnızca "Yapıldı" işaretli vakalar kodda zorlanır. "Kısmen" ve "tasarım" olanları yazdığı gibi söyleyin.',
+    data: [
+      [
+        'İlk ses, yönlendirme süresi, talimat boyutu, voice-to-voice geçen sayısı',
+        '/api/research/live'
+      ],
+      [
+        'Zor vakalar ve durumları',
+        'her kartta adı geçen koda bakılarak yazıldı; o kod değişince güncellenir'
+      ]
+    ],
+    demo: 'Seste müşteri geri dönüp okuyamaz, girdi gürültülüdür ve cevap bir saniyede başlamalıdır. Bu yüzden konuşmanın durumu modelin hafızasında değil, kodda yaşar. Bunun önemli olduğu çağrı burada; yanında on zor vaka ve her birinin durumu.'
   }
 };
 

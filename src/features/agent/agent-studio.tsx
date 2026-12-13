@@ -28,7 +28,7 @@ const DECISION_STYLE: Record<string, string> = {
   escalate: 'bg-violet-500/15 text-violet-600 dark:text-violet-400'
 };
 
-const AGENT_PAGE_PROVIDER: VoiceProvider = 'openai-realtime'; // TEMP: back to 'elevenlabs' once the new key is live
+const AGENT_PAGE_PROVIDER: VoiceProvider = 'elevenlabs';
 
 export function AgentStudio() {
   const { data, active } = useBanks();

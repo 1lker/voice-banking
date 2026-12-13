@@ -120,6 +120,7 @@ export function deploy() {
     { config: s.pack.config, makeAdapter: adapterFactory(s.pack), yaml: s.pack.yaml },
     live
   );
+  if (s.pack.studio.catalog) registerCatalog(live.id, s.pack.studio.catalog);
   setActiveBank(live.id);
   return { ok: true, bankId: live.id, callLink: studioState().callLink };
 }

@@ -19,6 +19,21 @@ export async function listCalls(bankId: string, includeSeeded = false): Promise<
     (c) => c.bankId === bankId && (includeSeeded || !c.seeded)
   );
   const seen = new Set(mem.map((c) => c.id));
-  const stored = (await loadRecentCalls(bankId)).filter((c) => !seen.has(c.id));
+  const stored = (await loadRecentCalls(bankId)).filter((c) => !seen.has(c.id)).map(settleOrphan);
   return [...mem, ...stored].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+/** A stored call still "in progress" that no running server holds and is long past any real call length
+ * was cut off (tab closed, instance restarted). Show it as abandoned, not as a live call. */
+const ORPHAN_AFTER_MS = 20 * 60_000;
+function settleOrphan(c: CallRecord): CallRecord {
+  if (c.endedAt || Date.now() - Date.parse(c.startedAt) < ORPHAN_AFTER_MS) return c;
+  const last = [...(c.transcript ?? [])].reverse().find((t) => (t as { at?: string }).at) as
+    | { at?: string }
+    | undefined;
+  return {
+    ...c,
+    endedAt: last?.at ?? c.startedAt,
+    outcome: c.outcome === 'in_progress' ? 'abandoned' : c.outcome
+  };
 }

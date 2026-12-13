@@ -14,6 +14,7 @@ import { Icons, type Icon } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import type { MaterialFile, StudioState } from '@/platform/studio/types';
 import { formatBytes, SectionTitle, ToneBadge } from './studio-ui';
+import { UploadMaterialsButton } from './upload-dialog';
 
 const KIND_META: Record<MaterialFile['kind'], { label: string; icon: Icon }> = {
   transcript: { label: 'Call transcripts', icon: Icons.phoneCall },
@@ -108,6 +109,7 @@ export function MaterialsPanel({
             )}
             {compiling ? 'Compiling…' : state.pack ? 'Recompile bank pack' : 'Compile bank pack'}
           </Button>
+          <UploadMaterialsButton disabled={compiling} />
         </div>
 
         <div className='lg:col-span-3'>

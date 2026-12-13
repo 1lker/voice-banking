@@ -1,0 +1,23 @@
+# call_id: LFCU-2611-0601
+# date: 2026-11-24
+# language: en
+# customer_id: 4410273
+# outcome.intent: balance_spending
+# outcome.decision: info
+# outcome.note: Gave Everyday Checking available balance, Visa credit balance and available credit, and dining total for November to date.
+
+AGENT: Lakeside Federal Credit Union, this is Alicia. This call is recorded for quality and training purposes. Member number, please?
+CUSTOMER: 4410273.
+AGENT: And your date of birth and ZIP?
+CUSTOMER: 3/3/84, 60657.
+AGENT: Thank you, Mr. Okafor. How can I help today?
+CUSTOMER: Quick one. What's in checking right now, and how much do I owe on the Visa?
+AGENT: Your Everyday Checking has an available balance of six thousand, two hundred fourteen dollars and nine cents. Your Lakeside Visa Signature has a current balance of one thousand, one hundred eighty-seven dollars and fifty-two cents, with eighteen thousand, eight hundred twelve dollars and forty-eight cents of available credit.
+CUSTOMER: Okay. And can you tell me roughly how much I've spent eating out this month? My wife thinks it's a lot.
+AGENT: I can add up the restaurant and cafe purchases for November so far across both cards. I see three: the two Blue Heron Cafe charges, one of which we credited back to you, and Lou's Deep Dish for eighty-six dollars and thirty cents. Net of that credit, dining comes to one hundred twenty-four dollars and thirty cents.
+CUSTOMER: That's... less than I thought. I'll take it.
+AGENT: Anything else I can look up?
+CUSTOMER: When does the Visa payment come out?
+AGENT: Your autopay pulls the statement balance from checking on December 15th.
+CUSTOMER: Perfect. That's all.
+AGENT: Thank you for being a Lakeside member, Mr. Okafor. Have a good evening.

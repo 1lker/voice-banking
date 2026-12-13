@@ -1,0 +1,209 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lakeside Core API",
+    "version": "1.6.0",
+    "description": "Lakeside Core API v1 — gateway in front of the credit union's core processor. Used by online banking, the contact center desktop and the voice assistant. All money values are integer cents (amountCents, balanceCents); negative amountCents = debit to the member. Timestamps are ISO-8601 UTC. Every request needs headers X-Channel-Id and X-Request-Id (UUID).",
+    "contact": { "name": "Lakeside Digital Integrations", "email": "integrations@lakeside-fcu.example" }
+  },
+  "servers": [
+    { "url": "https://sandbox-api.lakeside-fcu.example/core/v1", "description": "Sandbox" },
+    { "url": "https://api.lakeside-fcu.example/core/v1", "description": "Production (mTLS, allow-listed IPs only)" }
+  ],
+  "security": [{ "clientCredentials": ["members.read", "plastics.write", "disputes.write"] }],
+  "paths": {
+    "/members": {
+      "get": {
+        "summary": "Find a member by mobile phone (caller ANI match)",
+        "operationId": "searchMembers",
+        "parameters": [
+          { "name": "mobilePhone", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^\\+1[0-9]{10}$" }, "description": "E.164, e.g. +13125550148" }
+        ],
+        "responses": {
+          "200": { "description": "Matches (0 or 1 expected)", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Member" } } } } } } }
+        }
+      }
+    },
+    "/members/{memberNumber}": {
+      "get": {
+        "summary": "Member profile",
+        "operationId": "getMember",
+        "parameters": [{ "$ref": "#/components/parameters/memberNumber" }],
+        "responses": {
+          "200": { "description": "Member", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Member" } } } },
+          "404": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/members/{memberNumber}/shares": {
+      "get": {
+        "summary": "Shares (checking, savings, Visa) owned by the member",
+        "operationId": "listShares",
+        "parameters": [{ "$ref": "#/components/parameters/memberNumber" }],
+        "responses": {
+          "200": { "description": "Shares", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Share" } } } } } } }
+        }
+      }
+    },
+    "/members/{memberNumber}/plastics": {
+      "get": {
+        "summary": "Debit and credit cards issued to the member",
+        "operationId": "listPlastics",
+        "parameters": [{ "$ref": "#/components/parameters/memberNumber" }],
+        "responses": {
+          "200": { "description": "Plastics", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Plastic" } } } } } } }
+        }
+      }
+    },
+    "/plastics/{plasticId}/state": {
+      "put": {
+        "summary": "Change card state (lock, unlock, report lost/stolen)",
+        "operationId": "setPlasticState",
+        "parameters": [{ "name": "plasticId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["state"], "properties": { "state": { "type": "string", "enum": ["OPEN", "LOCKED", "LOST", "STOLEN"] }, "orderReplacement": { "type": "boolean", "default": true } } } } }
+        },
+        "responses": {
+          "200": { "description": "Updated plastic", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Plastic" } } } },
+          "409": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/shares/{shareId}/postings": {
+      "get": {
+        "summary": "Postings (transactions) on a share, newest first",
+        "operationId": "listPostings",
+        "parameters": [
+          { "name": "shareId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "fromTs", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "toTs", "in": "query", "schema": { "type": "string", "format": "date-time" } }
+        ],
+        "responses": {
+          "200": { "description": "Postings", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Posting" } } } } } } }
+        }
+      }
+    },
+    "/shares/{shareId}/payments": {
+      "get": {
+        "summary": "ACH, wire and Zelle payments on a share",
+        "operationId": "listPayments",
+        "parameters": [{ "name": "shareId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Payments", "content": { "application/json": { "schema": { "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Payment" } } } } } } }
+        }
+      }
+    },
+    "/postings/{postingId}/disputes": {
+      "post": {
+        "summary": "Open a card dispute (Reg E) on a posting",
+        "operationId": "openDispute",
+        "parameters": [{ "name": "postingId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["reasonCode"], "properties": { "reasonCode": { "type": "string", "enum": ["UNAUTHORIZED", "DUPLICATE", "WRONG_AMOUNT", "NOT_RECEIVED", "OTHER"] }, "provisionalCreditCents": { "type": "integer" }, "memberStatement": { "type": "string" } } } } }
+        },
+        "responses": {
+          "201": { "description": "Dispute opened", "content": { "application/json": { "schema": { "type": "object", "properties": { "caseNumber": { "type": "string", "example": "DSP-26-11873" }, "caseState": { "type": "string", "enum": ["OPEN", "IN_REVIEW"] } } } } } },
+          "422": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    },
+    "/postings/{postingId}/courtesy-refund": {
+      "post": {
+        "summary": "Refund a fee posting (one per member per calendar year)",
+        "operationId": "refundFee",
+        "parameters": [{ "name": "postingId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "201": { "description": "Refund posting created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Posting" } } } },
+          "422": { "$ref": "#/components/responses/Problem" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "clientCredentials": { "type": "oauth2", "flows": { "clientCredentials": { "tokenUrl": "https://auth.lakeside-fcu.example/oauth/token", "scopes": { "members.read": "Read members, shares, plastics, postings, payments", "plastics.write": "Change card state", "disputes.write": "Open disputes and fee refunds" } } } }
+    },
+    "parameters": {
+      "memberNumber": { "name": "memberNumber", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9]{7}$" } }
+    },
+    "responses": {
+      "Problem": { "description": "RFC 7807 problem", "content": { "application/problem+json": { "schema": { "type": "object", "properties": { "type": { "type": "string" }, "title": { "type": "string" }, "status": { "type": "integer" }, "detail": { "type": "string" } } } } } }
+    },
+    "schemas": {
+      "Member": {
+        "type": "object",
+        "required": ["memberNumber", "givenName", "familyName", "language", "tier", "joinedOn", "watchCodes"],
+        "properties": {
+          "memberNumber": { "type": "string", "example": "4410273" },
+          "givenName": { "type": "string" },
+          "familyName": { "type": "string" },
+          "mobilePhone": { "type": "string", "description": "E.164" },
+          "language": { "type": "string", "enum": ["EN", "ES"] },
+          "tier": { "type": "string", "enum": ["STANDARD", "PREMIER", "BUSINESS"] },
+          "joinedOn": { "type": "string", "format": "date", "description": "Membership open date; used for dispute auto-approve eligibility" },
+          "watchCodes": { "type": "array", "items": { "type": "string", "enum": ["FRAUD_HOLD", "ELDER_FINANCIAL_ABUSE_WATCH"] } }
+        }
+      },
+      "Share": {
+        "type": "object",
+        "required": ["shareId", "memberNumber", "shareType", "balanceCents", "availableCents"],
+        "properties": {
+          "shareId": { "type": "string", "example": "S-4410273-01" },
+          "memberNumber": { "type": "string" },
+          "nickname": { "type": "string", "example": "Everyday Checking" },
+          "shareType": { "type": "string", "enum": ["CHECKING", "SAVINGS", "VISA"] },
+          "routingAcct": { "type": "string", "description": "Masked routing/account, e.g. 071926514-****4471" },
+          "balanceCents": { "type": "integer", "description": "Ledger balance. For VISA shares: amount owed (positive)" },
+          "availableCents": { "type": "integer", "description": "Available funds. For VISA shares: available credit" }
+        }
+      },
+      "Plastic": {
+        "type": "object",
+        "required": ["plasticId", "memberNumber", "shareId", "panMasked", "network", "plasticType", "state"],
+        "properties": {
+          "plasticId": { "type": "string" },
+          "memberNumber": { "type": "string" },
+          "shareId": { "type": "string" },
+          "panMasked": { "type": "string", "example": "************4471" },
+          "network": { "type": "string", "enum": ["VISA", "MASTERCARD"] },
+          "plasticType": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+          "state": { "type": "string", "enum": ["OPEN", "LOCKED", "LOST", "STOLEN", "REISSUED"] }
+        }
+      },
+      "Posting": {
+        "type": "object",
+        "required": ["postingId", "shareId", "postedTs", "description", "amountCents", "postingState"],
+        "properties": {
+          "postingId": { "type": "string" },
+          "shareId": { "type": "string" },
+          "plasticId": { "type": "string", "nullable": true },
+          "postedTs": { "type": "string", "format": "date-time" },
+          "description": { "type": "string" },
+          "merchantCategory": { "type": "string", "description": "Free text category from the processor, e.g. DINING, GROCERY, HOUSING, FEE" },
+          "amountCents": { "type": "integer", "description": "Negative = debit" },
+          "postingState": { "type": "string", "enum": ["POSTED", "PENDING", "REVERSED"] },
+          "feeCode": { "type": "string", "nullable": true, "enum": ["OD_FEE", "NSF_FEE", "OON_ATM", "WIRE_OUT"] }
+        }
+      },
+      "Payment": {
+        "type": "object",
+        "required": ["paymentId", "shareId", "rail", "direction", "amountCents", "initiatedTs", "paymentState"],
+        "properties": {
+          "paymentId": { "type": "string" },
+          "shareId": { "type": "string" },
+          "rail": { "type": "string", "enum": ["ACH", "WIRE", "ZELLE"] },
+          "direction": { "type": "string", "enum": ["DEBIT", "CREDIT"], "description": "DEBIT = money leaving the share" },
+          "counterpartyName": { "type": "string" },
+          "counterpartyAcct": { "type": "string", "description": "Masked" },
+          "amountCents": { "type": "integer", "description": "Always positive; see direction" },
+          "initiatedTs": { "type": "string", "format": "date-time" },
+          "paymentState": { "type": "string", "enum": ["SETTLED", "PENDING", "HELD", "RETURNED", "SCHEDULED"] },
+          "stateReason": { "type": "string", "nullable": true, "description": "e.g. NACHA return code or hold reason" },
+          "expectedTs": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      }
+    }
+  }
+}

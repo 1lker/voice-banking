@@ -1,0 +1,29 @@
+# call_id: LFCU-2611-0587
+# date: 2026-11-21
+# language: en
+# customer_id: 4410273
+# outcome.intent: dispute_charge
+# outcome.decision: confirm
+# outcome.amount_try: 38
+# outcome.age_days: 2
+# outcome.note: Duplicate $38.00 BLUE HERON CAFE charge on Visa debit 4471; member since 2015, under $100 auto-approve limit; dispute DSP-26-11873 opened with member consent and provisional credit posted same day.
+
+AGENT: Lakeside Federal Credit Union, this is Marcus. This call is recorded for quality and training purposes. May I have your member number, please?
+CUSTOMER: Sure, it's 4410273.
+AGENT: And for verification, your date of birth and ZIP code?
+CUSTOMER: March 3rd, 1984. 60657.
+AGENT: Thank you, Mr. Okafor, you're all set. How can I help?
+CUSTOMER: I was looking at my checking and I got charged twice at Blue Heron Cafe on Thursday. Thirty-eight dollars, two times. I only paid once — we had a lunch meeting there.
+AGENT: Let me take a look. I see two posted charges from BLUE HERON CAFE on November 19th, each for thirty-eight dollars even, on your Visa debit card ending 4471, two minutes apart. Is that what you're seeing?
+CUSTOMER: Yep, exactly. 12:41 and 12:43 or something.
+AGENT: That does look like a duplicate. Did you get a second receipt, or did the server run the card twice?
+CUSTOMER: They had a problem with the terminal, they said it declined and ran it again. Apparently it didn't decline.
+AGENT: That's a common one. Here's what I can do: I'll open a dispute for the second charge of thirty-eight dollars. Because you've been a member with us for over a year and the amount is under our limit, I can credit you the thirty-eight dollars today while the dispute is worked. Would you like me to do that?
+CUSTOMER: Yes please.
+AGENT: Just to confirm: dispute on the BLUE HERON CAFE charge of $38.00 from November 19th, reason "duplicate charge," and a provisional credit of $38.00 to your checking share. Do I have your okay?
+CUSTOMER: Yes, you do.
+AGENT: All set. Your dispute number is D-S-P, 2-6, 1-1-8-7-3. The thirty-eight dollars will show in your checking within the hour. If the merchant confirms the duplicate, the credit becomes final; we'll send you a letter either way within 10 business days.
+CUSTOMER: Great, thanks Marcus. That was easy.
+AGENT: Happy to help. Anything else today?
+CUSTOMER: Nope, that's it.
+AGENT: Thanks for being a Lakeside member. Have a great afternoon.

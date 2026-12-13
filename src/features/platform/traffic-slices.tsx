@@ -45,13 +45,13 @@ export function TrafficSlices({ metrics }: { metrics?: Snapshot['metrics'] }) {
               <div className='text-sm font-semibold'>{title}</div>
               <div className='mt-2 flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold tabular-nums'>
-                  {v && v.calls ? pct(v.resolutionRate) : '–'}
+                  {v && v.calls ? pct(v.handoffRate) : '–'}
                 </span>
-                <span className='text-muted-foreground text-xs'>resolved without a person</span>
+                <span className='text-muted-foreground text-xs'>handed to a person</span>
               </div>
               <div className='text-muted-foreground mt-1 text-xs tabular-nums'>
                 {v && v.calls
-                  ? `${v.calls} completed calls · ${pct(v.handoffRate)} handed to a person`
+                  ? `${pct(v.resolutionRate)} resolved without a person · ${v.calls} completed calls`
                   : 'No completed calls yet'}
               </div>
               <p className='text-muted-foreground mt-2 text-xs leading-snug'>{what}</p>

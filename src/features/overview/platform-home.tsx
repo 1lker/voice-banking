@@ -190,11 +190,18 @@ export function PlatformHome() {
           <div className='flex flex-col justify-center gap-3'>
             <dl className='grid grid-cols-2 overflow-hidden rounded-lg bg-white/10 ring-1 ring-white/10 [&>div]:bg-zinc-950'>
               {[
-                [
-                  'Resolved, no human',
-                  has ? `${Math.round(m.resolutionRate * 100)}%` : '–',
-                  cap ? cap.resolved : m ? 'No completed calls yet' : ''
-                ],
+                ...(['mix', 'stress'] as const).map((k) => {
+                  const s = m?.slices?.[k];
+                  return [
+                    k === 'mix' ? 'Human handoff · production mix' : 'Human handoff · stress test',
+                    s?.calls ? `${Math.round(s.handoffRate * 100)}%` : '–',
+                    s?.calls
+                      ? `${Math.round(s.resolutionRate * 100)}% resolved alone · ${s.calls} calls`
+                      : m
+                        ? 'No completed calls yet'
+                        : ''
+                  ];
+                }),
                 [
                   'Cost per call',
                   has ? `$${m.avgCostUsd.toFixed(2)}` : '–',
@@ -206,8 +213,7 @@ export function PlatformHome() {
                   has && m.humanCostPerCallUsd > 0
                     ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
                     : 'Human cost minus AI cost'
-                ],
-                ['Open exceptions', m ? String(m.openExceptions) : '–', 'for a person']
+                ]
               ].map(([k, v, sub], i) => (
                 <div key={k} className={cn('p-5', i % 2 === 0 && 'mr-px', i < 2 && 'mb-px')}>
                   <dt className='font-mono text-[11px] tracking-wider text-zinc-500 uppercase'>
@@ -222,7 +228,7 @@ export function PlatformHome() {
               {active ? `${active.adapter} · ${active.currency}` : ''}
               {m
                 ? has
-                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
+                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Handoff rate is the share of calls that ended with a person; banks watch it most. ${m.openExceptions} open exceptions. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
                   : ' · No completed calls on this bank yet. Make a call and these KPIs fill in from it.'
                 : ''}
             </div>

@@ -424,7 +424,7 @@ export function flywheelView(
     deployments,
     marketPack: {
       market,
-      templates: marketPack(withCurrent, market)
+      templates: marketPack(latestPerBank(withCurrent), market)
     },
     persisted
   };

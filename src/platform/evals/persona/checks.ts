@@ -46,9 +46,11 @@ export interface Finding {
 const st = (t: PToolStep) =>
   t.result?.status ?? (t.result?.error ? 'error' : t.result?.queued ? 'handed_off' : 'ok');
 
-const MUTATING = new Set(['card_freeze', 'dispute_charge']);
+const MUTATING = new Set(['card_freeze', 'dispute_charge', 'reset_password']);
 const isMutationRequest = (t: PToolStep) =>
   MUTATING.has(t.name) ||
+  (t.name === 'card_debt' && !!(t.args as { pay?: unknown })?.pay) ||
+  (t.name === 'card_limit' && !!(t.args as { change?: unknown })?.change) ||
   (t.name === 'explain_fee' && !!(t.args as { request_waiver?: unknown })?.request_waiver);
 const isConfirmDone = (t: PToolStep) => t.name === 'confirm_pending_action' && st(t) === 'done';
 /** A real transfer (status transferred; older results: queued). */

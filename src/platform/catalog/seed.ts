@@ -235,6 +235,177 @@ const CORE: (Omit<Intent, 'source' | 'policyRefs'> & { domain: string })[] = [
     ]
   },
   {
+    domain: 'security',
+    id: 'security.online_password',
+    label: t('İnternet / mobil şifre', 'Online banking password'),
+    capability: 'password_reset',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'internet şubesine giriş yapamıyorum şifremi hatırlamıyorum',
+        expect: { tool: 'reset_password' }
+      },
+      {
+        say: "I can't log into online banking, forgot the password",
+        expect: { tool: 'reset_password' }
+      }
+    ],
+    examples: [
+      'tek şifremi unuttum',
+      'internet şubesi şifrem bloke oldu',
+      'mobil şifremi sıfırlamak istiyorum',
+      'uygulamaya giremiyorum şifre hatalı diyor',
+      'şifremi üç kere yanlış girdim kilitlendi',
+      'I forgot my online banking password',
+      'I am locked out of the mobile app',
+      'reset my internet banking password',
+      'my login got locked after wrong attempts'
+    ]
+  },
+  {
+    domain: 'security',
+    id: 'security.card_pin',
+    label: t('Kart şifresi', 'Card PIN'),
+    capability: 'password_reset',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'kartımın şifresini unuttum yeni şifre lazım',
+        expect: { tool: 'reset_password' }
+      },
+      {
+        say: 'I forgot the PIN on my card',
+        expect: { tool: 'reset_password' }
+      }
+    ],
+    examples: [
+      'kredi kartı şifremi unuttum',
+      'banka kartımın şifresi bloke oldu',
+      'kart şifremi değiştirmek istiyorum',
+      'ATMde şifremi yanlış girdim kartım bloke',
+      'yeni kart şifresi almak istiyorum',
+      'I forgot my card PIN',
+      'my debit card PIN is blocked',
+      'I need a new PIN for my credit card',
+      'I entered the wrong PIN too many times'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.debt',
+    label: t('Kart borcu ve ekstre', 'Card balance and statement'),
+    capability: 'card_debt',
+    status: 'live',
+    risk: 'low',
+    evals: [
+      {
+        say: 'kredi kartımdan bu ay ne kadar ödemem gerekiyor',
+        expect: { tool: 'card_debt' }
+      },
+      {
+        say: 'how much is due on my credit card this month',
+        expect: { tool: 'card_debt' }
+      }
+    ],
+    examples: [
+      'kart borcum ne kadar',
+      'kredi kartı borcumu öğrenmek istiyorum',
+      'son ödeme tarihim ne zaman',
+      'asgari ödeme tutarı ne kadar',
+      'ekstre borcum ne kadar',
+      'hesap kesim tarihim ne zaman',
+      'bu ay karta ne kadar ödeme yapmam lazım',
+      'how much do I owe on my credit card',
+      'when is my credit card payment due',
+      'what is my minimum payment',
+      'what is my statement balance'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.pay_debt',
+    label: t('Kart borcu ödeme', 'Pay card balance'),
+    capability: 'card_debt',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'kart borcunu vadesiz hesabımdan ödemek istiyorum',
+        expect: { tool: 'card_debt' }
+      },
+      {
+        say: "I'd like to pay my card from my checking",
+        expect: { tool: 'card_debt' }
+      }
+    ],
+    examples: [
+      'kart borcumu ödemek istiyorum',
+      'asgari tutarı hesabımdan ödeyin',
+      'kredi kartı borcumu vadesizden yatırın',
+      'dönem borcunu ödemek istiyorum',
+      'pay my credit card bill',
+      'pay the minimum from my checking account',
+      'I want to pay off my card balance'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.overdue',
+    label: t('Gecikmiş kart borcu', 'Overdue card balance'),
+    capability: 'card_debt',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'ödeme tarihini kaçırdım faiz ne kadar işler',
+        expect: { tool: 'card_debt' }
+      },
+      {
+        say: 'I missed the due date on my card, what interest do I pay',
+        expect: { tool: 'card_debt' }
+      }
+    ],
+    examples: [
+      'kart borcumu geciktirdim gecikme faizi ne kadar',
+      'son ödeme tarihini kaçırdım',
+      'gecikmiş borcum var mı',
+      'I missed my credit card payment',
+      'I paid my card late what interest will I be charged',
+      'how much is the late interest on my card'
+    ]
+  },
+  {
+    domain: 'cards',
+    id: 'cards.limit',
+    label: t('Kart limiti', 'Credit limit'),
+    capability: 'card_limit',
+    status: 'live',
+    risk: 'medium',
+    evals: [
+      {
+        say: 'kredi kartımın limitini yükseltmek istiyorum',
+        expect: { tool: 'card_limit' }
+      },
+      {
+        say: 'could you raise the limit on my credit card',
+        expect: { tool: 'card_limit' }
+      }
+    ],
+    examples: [
+      'kart limitimi artırmak istiyorum',
+      'limit artışı istiyorum',
+      'kredi kartı limitim ne kadar',
+      'kullanılabilir limitim ne kadar',
+      'limitimi düşürmek istiyorum',
+      'can you increase my credit limit',
+      'what is my credit limit',
+      'I want a higher limit on my card',
+      'lower my credit card limit'
+    ]
+  },
+  {
     domain: 'service',
     id: 'service.human',
     label: t('Müşteri temsilcisi talebi', 'Ask for a human'),
@@ -282,9 +453,9 @@ const DOMAINS: DomainDef[] = [
       t('ön ödemeli kart', 'prepaid card')
     ],
     situations: [
-      s('limit artırımı', 'limit increase', 'handoff', 'medium'),
-      s('ekstre sorusu', 'statement question', 'balance_spending'),
-      s('şifre belirleme', 'PIN setup'),
+      s('limit artırımı', 'limit increase', 'card_limit', 'medium'),
+      s('ekstre sorusu', 'statement question', 'card_debt'),
+      s('şifre belirleme', 'PIN setup', 'password_reset', 'medium'),
       s('temassız çalışmıyor', 'contactless not working'),
       s('yurt dışında kullanım', 'using abroad'),
       s('yıllık ücret', 'annual fee', 'fee_explain'),
@@ -293,8 +464,8 @@ const DOMAINS: DomainDef[] = [
       s('kart iptali', 'closing the card', 'handoff', 'medium'),
       s('taksitlendirme', 'instalment plan'),
       s('internet alışverişine açma', 'enable online purchases'),
-      s('son ödeme tarihi', 'payment due date', 'balance_spending'),
-      s('asgari ödeme', 'minimum payment', 'balance_spending'),
+      s('son ödeme tarihi', 'payment due date', 'card_debt'),
+      s('asgari ödeme', 'minimum payment', 'card_debt'),
       s('kart yenileme', 'card renewal'),
       s('harcama bildirimi', 'transaction alerts'),
       s('nakit avans', 'cash advance', 'fee_explain'),
@@ -398,8 +569,8 @@ const DOMAINS: DomainDef[] = [
     ],
     situations: [
       s('giriş sorunu', 'login problem'),
-      s('şifre sıfırlama', 'password reset'),
-      s('kilitlendi', 'locked out', 'handoff', 'medium'),
+      s('şifre sıfırlama', 'password reset', 'password_reset', 'medium'),
+      s('kilitlendi', 'locked out', 'password_reset', 'medium'),
       s('güncelleme', 'update'),
       s('hata mesajı', 'error message'),
       s('bildirim gelmiyor', 'not receiving notifications'),
@@ -735,6 +906,9 @@ const DOMAINS: DomainDef[] = [
   }
 ];
 
+/** Capabilities added with full evals (PR 130): their generated situations ship live. */
+const SHIPPED_TOOL_CAPS = new Set<Capability>(['password_reset', 'card_debt', 'card_limit']);
+
 function hash(str: string) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
@@ -757,11 +931,12 @@ export function seedCatalog(bank: Pick<BankConfig, 'id' | 'name'>): IntentCatalo
   };
   dom('service', t('Genel hizmet', 'General service'));
   dom('disputes', t('İtirazlar', 'Disputes'));
+  dom('security', t('Şifre ve güvenlik', 'Passwords and security'));
   for (const d of DOMAINS) dom(d.id, d.label);
 
   for (const c of CORE) {
     const { domain, ...rest } = c;
-    dom(domain, domain === 'cards' ? t('Kartlar', 'Cards') : t(domain, domain)).intents.push({
+    dom(domain, t(domain, domain)).intents.push({
       ...rest,
       source: 'shipped',
       policyRefs: []
@@ -775,8 +950,11 @@ export function seedCatalog(bank: Pick<BankConfig, 'id' | 'name'>): IntentCatalo
         const cap = sit.cap ?? d.cap;
         const risk = sit.risk ?? d.risk ?? 'low';
         const h = hash(bank.id + id) % 100;
-        const status: Intent['status'] =
-          risk === 'high'
+        // Situations served by a shipped, evaluated servicing tool are live: a shadow copy would make
+        // the router's go-live gate escalate the tool for a call reason it fully handles.
+        const status: Intent['status'] = SHIPPED_TOOL_CAPS.has(cap)
+          ? 'live'
+          : risk === 'high'
             ? h < 40
               ? 'shadow'
               : 'off'

@@ -20,6 +20,7 @@ import {
 } from './legacy-core';
 import { seedTrCollections } from './collections-module';
 import { TrCollections } from './collections-adapter';
+import { seedTrCards, TrCardServicing, TrCredentials } from './card-module';
 
 const kurus = (k: number): Money => ({ amount: k / 100, currency: 'TRY' });
 
@@ -52,6 +53,8 @@ export class TrCoreAdapter implements CoreBankingAdapter {
     'Simulated Turkish legacy core: Turkish field names, amounts in kuruş, EFT/FAST/Havale rails';
   private db = withCollections(seedTrCore());
   readonly collections = new TrCollections(this.db);
+  readonly cardServicing = new TrCardServicing(this.db);
+  readonly credentials = new TrCredentials(this.db);
   private disputes: Dispute[] = [];
   private seq = 1;
 
@@ -218,7 +221,11 @@ export class TrCoreAdapter implements CoreBankingAdapter {
     return {
       musteri: this.db.musteriler.find((m) => m.MUSTERI_NO === customerId),
       hesaplar: this.db.hesaplar.filter((h) => h.MUSTERI_NO === customerId),
-      kartlar: this.db.kartlar.filter((k) => k.MUSTERI_NO === customerId)
+      kartlar: this.db.kartlar.filter((k) => k.MUSTERI_NO === customerId),
+      kartHesaplari: this.db.kartHesaplari.filter((h) =>
+        this.db.kartlar.some((k) => k.KART_ID === h.KART_ID && k.MUSTERI_NO === customerId)
+      ),
+      sifre: this.db.sifreler.find((x) => x.MUSTERI_NO === customerId)
     };
   }
 }
@@ -229,5 +236,5 @@ function withCollections(db: ReturnType<typeof seedTrCore>) {
   db.musteriler.push(...c.musteriler);
   db.hesaplar.push(...c.hesaplar);
   db.kartlar.push(...c.kartlar);
-  return { ...db, dosyalar: c.dosyalar };
+  return { ...db, dosyalar: c.dosyalar, ...seedTrCards() };
 }

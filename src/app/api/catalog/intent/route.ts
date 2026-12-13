@@ -6,10 +6,15 @@ import { INTENT_GATE_MIN_SCORE } from '@/platform/policy/engine';
 import { getBank, rt } from '@/platform/runtime/state';
 export const dynamic = 'force-dynamic';
 
-const POLICY_KEY: Record<string, 'card' | 'dispute' | 'fees' | undefined> = {
+const POLICY_KEY: Record<
+  string,
+  'card' | 'dispute' | 'fees' | 'credentials' | 'cardLimit' | undefined
+> = {
   card_freeze: 'card',
   dispute_charge: 'dispute',
-  fee_explain: 'fees'
+  fee_explain: 'fees',
+  password_reset: 'credentials',
+  card_limit: 'cardLimit'
 };
 
 /** GET /api/catalog/intent?bankId&id: everything about one intent, for the detail panel. */
@@ -40,7 +45,9 @@ export function GET(req: Request) {
   const lastIdx = it.examples.length - 1;
   let heldOut: { say: string; top: string; ok1: boolean; ok3: boolean } | null = null;
   if (it.examples.length >= 2) {
-    const idx = buildIndex(entry.catalog, { holdOut: (iid, _e, i) => iid === id && i === lastIdx });
+    const idx = buildIndex(entry.catalog, {
+      holdOut: (iid, _e, i) => iid === id && i === lastIdx
+    });
     const r = query(idx, it.examples[lastIdx], 3);
     heldOut = {
       say: it.examples[lastIdx],

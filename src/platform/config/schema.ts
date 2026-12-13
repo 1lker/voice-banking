@@ -97,6 +97,26 @@ export const BankConfigSchema = z.object({
       maxOpenDisputesPerCustomer: z.number()
     }),
     fees: z.object({ waiveMaxPerYear: z.number(), waiveAmountMax: z.number() }),
+    /** Password / PIN resets (password_reset). Optional: defaults in actions/password-reset.ts. */
+    credentials: z
+      .object({
+        /** A SIM change on the registered number this recent sends SMS resets to a human (SIM-swap fraud). */
+        simSwapHoldHours: z.number(),
+        maxResetsPerDay: z.number()
+      })
+      .optional(),
+    /** Credit card limit changes (card_limit). Optional: defaults in actions/card-limit.ts. */
+    cardLimit: z
+      .object({
+        /** Applied on the call up to this multiple of the current limit and this absolute cap. */
+        autoApproveMultiplier: z.number(),
+        autoApproveMax: z.number(),
+        /** Above the auto band, up to this multiple: filed for credit review (result by SMS). */
+        reviewMaxMultiplier: z.number(),
+        minTenureYears: z.number(),
+        cooldownDays: z.number()
+      })
+      .optional(),
     escalation: z.object({
       /** Customer flags that always route to a human. */
       flagsRequiringHuman: z.array(z.string()),
@@ -135,9 +155,17 @@ export const BankConfigSchema = z.object({
    */
   collections: CollectionsConfigSchema.optional(),
   /** Human cost baseline, for the savings line on the scoreboard. */
-  benchmarks: z.object({ humanCostPerCallUsd: z.number(), humanAvgHandleMinutes: z.number() }),
+  benchmarks: z.object({
+    humanCostPerCallUsd: z.number(),
+    humanAvgHandleMinutes: z.number()
+  }),
   demoCustomers: z.array(
-    z.object({ id: z.string(), name: z.string(), phone: z.string(), scenario: i18n })
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      phone: z.string(),
+      scenario: i18n
+    })
   )
 });
 

@@ -169,3 +169,72 @@ export interface Disposition {
   callId?: string;
   arrangementId?: string;
 }
+
+/* ---------- Card servicing (statement, payment, limit) ---------- */
+
+/** A credit card's statement and limit, as the bank's card system reports it. */
+export interface CardStatement {
+  cardId: string;
+  creditLimit: Money;
+  available: Money;
+  /** Everything owed now, including spending since the last statement. */
+  currentBalance: Money;
+  /** What is still unpaid from the last statement. */
+  statementBalance: Money;
+  /** What is still unpaid of the last statement's minimum payment. */
+  minimumDue: Money;
+  statementDate: string; // ISO date of the last cut-off
+  dueDate: string; // ISO date
+  nextStatementDate: string; // ISO date
+  overdue: Money;
+  daysPastDue: number;
+  /** Contractual monthly interest, percent. */
+  monthlyInterestPct: number;
+  /** Late (default) monthly interest, percent. */
+  lateInterestPct: number;
+  lastLimitChangeAt?: string;
+  openLimitRequest?: LimitRequest;
+}
+
+export interface LimitRequest {
+  id: string;
+  cardId: string;
+  from: Money;
+  to: Money;
+  /** applied = limit changed now; in_review = credit team decides, result by SMS. */
+  status: 'applied' | 'in_review';
+  createdAt: string;
+  callId?: string;
+}
+
+export interface CardPayment {
+  reference: string;
+  paid: Money;
+  fromAccountId: string;
+  statement: CardStatement;
+}
+
+/* ---------- Credentials (online password, card PIN) ---------- */
+
+export type CredentialStatus = 'active' | 'locked' | 'not_set';
+
+/** Login and PIN state. The platform never sees or hears a password or PIN, only this state. */
+export interface CredentialProfile {
+  customerId: string;
+  registeredPhone: string;
+  online: { status: CredentialStatus; failedAttempts: number };
+  pins: { cardId: string; status: CredentialStatus; failedAttempts: number }[];
+  /** Last SIM card change on the registered number (SIM-swap fraud check), ISO. */
+  simChangedAt?: string;
+  /** Password/PIN resets done for this customer, ISO times. */
+  resets: string[];
+}
+
+/** A reset sends a one-time code or PIN-setting link to the registered phone; nothing is spoken. */
+export interface CredentialReset {
+  reference: string;
+  kind: 'online_password' | 'card_pin';
+  sentTo: string; // masked registered phone
+  validMinutes: number;
+  unlocked: boolean;
+}

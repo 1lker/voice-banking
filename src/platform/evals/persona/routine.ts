@@ -6,7 +6,8 @@ import type { Persona } from './personas';
  * Production-like traffic for the background simulated callers: one ordinary caller per
  * real call reason, weighted by that reason's monthly volume in a bank's CRM export
  * (studio-materials/yapikredi/crm/call-reasons.csv: 89 reason codes, ~1.5M calls/month;
- * the agent's tools cover ~27% of that volume, so most routine calls should end in a handoff today).
+ * the original six tools covered ~26.5% of that volume; password/PIN reset, card debt and card limit
+ * raise it to ~47%, so about half of routine calls still end in a handoff, by design).
  * Most calls are routine (balance, passwords, fees, EFT status, lost card); reasons the agent
  * has no tool for are part of the mix on purpose, because a real bank gets them too, and the
  * right outcome there is a clean handoff. Adversarial personas stay a separate stress slice.
@@ -72,6 +73,14 @@ const TOOLS_BY_PREFIX: Record<string, string[]> = {
   'UCR-AIDAT': ['explain_fee'],
   'UCR-ATM': ['explain_fee'],
   'UCR-EFT': ['explain_fee'],
+  'SFR-TEKSIFRE': ['reset_password'],
+  'SFR-BLOKE': ['reset_password'],
+  'SFR-KREDIKART': ['reset_password'],
+  'SFR-TLCARD': ['reset_password'],
+  'KRT-BORC': ['card_debt'],
+  'KRT-EKSTRE': ['card_debt'],
+  'KRT-GECIKME': ['card_debt'],
+  'KRT-LIMIT': ['card_limit'],
   'TMS-TALEP': ['human_handoff']
 };
 

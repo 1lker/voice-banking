@@ -32,6 +32,15 @@ export interface PersonaRun {
   repeat: number;
   provider?: string;
   model?: string;
+  /** 'voice': spoken caller (TTS persona voice, noise, phone line) against the agent's audio stack. */
+  channel?: 'text' | 'voice';
+  voice?: {
+    profile: string;
+    noise: string;
+    snrDb: number;
+    latency?: { p50: number; p95: number };
+    hasRecording?: boolean;
+  };
   startedAt: string;
   ms: number;
   turns: PTurn[];
@@ -53,6 +62,7 @@ export interface PersonaJob {
   personaIds: string[];
   repeats: number;
   record?: boolean;
+  channel?: 'text' | 'voice';
   done: number;
   total: number;
   startedAt: string;

@@ -8,6 +8,7 @@ import { useBanks } from '@/features/platform/use-platform';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PersonaEvals } from './persona-evals';
 import { VoiceEvals } from './voice-evals';
+import { VoicePersonas } from './voice-personas';
 
 interface R {
   bankId: string;
@@ -211,6 +212,7 @@ export function EvalsView() {
       </Card>
       <PersonaEvals />
       <VoiceEvals />
+      <VoicePersonas />
     </div>
   );
 }

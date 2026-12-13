@@ -24,6 +24,8 @@ export async function startCall(opts: {
   outboundId?: string;
   /** Eval or benchmark traffic (also implied inside withIsolatedRuntime). */
   synthetic?: boolean;
+  /** Simulated caller on the live runtime: persisted and counted, labelled "simulated caller". */
+  simulated?: boolean;
 }) {
   let bank = opts.bankId ? getBank(opts.bankId) : getActiveBank();
   const job = opts.outboundId ? claimJob(opts.outboundId) : undefined;
@@ -38,6 +40,7 @@ export async function startCall(opts: {
   const call: CallRecord = {
     id: newId('call'),
     ...(opts.synthetic || rt().synthetic ? { synthetic: true } : {}),
+    ...(opts.simulated ? { simulated: true } : {}),
     bankId: bank.id,
     customerId,
     customerName: customer.fullName,
@@ -216,14 +219,14 @@ export function lastActivity(c: CallRecord) {
   );
 }
 
-/** Real customer traffic only: no seeded history, no eval / benchmark calls. */
-export const isRealCall = (c: CallRecord) => !c.seeded && !c.synthetic;
+/** Human callers only: no simulated callers, no eval / benchmark calls. */
+export const isRealCall = (c: CallRecord) => !c.simulated && !c.synthetic;
 
 /** Close calls nobody hung up on, so nothing shows as LIVE forever. Returns how many were closed. */
 export function sweepStaleCalls(now = Date.now()) {
   let n = 0;
   for (const c of rt().calls.values())
-    if (!c.endedAt && !c.seeded && now - lastActivity(c) > CALL_STALE_MS) {
+    if (!c.endedAt && now - lastActivity(c) > CALL_STALE_MS) {
       endCall(c.id);
       n++;
     }
@@ -235,9 +238,18 @@ export function summarize(c: CallRecord) {
   return { ...rest, turns: c.transcript.length, tools: c.toolCalls.length };
 }
 
-export function metrics(bankId: string) {
+/**
+ * KPIs from calls that actually happened: this instance's memory plus, when given,
+ * the calls stored in Postgres (so they survive restarts). Nothing is seeded.
+ */
+export function metrics(bankId: string, stored: CallRecord[] = []) {
   sweepStaleCalls();
-  const all = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+  const mem = [...rt().calls.values()].filter((c) => c.bankId === bankId && !c.synthetic);
+  const seen = new Set(mem.map((c) => c.id));
+  const all = [
+    ...mem,
+    ...stored.filter((c) => c.bankId === bankId && !c.synthetic && !seen.has(c.id))
+  ];
   const calls = all.filter((c) => c.endedAt);
   const bank = rt().banks.find((b) => b.id === bankId)!;
   const resolved = calls.filter((c) => c.outcome === 'resolved').length;
@@ -249,10 +261,12 @@ export function metrics(bankId: string) {
     : 0;
   return {
     calls: calls.length,
-    live: all.filter((c) => !c.endedAt).length,
-    /** How many of `calls` are seeded demo history rather than real calls on this instance. */
-    seededCalls: calls.filter((c) => c.seeded).length,
-    realCalls: calls.filter((c) => !c.seeded).length,
+    live: mem.filter((c) => !c.endedAt).length,
+    /** Of `calls`: placed by a person vs by a simulated caller (persona agent) on the live stack. */
+    realCalls: calls.filter((c) => !c.simulated).length,
+    simulatedCalls: calls.filter((c) => c.simulated).length,
+    /** Of `calls`: read back from Postgres (earlier instances), not this process. */
+    storedCalls: calls.filter((c) => !seen.has(c.id)).length,
     resolutionRate: calls.length ? resolved / calls.length : 0,
     handoffRate: calls.length ? handoff / calls.length : 0,
     avgCostUsd: avgCost,

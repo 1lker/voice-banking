@@ -153,7 +153,7 @@ export function EvalPyramid({ live, snapshots }: { live: LiveFacts; snapshots: E
       status: live.traffic.toolCalls
         ? { passed: live.traffic.toolCalls, total: live.traffic.toolCalls }
         : null,
-      runner: `${live.traffic.calls} real calls on this server`
+      runner: `${live.traffic.calls} calls (${live.traffic.calls - (live.traffic.simulatedCalls ?? 0)} by people, ${live.traffic.simulatedCalls ?? 0} simulated caller)`
     },
     {
       id: 'voice',

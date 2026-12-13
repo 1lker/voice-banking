@@ -84,7 +84,7 @@ function enqueue(label: string, write: (sql: Sql) => Promise<unknown>) {
 const plain = (x: unknown) => JSON.parse(JSON.stringify(x ?? null));
 
 export function persistCall(call: CallRecord) {
-  if (!dbEnabled() || call.seeded || call.synthetic) return;
+  if (!dbEnabled() || call.synthetic) return;
   const snapshot = plain(call);
   enqueue(
     `call ${call.id} not persisted`,

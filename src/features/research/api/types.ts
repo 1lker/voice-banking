@@ -140,10 +140,11 @@ export interface LiveFacts {
     deployed: boolean;
     rollout: Record<string, string>;
   };
-  /** Real calls in this server's memory (seeded demo history excluded). */
+  /** Calls that happened (memory + Postgres; eval scratch calls excluded). Nothing is seeded. */
   traffic: {
     calls: number;
-    seededCalls: number;
+    /** Of `calls`: placed by a simulated caller (persona agent) on the live stack. */
+    simulatedCalls: number;
     toolCalls: number;
     decisions: Record<Decision, number>;
     toolLatency: Dist | null;

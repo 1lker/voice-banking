@@ -1,5 +1,5 @@
 import { listCalls } from '@/platform/audit/call-detail';
-import { isRealCall, sweepStaleCalls } from '@/platform/runtime/calls';
+import { sweepStaleCalls } from '@/platform/runtime/calls';
 import { rt } from '@/platform/runtime/state';
 import { bankIdFromRequest } from '@/platform/runtime/tenant';
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
   if (url.searchParams.get('history') === '1')
     return Response.json({ calls: await listCalls(bankId) });
   const calls = [...rt().calls.values()]
-    .filter((c) => c.bankId === bankId && isRealCall(c))
+    .filter((c) => c.bankId === bankId && !c.synthetic)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   return Response.json({ calls });
 }

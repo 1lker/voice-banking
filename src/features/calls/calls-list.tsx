@@ -98,7 +98,14 @@ export function CallsList() {
                     <TableCell className='text-xs tabular-nums'>
                       {new Date(c.startedAt).toLocaleString()}
                     </TableCell>
-                    <TableCell className='font-medium'>{c.customerName}</TableCell>
+                    <TableCell className='font-medium'>
+                      {c.customerName}
+                      {c.simulated && (
+                        <Badge variant='outline' className='ml-2 text-[10px]'>
+                          simulated caller
+                        </Badge>
+                      )}
+                    </TableCell>
                     <TableCell className='text-xs'>
                       {c.channel} · {c.lang}
                     </TableCell>

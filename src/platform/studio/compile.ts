@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { plural } from './text';
 import { feeKind } from './scenarios';
+import { replayShadow } from './evaluate';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import YAML from 'yaml';
@@ -356,6 +357,41 @@ export function alignFeeCodes(part: PolicyPart, m: Materials): PolicyPart {
   };
 }
 
+/**
+ * Compiler test for banks with a reviewed release: the model's policy must reproduce the
+ * bank's own test scenarios about as well as the reviewed policy does (same routing and
+ * core data for both, so only the policy differs).
+ */
+export async function checkPolicyReplay(
+  v: PolicyPart,
+  cache: NonNullable<ReturnType<typeof reviewedCache>>,
+  m: Materials
+) {
+  const score = async (p: PolicyPart) => {
+    const probe = {
+      config: { id: m.id, currency: p.bank.currency, policy: p.policy, fees: p.fees },
+      studio: { intents: cache.intentPart.intents, citations: p.citations, gaps: [] }
+    } as unknown as BankPack;
+    const adapter = new MappedCoreAdapter(
+      { ...cache.adapterMapping, sandbox: m.sandboxPath },
+      p.bank.currency,
+      m.sandbox
+    );
+    const cases = (await replayShadow(probe, m, adapter)).filter(
+      (c) => c.agentIntent === c.humanIntent
+    );
+    return cases.length
+      ? cases.filter((c) => c.agree || c.humanDeviation).length / cases.length
+      : 1;
+  };
+  const [mine, reviewed] = await Promise.all([score(v), score(cache.policyPart)]);
+  const bar = Math.min(0.9, reviewed - 0.02);
+  if (mine < bar)
+    throw new GateError(
+      `Policy reproduced ${Math.round(mine * 100)}% of the bank's test scenarios (reviewed release ${Math.round(reviewed * 100)}%)`
+    );
+}
+
 /** Compiler test: citations must quote the documents, not paraphrase or invent. */
 export function checkCitations(part: PolicyPart, m: Materials) {
   const norm = (x: string) =>
@@ -655,6 +691,7 @@ export async function compileBankPack(
               m
             );
             checkCitations(v, m);
+            if (cache) await checkPolicyReplay(v, cache, m);
             return v;
           }
         : null,

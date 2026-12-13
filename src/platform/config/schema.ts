@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { VoiceTuningSchema } from '../voice/tuning';
 
 const i18n = z.object({ tr: z.string().optional(), en: z.string().optional() });
 
@@ -20,7 +21,9 @@ export const BankConfigSchema = z.object({
     model: z.string(),
     voice: z.string(),
     /** USD per minute, used for the cost-per-call scoreboard. */
-    costPerMinuteUsd: z.number()
+    costPerMinuteUsd: z.number(),
+    /** Naturalness knobs: VAD, speed, reasoning, noise, transcription. All optional. */
+    tuning: VoiceTuningSchema.optional()
   }),
   persona: z.object({
     name: z.string(),

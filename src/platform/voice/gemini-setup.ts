@@ -115,6 +115,8 @@ export interface GeminiSetupInput {
   tools: ToolSpec[];
   voice: string;
   mode: 'ptt' | 'hands-free';
+  /** End-of-turn silence for hands-free (bank pack voice.tuning.gemini.silenceMs). */
+  silenceMs?: number;
 }
 
 /**
@@ -137,7 +139,7 @@ export function buildGeminiSetup(i: GeminiSetupInput) {
             automaticActivityDetection: {
               disabled: false,
               prefixPaddingMs: 100,
-              silenceDurationMs: 600
+              silenceDurationMs: i.silenceMs ?? 600
             }
           },
     inputAudioTranscription: {},

@@ -405,7 +405,7 @@ export async function compileBankPack(m: Materials, emit: Emit): Promise<BankPac
     core: { adapter: 'mapped-rest-core' },
     voice: {
       provider: 'openai-realtime',
-      model: 'gpt-realtime-2',
+      model: 'gpt-realtime-2.1',
       voice: 'marin',
       costPerMinuteUsd: 0.06
     },

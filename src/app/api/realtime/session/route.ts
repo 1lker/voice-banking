@@ -1,5 +1,6 @@
 import { startCall } from '@/platform/runtime/calls';
 import { emit } from '@/platform/runtime/state';
+import { buildRealtimeSession } from '@/platform/voice/tuning';
 export const dynamic = 'force-dynamic';
 
 /**
@@ -21,32 +22,19 @@ export async function POST(req: Request) {
     mode: body.mode ?? 'ptt'
   });
 
-  const session = {
-    type: 'realtime',
-    model: process.env.OPENAI_REALTIME_MODEL ?? bank.voice.model,
+  const session = buildRealtimeSession({
+    bank,
+    lang: call.lang,
+    channel: call.channel,
+    mode: call.mode,
     instructions,
     tools,
-    tool_choice: 'auto',
-    audio: {
-      input: {
-        transcription: {
-          model: process.env.OPENAI_TRANSCRIBE_MODEL ?? 'gpt-4o-mini-transcribe',
-          language: call.lang
-        },
-        noise_reduction: { type: call.channel === 'phone' ? 'far_field' : 'near_field' },
-        turn_detection:
-          call.mode === 'hands-free'
-            ? {
-                type: 'semantic_vad',
-                eagerness: 'high',
-                create_response: true,
-                interrupt_response: true
-              }
-            : null
-      },
-      output: { voice: bank.voice.voice }
+    env: {
+      model: process.env.OPENAI_REALTIME_MODEL,
+      transcribeModel: process.env.OPENAI_TRANSCRIBE_MODEL
     }
-  };
+  });
+  call.model = session.model;
 
   const fd = new FormData();
   fd.set('sdp', body.sdp);
@@ -65,7 +53,13 @@ export async function POST(req: Request) {
     callId: call.id,
     type: 'layer',
     layer: 'voice',
-    data: { provider: 'openai-realtime', model: session.model, transport: 'webrtc' }
+    data: {
+      provider: 'openai-realtime',
+      model: session.model,
+      transport: 'webrtc',
+      voice: session.audio.output.voice,
+      turnDetection: session.audio.input.turn_detection?.type ?? 'push-to-talk'
+    }
   });
   return Response.json({
     sdp: await r.text(),

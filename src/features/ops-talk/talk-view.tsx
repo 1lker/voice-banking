@@ -324,6 +324,23 @@ export function TalkView() {
     else propose.mutate({ utterance: s, speaker, role });
   };
 
+  const empty = !voice.transcript.length && !voice.toolEvents.length;
+  const examples = (
+    <div className='flex flex-wrap gap-1.5'>
+      {EXAMPLES.map((x) => (
+        <button
+          key={x}
+          type='button'
+          onClick={() => submit(x)}
+          disabled={propose.isPending}
+          className='hover:bg-muted bg-background rounded-full border px-2.5 py-1 text-left text-xs'
+        >
+          {x}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className='grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'>
       <Card>
@@ -391,11 +408,17 @@ export function TalkView() {
 
           <div
             ref={scroller}
-            className='bg-muted/30 h-64 space-y-2 overflow-y-auto rounded-md border p-2 text-sm'
+            className={cn(
+              'bg-muted/30 space-y-2 overflow-y-auto rounded-md border p-2 text-sm',
+              !empty && 'h-64'
+            )}
           >
-            {!voice.transcript.length && (
-              <div className='text-muted-foreground p-2 text-xs'>
-                Speak, or type below (typing works without a microphone). Try one of these:
+            {empty && (
+              <div className='flex flex-col gap-2 p-1'>
+                <div className='text-muted-foreground text-xs'>
+                  Speak, or type below (typing works without a microphone). Try one of these:
+                </div>
+                {examples}
               </div>
             )}
             {voice.transcript.map((t) => (
@@ -448,19 +471,7 @@ export function TalkView() {
               )}
             </Button>
           </form>
-          <div className='flex flex-wrap gap-1.5'>
-            {EXAMPLES.map((x) => (
-              <button
-                key={x}
-                type='button'
-                onClick={() => submit(x)}
-                disabled={propose.isPending}
-                className='hover:bg-muted rounded-full border px-2.5 py-1 text-left text-xs'
-              >
-                {x}
-              </button>
-            ))}
-          </div>
+          {!empty && examples}
           <p className='text-muted-foreground text-xs'>
             The ops agent can only change whitelisted policy knobs. Platform guardrails (customer
             confirmation, read-back) are locked, and it cannot approve its own change.

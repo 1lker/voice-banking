@@ -23,6 +23,7 @@ type ElConversation = {
   setVolume(o: { volume: number }): void;
   sendUserMessage(t: string): void;
   sendContextualUpdate(t: string): void;
+  getId(): string;
 };
 
 const CONNECT_TIMEOUT_MS = 20_000;
@@ -86,6 +87,18 @@ export function useElevenLabsSession(opts: UseVoiceSessionOptions): VoiceSession
     const id = callIdRef.current;
     // keepalive: the request survives the tab closing (see the pagehide effect below).
     if (id) void fetch(`/api/calls/${id}/end`, { method: 'POST', keepalive: true });
+    // The agent's audio lives at ElevenLabs: the server fetches it as the call recording.
+    let conversationId = '';
+    try {
+      conversationId = c?.getId() ?? '';
+    } catch {}
+    if (id && conversationId)
+      void fetch('/api/elevenlabs/recording', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ callId: id, conversationId }),
+        keepalive: true
+      }).catch(() => {});
   }, []);
 
   // Closing or reloading the tab mid-call must still end the call, or it stays "live" forever.

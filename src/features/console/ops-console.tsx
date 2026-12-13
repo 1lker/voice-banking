@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { EmptyPanel } from '@/components/empty-panel';
+import { spoken } from '@/lib/spoken';
 import { cn } from '@/lib/utils';
 import { LayerView } from '@/features/platform/layer-view';
-import { useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
+import { callCaptions, useBanks, useEvents, useSnapshot } from '@/features/platform/use-platform';
 import type { CallRecord, PlatformEvent } from '@/platform/runtime/types';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -78,7 +79,7 @@ export function OpsConsole() {
           sub={
             m
               ? m.calls
-                ? `${m.calls} calls (${m.realCalls ?? m.calls} by people${m.simulatedCalls ? `, ${m.simulatedCalls} simulated caller` : ''}) · ${pct(m.handoffRate)} handed off`
+                ? `${callCaptions(m).resolved} · ${callCaptions(m).who}`
                 : 'No completed calls yet: place one from Phone call'
               : ''
           }
@@ -90,7 +91,7 @@ export function OpsConsole() {
           sub={
             m && m.calls
               ? `estimate: minutes × model $/min · ${m.avgHandleMinutes.toFixed(1)} min avg`
-              : ''
+              : 'minutes × model $/min, from the first completed call'
           }
         />
         <Kpi
@@ -101,7 +102,11 @@ export function OpsConsole() {
         <Kpi
           label='Saving per call'
           value={m && m.calls ? usd(m.savingPerCallUsd) : '–'}
-          sub={m && m.calls ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper` : ''}
+          sub={
+            m && m.calls
+              ? `${pct(m.savingPerCallUsd / m.humanCostPerCallUsd)} cheaper`
+              : 'human baseline minus AI cost per call'
+          }
           accent
         />
         <Kpi
@@ -210,7 +215,7 @@ export function OpsConsole() {
                     >
                       {item.role === 'user' ? 'Customer' : 'Agent'}
                     </span>
-                    {item.text}
+                    {item.role === 'user' ? item.text : spoken(item.text)}
                   </div>
                 ) : (
                   <div

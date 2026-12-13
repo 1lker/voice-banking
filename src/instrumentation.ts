@@ -4,4 +4,7 @@ export async function register() {
   // Precompute the Architecture/Methodology live facts (eval suite, shadow replay, benchmarks).
   const { warmLiveFacts } = await import('@/features/research/api/data');
   setTimeout(warmLiveFacts, 15_000);
+  // Background simulated callers: real runs of the agent stack, persisted and labelled.
+  const { startAccumulator } = await import('@/platform/ops/accumulator');
+  startAccumulator();
 }

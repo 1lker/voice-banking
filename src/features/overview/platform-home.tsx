@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { cn } from '@/lib/utils';
-import { useBanks, useSnapshot } from '@/features/platform/use-platform';
+import { callCaptions, useBanks, useSnapshot } from '@/features/platform/use-platform';
 import Link from 'next/link';
 
 type Status = 'live' | 'sandbox' | 'vision';
@@ -141,9 +141,7 @@ export function PlatformHome() {
   const m = snap?.metrics;
   // Only calls that happened count. With none yet, show dashes rather than numbers derived from nothing.
   const has = !!m && m.calls > 0;
-  const mix = m
-    ? `${m.realCalls ?? m.calls} by people${m.simulatedCalls ? `, ${m.simulatedCalls} simulated caller` : ''}`
-    : '';
+  const cap = has ? callCaptions(m) : null;
   return (
     <div className='flex flex-col gap-6'>
       {/* Hero: always dark, monochrome like the Freya mark. Colour is reserved for live state. */}
@@ -194,7 +192,7 @@ export function PlatformHome() {
                 [
                   'Resolved, no human',
                   has ? `${Math.round(m.resolutionRate * 100)}%` : '–',
-                  has ? `${m.calls} calls: ${mix}` : m ? 'No calls yet' : ''
+                  cap ? cap.resolved : m ? 'No completed calls yet' : ''
                 ],
                 [
                   'Cost per call',
@@ -206,7 +204,7 @@ export function PlatformHome() {
                   has ? `$${m.savingPerCallUsd.toFixed(2)}` : '–',
                   has && m.humanCostPerCallUsd > 0
                     ? `${Math.round((1 - m.avgCostUsd / m.humanCostPerCallUsd) * 100)}% cheaper`
-                    : ''
+                    : 'Human cost minus AI cost'
                 ],
                 ['Open exceptions', m ? String(m.openExceptions) : '–', 'for a person']
               ].map(([k, v, sub], i) => (
@@ -223,7 +221,7 @@ export function PlatformHome() {
               {active ? `${active.adapter} · ${active.currency}` : ''}
               {m
                 ? has
-                  ? ` · KPIs from ${m.calls} completed calls on this bank (stored in Postgres, nothing seeded). AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
+                  ? ` · KPIs from ${m.calls} completed calls on this bank, ${cap!.who}. Nothing is seeded. AI cost is minutes × model rate; the human baseline is a bank-pack assumption.`
                   : ' · No completed calls on this bank yet. Make a call and these KPIs fill in from it.'
                 : ''}
             </div>

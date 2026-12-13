@@ -236,6 +236,10 @@ export async function ensureAgent(bank: BankConfig, tools: ToolSpec[]): Promise<
   return created.agent_id;
 }
 
+/** Per-call prompt override: the bank's generated instructions plus the greeting cue and audio-tag rules. Shared by the live session route and the voice evals. */
+export const elevenCallPrompt = (instructions: string) =>
+  `${instructions}\n\n# Start\nWhen you receive "[call connected]", greet the caller as described in Opening. Never read bracketed system notes aloud.\n\n# Expressive delivery (ElevenLabs voice)\nYou may add a few audio tags in square brackets to shape delivery, at most one per sentence, placed before the words they colour: [warmly], [reassuring], [softly], [short pause], [thoughtful], [sighs softly], [light laugh]. Use [short pause] before a key amount. Never put a tag inside an amount, digit sequence or name, and never in the disclosure.`;
+
 /** Short-lived WebRTC conversation token for the browser SDK. */
 export async function conversationToken(agentId: string): Promise<string> {
   const d = await el<{ token: string }>(
@@ -277,4 +281,29 @@ export async function ttsPcm(
   const even = buf.subarray(0, buf.length - (buf.length % 2));
   const audio = new Int16Array(even.buffer.slice(even.byteOffset, even.byteOffset + even.length));
   return { audio, firstAudioMs };
+}
+
+/**
+ * The conversation's audio, once ElevenLabs has processed it (a few seconds after
+ * hang-up). Mixed caller + agent, MP3. Null if it never becomes available.
+ */
+export async function conversationAudio(
+  conversationId: string,
+  tries = 12
+): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const key = process.env.ELEVENLABS_API_KEY;
+  if (!key) return null;
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch(
+      `${API}/v1/convai/conversations/${encodeURIComponent(conversationId)}/audio`,
+      { headers: { 'xi-api-key': key } }
+    ).catch(() => null);
+    if (r?.ok) {
+      const bytes = Buffer.from(await r.arrayBuffer());
+      if (bytes.length)
+        return { bytes, contentType: r.headers.get('content-type') || 'audio/mpeg' };
+    }
+    await new Promise((res) => setTimeout(res, 5000));
+  }
+  return null;
 }

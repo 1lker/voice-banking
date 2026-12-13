@@ -5,7 +5,7 @@ import { ADAPTERS } from '../adapters/registry';
 import type { CoreBankingAdapter } from '../adapters/types';
 import { loadBankConfigs } from '../config/loader';
 import type { BankConfig } from '../config/schema';
-import { persistEvent } from '../audit/persist';
+import { persistDispute, persistEvent } from '../audit/persist';
 import type {
   AuditEvent,
   CallRecord,
@@ -62,11 +62,11 @@ function init(): Runtime {
   for (const b of banks) {
     const make = ADAPTERS[b.core.adapter];
     if (!make) throw new Error(`Bank ${b.id} references unknown adapter ${b.core.adapter}`);
-    adapters.set(b.id, make());
+    adapters.set(b.id, persistingDisputes(b.id, make()));
   }
   for (const r of registeredBanks().values()) {
     banks.push(structuredClone(r.config));
-    adapters.set(r.config.id, r.makeAdapter());
+    adapters.set(r.config.id, persistingDisputes(r.config.id, r.makeAdapter()));
   }
   const bus = new EventEmitter();
   bus.setMaxListeners(200);
@@ -88,17 +88,32 @@ function init(): Runtime {
   return rt;
 }
 
+/**
+ * Disputes written on the live runtime also go to Postgres (history across restarts).
+ * Isolated runtimes (evals, persona runs, benchmarks) never write.
+ */
+function persistingDisputes(bankId: string, a: CoreBankingAdapter): CoreBankingAdapter {
+  const create = a.createDispute.bind(a);
+  const update = a.updateDispute.bind(a);
+  a.createDispute = async (input) => {
+    const d = await create(input);
+    if (!rt().synthetic) persistDispute(bankId, d);
+    return d;
+  };
+  a.updateDispute = async (id, patch) => {
+    const d = await update(id, patch);
+    if (!rt().synthetic) persistDispute(bankId, d);
+    return d;
+  };
+  return a;
+}
+
 const isolated = new AsyncLocalStorage<Runtime>();
 
 export function rt(): Runtime {
   const scoped = isolated.getStore();
   if (scoped) return scoped;
-  if (!g.__vbRuntime) {
-    g.__vbRuntime = init();
-    // Demo disputes need the async adapters, so seed them right after boot (dynamic import: no cycle).
-    if (process.env.SEED_DEMO_DISPUTES !== '0')
-      void import('../ops/seed-disputes').then((m) => m.seedDemoDisputes()).catch(() => {});
-  }
+  if (!g.__vbRuntime) g.__vbRuntime = init();
   return g.__vbRuntime;
 }
 

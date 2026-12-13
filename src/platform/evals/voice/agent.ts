@@ -13,6 +13,8 @@ import { buildRealtimeSession, resolveTuning } from '../../voice/tuning';
 import { concat } from './audio';
 import { GeminiLiveSession } from './gemini';
 import { RealtimeSession } from './realtime';
+import { ElevenSession } from './elevenlabs';
+import { elevenCallPrompt, ensureAgent, ensureVoice } from '../../voice/elevenlabs';
 
 const MAX_TOOL_ROUNDS = 6;
 
@@ -52,7 +54,8 @@ export function ensureBank(bankId: string) {
   r.adapters.set(bankId, adapterFactory(pack)());
 }
 
-export type AgentProvider = 'openai-realtime' | 'gemini-live';
+export type AgentProvider = 'openai-realtime' | 'gemini-live' | 'elevenlabs';
+export const AGENT_PROVIDERS: AgentProvider[] = ['openai-realtime', 'gemini-live', 'elevenlabs'];
 
 interface RawResponse {
   audio: Int16Array;
@@ -189,9 +192,42 @@ async function geminiTransport(
   };
 }
 
+/** ElevenLabs Agents: the same agent, client tools and per-call overrides the live /api/elevenlabs/session route uses. */
+async function elevenTransport(
+  bank: ReturnType<typeof getBank>,
+  lang: 'tr' | 'en',
+  instructions: string,
+  tools: ToolSpec[]
+): Promise<Transport> {
+  const tuning = resolveTuning(bank.voice.tuning).elevenlabs;
+  const [agentId, voiceId] = await Promise.all([ensureAgent(bank, tools), ensureVoice(bank, lang)]);
+  const s = new ElevenSession(agentId, {
+    agent: {
+      prompt: { prompt: elevenCallPrompt(instructions) },
+      first_message: '',
+      language: lang
+    },
+    tts: { voice_id: voiceId }
+  });
+  await s.ready;
+  return {
+    provider: 'elevenlabs',
+    model: `elevenlabs:${tuning.llm}+${tuning.ttsModel}`,
+    say: (text) => s.sendText(text),
+    hear: (pcm) => s.sendAudio(pcm),
+    heardText: async (id, ms) => (id ? s.heardText(id, ms) : ''),
+    respond: () => s.collect(),
+    toolOutputs: (outs) =>
+      s.sendToolResults(
+        outs.map((o) => ({ id: o.id, result: o.result, error: !!(o.result as any)?.error }))
+      ),
+    close: () => s.close()
+  };
+}
+
 /**
  * Opens the bank's agent on its CONFIGURED voice provider (bank.voice.provider),
- * or the one forced by `provider`. ElevenLabs is not wired into the evals yet.
+ * or the one forced by `provider`.
  */
 export async function openAgent(
   bankId: string,
@@ -205,7 +241,7 @@ export async function openAgent(
   const bank = getBank(bankId);
   const customer = bank.demoCustomers[customerIndex] ?? bank.demoCustomers[0];
   const which = provider ?? (bank.voice.provider as string);
-  if (which !== 'openai-realtime' && which !== 'gemini-live')
+  if (!AGENT_PROVIDERS.includes(which as AgentProvider))
     throw new Error(`voice evals do not support provider ${which} yet`);
   const { call, instructions, tools } = await startCall({
     customerId: customer.id,
@@ -218,7 +254,9 @@ export async function openAgent(
   const t =
     which === 'gemini-live'
       ? await geminiTransport(bank, lang, instructions, tools)
-      : await openaiTransport(bank, lang, instructions, tools, opts.text);
+      : which === 'elevenlabs'
+        ? await elevenTransport(bank, lang, instructions, tools)
+        : await openaiTransport(bank, lang, instructions, tools, opts.text);
 
   // What the customer said reaches the call record as on a live call (the client posts the STT text):
   // escalation triggers, the router and the confirm gate all read the customer's own words.
@@ -334,6 +372,7 @@ export async function openAgent(
   function greet() {
     if (t.provider === 'gemini-live')
       t.say('[The customer is connected. Greet them now as instructed.]');
+    if (t.provider === 'elevenlabs') t.say('[call connected]');
     return turn();
   }
 
